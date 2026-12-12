@@ -20,6 +20,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--fb);
 button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+
 </head>
 <body>
 <style>
@@ -75,6 +76,7 @@ dialog::backdrop{background:rgba(10,16,24,.55)}
       <button id="dPrev" aria-label="Dia anterior">‹</button>
       <input type="date" id="dSel" aria-label="Dia do fechamento">
       <button id="dNext" aria-label="Próximo dia">›</button>
+      <button id="bCfg" aria-label="Configurações" title="Configurações">⚙</button>
       <button id="bApps" aria-label="Outros apps e sair" title="Outros apps · Trocar senha · Sair">▦</button>
     </div>
   </div>
@@ -122,10 +124,11 @@ dialog::backdrop{background:rgba(10,16,24,.55)}
     <p class="small muted" style="margin:6px 0 10px">Baixa o fluxo de caixa do mês do dia selecionado em Excel, no mesmo formato da aba 2 - FLUXO CX.</p>
     <button class="btn alt" id="btnExp">Baixar mês em Excel (fluxo, razão e ajustes)</button>
   </div>
-  <details class="card" id="cfgBox">
-    <summary style="cursor:pointer;font-weight:600">Configurações</summary>
-    <div id="cfgForm" style="margin-top:12px"></div>
-  </details>
+</section>
+
+<section class="v" id="v-config">
+  <div class="row full"><a class="btn sm alt" href="#painel">‹ Painel</a><h2 class="grow" style="margin:0">Configurações</h2></div>
+  <div class="card full"><div id="cfgForm"></div></div>
 </section>
 
 <section class="v" id="v-razao">
@@ -135,6 +138,13 @@ dialog::backdrop{background:rgba(10,16,24,.55)}
     <p class="small muted" style="margin:0 0 10px">O relatório razão da conta caixa do posto é o oficial. O app serve para acompanhar e achar divergências rápido. Os dias depois do fim do relatório ficam como “aguardando razão”.</p>
     <label class="drop" style="position:relative"><span style="font-size:30px">⬆</span><span>Escolher relatório razão</span><span class="small" style="font-weight:500">PDF ou Excel do B2Click</span><input type="file" id="rzArq" accept="application/pdf,.pdf,.xlsx,.xls,.csv,text/csv,image/png,image/jpeg,image/webp" multiple></label>
     <div id="rzLido"></div>
+  </div>
+  <div class="card full">
+    <div class="row"><h3 class="grow" style="margin:0">Relatório razão</h3>
+      <label class="small">De <input type="date" id="rrDe" style="padding:6px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"></label>
+      <label class="small">Até <input type="date" id="rrAte" style="padding:6px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"></label></div>
+    <p class="small muted" style="margin:6px 0 8px">Igual ao relatório do B2Click, com o <b>nome do operador de caixa</b> ao lado de cada turno. Linhas em vermelho: o caixa está diferente do app.</p>
+    <div class="scroll" id="rrBox"></div>
   </div>
   <div class="card">
     <h3 id="rzTit">Dia a dia</h3>
@@ -146,6 +156,21 @@ dialog::backdrop{background:rgba(10,16,24,.55)}
   <div class="card"><h3>Relatórios enviados</h3><div id="rzArqs"></div></div>
 </section>
 <style>
+.rel{background:#fff;color:#111;border:1px solid #d5d9df;border-radius:6px;padding:14px 16px;font:12px/1.35 Arial,Helvetica,sans-serif;min-width:980px}
+.rel .rt{display:flex;justify-content:space-between;align-items:flex-start}
+.rel .re{font-size:20px;font-weight:400}.rel .rs{font-size:15px;color:#333;margin-top:2px}
+.rel .rm{font-size:11px;margin:6px 0 8px;white-space:pre-line}
+.rel table{width:100%;border-collapse:collapse}
+.rel th{font-weight:400;text-align:left;font-size:11px;padding:2px 4px;border-bottom:1px solid #999;white-space:nowrap}
+.rel td{padding:3px 4px;vertical-align:top;white-space:nowrap}
+.rel td.n,.rel th.n{text-align:right;font-variant-numeric:tabular-nums}
+.rel td.h{white-space:normal;max-width:260px}
+.rel tr.pc td{font-size:11px;padding-top:4px}
+.rel tr.dia td{border-top:1px dashed #c8ccd2}
+.rel tr.dif td{background:#fdecea}
+.rel tr.tt td{border-top:1px solid #999;font-weight:600}
+.rel .op{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:#e3edfb;color:#0e3f80;font-weight:700;font-size:11px}
+.rel .op.x{background:#fdecea;color:#a12a20}
 table.rz{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 table.rz th,table.rz td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 table.rz th:first-child,table.rz td:first-child{text-align:left}
@@ -223,6 +248,7 @@ table.rv input.err{border-color:var(--bad);background:var(--bad-soft)}
 .aj .n{font:700 20px/1 var(--fd);color:var(--orange);min-width:22px}
 .aj .tx{white-space:pre-wrap;font-size:15px}
 .aj .acts{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}
+#a_prev .prevAj{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px}#a_prev table.rv td,#a_prev table.rv th{padding:4px 6px}
 pre.bloco{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;margin:0 0 10px}
 </style>
 <section class="v" id="v-ajustes">
@@ -234,6 +260,7 @@ pre.bloco{white-space:pre-wrap;background:var(--paper);border:1px solid var(--li
       <label class="f">Modelo<select id="a_mod"></select></label>
     </div>
     <div class="g2" id="a_campos"></div>
+    <div id="a_prev"></div>
     <label class="f">Texto (pode editar antes de salvar)<textarea id="a_txt"></textarea></label>
     <div id="a_extra"></div>
     <div class="row"><button class="btn" id="a_salvar">Adicionar ajuste</button></div>
@@ -332,10 +359,42 @@ pre.bloco{white-space:pre-wrap;background:var(--paper);border:1px solid var(--li
 <div id="carga"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<style id="layout2">
+/* 1.1.0: computador usa a tela inteira; celular no padrão do Parciais */
+.top .l1{max-width:1560px}
+main{max-width:1560px}
+.card{overflow-x:auto}
+@media (min-width:1100px){
+  main{padding:14px 18px 0}
+  section.v.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
+  section.v.on>h2,section.v.on>.full,section.v.on>.row:first-child{grid-column:1/-1}
+  #v-painel.on>.hero,#v-painel.on>.kp{grid-column:1/-1}
+  #v-razao.on>.card:nth-of-type(2),#v-envio.on>#enSteps,#v-envio.on>#enPer{grid-column:1/-1}
+  #v-numerario.on{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+}
+@media (max-width:760px){
+  .top{padding:8px 10px 8px}
+  .top .l1{flex-wrap:wrap;gap:6px}
+  .top h1{font-size:18px;flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+  .top h1 small{display:inline;font-size:12px;margin:0 0 0 6px}
+  .dnav{flex:1 1 100%}
+  .dnav input{flex:1;max-width:none}
+  .dnav button{width:38px;height:38px}
+  main{padding:10px 8px 0}
+  .card{padding:12px 10px}
+  h2{font-size:21px;margin:10px 2px 8px}
+  .tabs{display:flex;overflow-x:auto;scrollbar-width:none}
+  .tabs a{flex:1 0 64px;min-width:64px;font-size:11.5px}
+  .cx .vals,.tot{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .big .n{font-size:40px}.saldo .n{font-size:32px}
+  .g2{grid-template-columns:minmax(0,1fr)}
+}
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=1.0.1"></script>
+<script src="config.js?v=1.1.0"></script>
 <script src="../parciais-venda/login-unico.js?v=1.1.0"></script>
-<script src="adaptador.js?v=1.0.1"></script>
+<script src="adaptador.js?v=1.1.0"></script>
+<script src="calc.js?v=1.1.0"></script>
 <script>
 {
 /* ================= utilidades ================= */
@@ -468,7 +527,7 @@ async function conectar(){
 let rq=0;function agendaRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
 
 /* ================= navegação ================= */
-const VIEWS=['painel','caixas','numerario','ajustes','envio','fundo','razao'];
+const VIEWS=['painel','caixas','numerario','ajustes','envio','fundo','razao','config'];
 function rota(){const v=location.hash.slice(1);S.view=VIEWS.includes(v)?v:'painel';$$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+S.view));
   $$('.tabs a').forEach(a=>{if(a.dataset.v===S.view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',rota);
@@ -479,7 +538,7 @@ $('#dPrev').onclick=()=>setDia(addD(S.dia_sel,-1));$('#dNext').onclick=()=>setDi
 /* ================= render ================= */
 function render(){const d=S.dia_sel;if(!d)return;
   $('#sub').textContent=`${cfg().unidade} · ${semana(d)} ${dBR(d)}`+(S.podeGravar?'':' · somente leitura');
-  ({painel:rPainel,caixas:rCaixas,numerario:rNumerario,ajustes:rAjustes,envio:rEnvio,fundo:rFundo,razao:rRazao})[S.view]()}
+  ({painel:rPainel,caixas:rCaixas,numerario:rNumerario,ajustes:rAjustes,envio:rEnvio,fundo:rFundo,razao:rRazao,config:rCfg})[S.view]()}
 
 function rPainel(){const d=S.dia_sel;const n=nume(d);const box=$('#hDif');
   box.className='big '+(!n.tem?'neu':(Math.abs(n.dif)<0.005?'okb':'badb'));
@@ -500,7 +559,7 @@ function rPainel(){const d=S.dia_sel;const n=nume(d);const box=$('#hDif');
     const st=ev.forms_em?'<span class="pill ok">enviado</span>':ev.teams_em?'<span class="pill warn">Forms pendente</span>':nn.tem?(Math.abs(nn.dif)<0.005?'<span class="pill ok">batendo</span>':`<span class="pill bad">${h(fRs(nn.dif))}</span>`):'<span class="pill info">sem numerário</span>';
     return `<button class="dia7" data-d="${x}" aria-current="${x===d}"><div><b>${dDM(x)}</b><div class="small muted">${semana(x)}</div></div><div><div class="small">${l.length} turnos · <span class="${corSF(sf)}">${h(fRs(sf))}</span></div><div class="bar"><i style="width:${Math.min(100,Math.abs(sf)/mx*100)}%;background:${sf<0?'var(--bad)':'var(--ok)'}"></i></div></div><div>${st}</div></button>`}).join('');
   $$('#semana .dia7').forEach(b=>b.onclick=()=>setDia(b.dataset.d));
-  rRzResumo();rCfg()}
+  rRzResumo()}
 
 let ACS=null;
 async function carregaAcessos(){const box=$('#acLista');if(!box)return;try{if(!ACS)ACS=(await FC_API('acessosListar')).lista;desenhaAcessos()}catch(e){box.innerHTML='<p class="small neg">'+h(e.message||'Não consegui carregar')+'</p>'}}
@@ -546,7 +605,7 @@ function rCaixas(){const d=S.dia_sel;$('#cxT').textContent='Caixas · '+dBR(d);c
   $('#btnNovoCx').disabled=$('#btnNovoPosto').disabled=!pode;$('#drop').style.display=pode?'':'none';
   const tipoP=m=>m.tipo==='POSTO'?'<span class="pill info">POSTO</span>':m.tipo==='FECHAMENTO'?'<span class="pill warn">Ajuste do dia</span>':m.tipo==='OUTRO'?'<span class="pill warn">'+h(m.transacao||'Outro')+'</span>':'';
   const dif=(m,k)=>m[k+'_pdv']!=null&&Math.abs((+m[k+'_pdv'])-(+m[k]||0))>0.004?`<div class="small muted">PDV ${fN(m[k+'_pdv'])}</div>`:'';
-  $('#cxLista').innerHTML=L.length?L.map(m=>`<div class="cx"><div><div class="nm">${m.cod?h(m.cod)+' · ':''}${h(m.nome)} ${tipoP(m)}</div><div class="small muted">${m.tipo==='POSTO'||m.tipo==='FECHAMENTO'?h(m.transacao||''):(m.turno?'Turno '+h(m.turno)+(m.inicio?' · '+h(m.inicio):''):'')}${m.origem?' · '+h(m.origem):''}</div></div>
+  $('#cxLista').innerHTML=L.length?L.map(m=>`<div class="cx"><div><div class="nm">${m.cod?h(m.cod)+' · ':''}${h(m.nome)} ${tipoP(m)}</div><div class="small muted">${m.tipo==='POSTO'||m.tipo==='FECHAMENTO'?h(m.transacao||'')+(/saque/i.test(m.transacao||'')?(m.planilha_saque?' · planilha nº '+h(m.planilha_saque):' · <span class="pill warn">nº da planilha pendente</span>'):'')+(m.obs?' · '+h(m.obs):''):(m.turno?'Turno '+h(m.turno)+(m.inicio?' · '+h(m.inicio):''):'')}${m.origem?' · '+h(m.origem):''}</div></div>
     <div class="sf ${m.tipo==='CAIXA'?corSF(+m.sf||0):''}">${m.tipo==='CAIXA'||m.sf?h(fRs(+m.sf||0)):''}</div>
     <div class="vals"><div><b>Sangria</b>${fN(m.sangria)}${dif(m,'sangria')}</div><div><b>Informado</b>${fN(m.informado)}${dif(m,'informado')}</div><div><b>Suprimento</b>${fN(m.suprimento)}${dif(m,'suprimento')}</div><div><b>Movimento</b>${fN(movi(m))}</div></div>
     ${pode?`<div class="acts" style="grid-column:1/-1"><button class="btn sm alt" data-ed="${h(m.id)}">Editar</button></div>`:''}</div>`).join(''):'<div class="vazio">Nenhum lançamento neste dia. Leia os prints do B2Click ou lance um caixa manual.</div>';
@@ -559,7 +618,9 @@ function dlgMov(m,novo){const dlg=$('#dlg');const posto=m.tipo==='POSTO'||m.tipo
   const TP=[['saque emergencial','Saque emergencial (entrada)','sangria'],['deposito posto','Depósito do posto (saída)','suprimento'],['saque fazenda','Saque fazenda (saída)','suprimento'],['fundo fixo','Liberação fundo fixo (saída)','suprimento'],['entrada','Outra entrada','sangria'],['saida','Outra saída','suprimento']];
   dlg.innerHTML=`<form method="dialog" id="fm"><h3>${novo?'Novo lançamento':'Editar lançamento'}</h3>
    ${posto?`<label class="f">Tipo<select id="m_tp">${TP.map(([v,l])=>`<option value="${v}" ${String(m.transacao||'').toLowerCase()===v?'selected':''}>${l}</option>`).join('')}${m.tipo==='FECHAMENTO'?'<option value="AJUSTE DO DIA" selected>Ajuste do dia (FECHAMENTO DIA)</option>':''}</select></label>
-     <div class="g2"><label class="f">Valor de entrada<input id="m_sg" inputmode="decimal" value="${fN(m.sangria+(+m.informado||0))}"></label><label class="f">Valor de saída<input id="m_sp" inputmode="decimal" value="${fN(m.suprimento)}"></label></div>`
+     <div class="g2"><label class="f">Valor de entrada<input id="m_sg" inputmode="decimal" value="${fN(m.sangria+(+m.informado||0))}"></label><label class="f">Valor de saída<input id="m_sp" inputmode="decimal" value="${fN(m.suprimento)}"></label></div>
+     <label class="f" id="m_plBox">Nº da planilha do saque <span style="font-weight:500">(pode preencher depois)</span><input id="m_pl" value="${h(m.planilha_saque||'')}" placeholder="ex.: 49"></label>
+     <label class="f">Observação<input id="m_ob" value="${h(m.obs||'')}" placeholder="opcional"></label>`
    :`<div class="g2"><label class="f">Cód. abertura<input id="m_cod" inputmode="numeric" value="${h(m.cod??'')}"></label><label class="f">Colaborador<input id="m_nm" list="dlColab" value="${h(m.nome||'')}"></label>
      <label class="f">Turno<input id="m_tu" inputmode="numeric" value="${h(m.turno??'')}"></label><label class="f">Início<input id="m_in" value="${h(m.inicio||'')}" placeholder="HH:MM:SS"></label>
      <label class="f">Sobra (+) / falta (−)<input id="m_sf" inputmode="decimal" value="${fN(m.sf)}"></label><label class="f">Sangria<input id="m_sg" inputmode="decimal" value="${fN(m.sangria)}"></label>
@@ -568,9 +629,10 @@ function dlgMov(m,novo){const dlg=$('#dlg');const posto=m.tipo==='POSTO'||m.tipo
    <datalist id="dlColab">${S.colab.map(c=>`<option value="${h(c)}">`).join('')}</datalist>
    <div class="row" style="margin-top:6px"><button class="btn" value="ok" id="m_ok">Salvar</button><button class="btn alt" value="x" formnovalidate>Cancelar</button><span class="grow"></span>${novo?'':'<button class="btn danger" value="del" id="m_del" type="button">Excluir</button>'}</div></form>`;
   dlg.showModal();
+  const plv=()=>{const b=$('#m_plBox');if(b)b.style.display=/saque/.test($('#m_tp').value)?'':'none'};if($('#m_tp')){$('#m_tp').onchange=plv;plv()}
   const del=$('#m_del');if(del)del.onclick=()=>{del.textContent='Confirmar exclusão';del.onclick=async()=>{try{await grava('mov/'+m.id,null,'delete');dlg.close();toast('Lançamento excluído')}catch{}}};
   $('#fm').onsubmit=async ev=>{if(ev.submitter&&ev.submitter.value!=='ok')return;ev.preventDefault();const n={...m};delete n.id;
-    if(posto){const tp=$('#m_tp').value;n.transacao=tp;n.tipo=tp==='AJUSTE DO DIA'?'FECHAMENTO':'POSTO';n.nome=n.tipo==='FECHAMENTO'?'FECHAMENTO DIA':'POSTO';n.sangria=r2(pBR($('#m_sg').value));n.informado=0;n.suprimento=r2(pBR($('#m_sp').value));n.sf=0}
+    if(posto){const tp=$('#m_tp').value;n.transacao=tp;n.tipo=tp==='AJUSTE DO DIA'?'FECHAMENTO':'POSTO';n.nome=n.tipo==='FECHAMENTO'?'FECHAMENTO DIA':'POSTO';n.sangria=r2(pBR($('#m_sg').value));n.informado=0;n.suprimento=r2(pBR($('#m_sp').value));n.sf=0;n.planilha_saque=/saque/.test(tp)?$('#m_pl').value.trim():'';n.obs=$('#m_ob').value.trim()}
     else{n.cod=parseInt($('#m_cod').value,10)||null;n.nome=$('#m_nm').value.trim().toUpperCase();n.turno=parseInt($('#m_tu').value,10)||null;n.inicio=$('#m_in').value.trim();n.sf=r2(pBR($('#m_sf').value));n.sangria=r2(pBR($('#m_sg').value));n.informado=r2(pBR($('#m_vi').value));n.suprimento=r2(pBR($('#m_sp').value))}
     n.alterado_em=new Date().toISOString();
     try{await grava('mov/'+m.id,n);dlg.close();toast('Lançamento salvo')}catch{}}}
@@ -683,34 +745,61 @@ function rAjustes(){const d=S.dia_sel;$('#ajT').textContent='Ajustes · '+dBR(d)
   $$('#v-ajustes .card:first-child input,#v-ajustes .card:first-child select,#v-ajustes .card:first-child textarea,#a_salvar').forEach(x=>x.disabled=!pode);
   const A=ajustesDia(d);$('#ajLista').innerHTML=A.length?A.map((a,i)=>`<div class="aj"><div class="n">${i+1}</div><div class="tx">${h(a.texto)}</div>${pode?`<div class="acts"><button class="btn sm alt" data-up="${i}" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn sm alt" data-dn="${i}" ${i<A.length-1?'':'disabled'} aria-label="Descer">↓</button><button class="btn sm alt" data-ea="${h(a.id)}">Editar</button><button class="btn sm danger" data-da="${h(a.id)}">Cancelar</button></div>`:''}${a.historico&&a.historico.length?`<details class="small muted" style="grid-column:1/-1"><summary style="cursor:pointer">Editado ${a.historico.length}x – ver versões anteriores</summary>${a.historico.map(v=>`<div style="margin:4px 0"><b>${h(new Date(v.em).toLocaleString('pt-BR'))}:</b> ${h(v.texto)}</div>`).join('')}</details>`:''}</div>`).join(''):'<div class="vazio">Sem ajustes neste dia.</div>';
   const C=ajustesCancelados(d);$('#ajCanc').innerHTML=C.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Ajustes cancelados (${C.length}) – ficam guardados para consulta</summary>${C.map(a=>`<div class="aj"><div class="n">–</div><div class="tx"><s>${h(a.texto)}</s><div class="small muted">Cancelado em ${h(new Date(a.cancelado_em).toLocaleString('pt-BR'))}${a.cancelado_motivo?' · motivo: '+h(a.cancelado_motivo):''}</div></div>${pode?`<div class="acts"><button class="btn sm alt" data-ra="${h(a.id)}">Restaurar</button></div>`:''}</div>`).join('')}</details>`:'';
-  $$('#ajCanc [data-ra]').forEach(b=>b.onclick=async()=>{const a=S.aj.get(b.dataset.ra);const x={...a};delete x.id;x.status='ATIVO';x.num=A.length+1;x.restaurado_em=new Date().toISOString();try{await grava('aj/'+a.id,x);toast('Ajuste restaurado')}catch{}});
+  $$('#ajCanc [data-ra]').forEach(b=>b.onclick=async()=>{const a=S.aj.get(b.dataset.ra);const x={...a};delete x.id;x.status='ATIVO';x.num=A.length+1;x.restaurado_em=new Date().toISOString();try{if(a.aplicado&&a.desfeito&&S.mov.get(a.mov_id)){const mv=S.mov.get(a.mov_id);const y={...mv};delete y.id;for(const k of ['sangria','informado','suprimento','sf'])y[k]=r2((+mv[k]||0)+((a.efeito||{})[k]||0));await grava('mov/'+mv.id,y);x.desfeito=false}await grava('aj/'+a.id,x);toast('Ajuste restaurado')}catch{}});
   const reord=async(i,j)=>{const B=[...A];[B[i],B[j]]=[B[j],B[i]];try{for(const [k,a] of B.entries()){if(a.num!==k+1){const x={...a};delete x.id;x.num=k+1;await grava('aj/'+a.id,x)}}}catch{}};
   $$('#ajLista [data-up]').forEach(b=>b.onclick=()=>reord(+b.dataset.up,+b.dataset.up-1));$$('#ajLista [data-dn]').forEach(b=>b.onclick=()=>reord(+b.dataset.dn,+b.dataset.dn+1));
-  $$('#ajLista [data-da]').forEach(b=>b.onclick=()=>{const a=S.aj.get(b.dataset.da);const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog" id="fc"><h3>Cancelar ajuste</h3><p class="small">${h(a.texto)}</p><p class="small muted">O ajuste sai do bloco AJUSTES DE CAIXA, mas não é apagado: fica guardado em “Ajustes cancelados” para consulta.</p><label class="f">Motivo<input id="c_mt" placeholder="ex.: lançado em duplicidade"></label><div class="row"><button class="btn danger" value="ok">Cancelar ajuste</button><button class="btn alt" value="x">Voltar</button></div></form>`;dlg.showModal();
-    $('#fc').onsubmit=async ev=>{if(ev.submitter&&ev.submitter.value!=='ok')return;ev.preventDefault();const x={...a};delete x.id;x.status='CANCELADO';x.cancelado_em=new Date().toISOString();x.cancelado_motivo=$('#c_mt').value.trim();try{await grava('aj/'+a.id,x);dlg.close();toast('Ajuste cancelado (guardado no histórico)')}catch{}}});
+  $$('#ajLista [data-da]').forEach(b=>b.onclick=()=>{const a=S.aj.get(b.dataset.da);const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog" id="fc"><h3>Cancelar ajuste</h3><p class="small">${h(a.texto)}</p><p class="small muted">O ajuste sai do bloco AJUSTES DE CAIXA, mas não é apagado: fica guardado em “Ajustes cancelados” para consulta.</p><label class="f">Motivo<input id="c_mt" placeholder="ex.: lançado em duplicidade"></label>${a.aplicado&&!a.desfeito&&S.mov.get(a.mov_id)?`<label class="row small" style="margin-bottom:10px"><input type="checkbox" id="c_desf" checked style="width:20px;height:20px"> Desfazer o que este ajuste mudou no caixa (sangria, informado, suprimento e sobra/falta)</label>`:''}<div class="row"><button class="btn danger" value="ok">Cancelar ajuste</button><button class="btn alt" value="x">Voltar</button></div></form>`;dlg.showModal();
+    $('#fc').onsubmit=async ev=>{if(ev.submitter&&ev.submitter.value!=='ok')return;ev.preventDefault();const x={...a};delete x.id;x.status='CANCELADO';x.cancelado_em=new Date().toISOString();x.cancelado_motivo=$('#c_mt').value.trim();const desf=$('#c_desf')&&$('#c_desf').checked;try{if(desf){const mv=S.mov.get(a.mov_id);const y={...mv};delete y.id;for(const k of ['sangria','informado','suprimento','sf'])y[k]=r2((+mv[k]||0)-((a.efeito||{})[k]||0));y.alterado_em=new Date().toISOString();await grava('mov/'+mv.id,y);x.desfeito=true}await grava('aj/'+a.id,x);dlg.close();toast(desf?'Ajuste cancelado e valores do caixa desfeitos':'Ajuste cancelado (guardado no histórico)')}catch{}}});
   $$('#ajLista [data-ea]').forEach(b=>b.onclick=()=>{const a=S.aj.get(b.dataset.ea);const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog" id="fe"><h3>Editar ajuste</h3><label class="f">Texto<textarea id="e_tx" style="min-height:140px">${h(a.texto)}</textarea></label><div class="row"><button class="btn" value="ok">Salvar</button><button class="btn alt" value="x">Cancelar</button></div></form>`;dlg.showModal();
     $('#fe').onsubmit=async ev=>{if(ev.submitter&&ev.submitter.value!=='ok')return;ev.preventDefault();const x={...a};delete x.id;const nt=$('#e_tx').value.trim();if(nt===a.texto){dlg.close();return}x.historico=[...(a.historico||[]),{texto:a.texto,em:new Date().toISOString()}];x.texto=nt;x.editado_em=new Date().toISOString();try{await grava('aj/'+a.id,x);dlg.close()}catch{}}});
   $('#ajBloco').textContent=textoAjustes([d])}
 function caixaSel(){const v=$('#a_cx').value;if(v==='__POSTO')return {id:'__POSTO',cod:null,nome:'POSTO',sf:0,tipo:'POSTO'};return S.mov.get(v)||null}
 function montaCampos(){const m=modelos().find(x=>x.codigo===$('#a_mod').value)||modelos()[0];const box=$('#a_campos');box.dataset.mod=(m?m.codigo:'')+'|'+S.dia_sel;
   const ph=[...new Set((m?m.texto:'').match(/\{[A-Z_]+\}/g)||[])].map(x=>x.slice(1,-1));const c=caixaSel();
-  let html=ph.filter(k=>ROT[k]).map(k=>`<label class="f">${ROT[k]}<input data-ph="${k}" ${k==='VALOR'?'inputmode="decimal"':''}></label>`).join('');
+  const numDP=m&&m.codigo==='CORRIGIR_SANGRIA';let html=ph.filter(k=>ROT[k]).map(k=>`<label class="f">${numDP&&(k==='DE'||k==='PARA')?(k==='DE'?'Sangria atual (de)':'Sangria certa (para)'):ROT[k]}<input data-ph="${k}" ${k==='VALOR'||(numDP&&(k==='DE'||k==='PARA'))?'inputmode="decimal"':''} ${numDP&&k==='DE'&&c&&c.id!=='__POSTO'?`value="${fN(+c.sangria||0)}"`:''}></label>`).join('');
   if(ph.some(k=>/_DESTINO|_ORIGEM/.test(k))){const L=linhas(S.dia_sel).filter(x=>x.tipo==='CAIXA'&&(!c||x.id!==c.id));html+=`<label class="f">${ph.some(k=>/_DESTINO/.test(k))?'Caixa destino':'Caixa de origem'}<select id="a_out">${L.map(x=>`<option value="${h(x.id)}">${h(x.cod)} · ${h(x.nome)}</option>`).join('')}</select></label>`}
-  if(ph.includes('SALDO'))html+=`<label class="f">Sobra/falta final do caixa<input id="a_saldo" inputmode="decimal" value="${c?fN(+c.sf||0):'0,00'}"></label>`;
-  box.innerHTML=html;$('#a_extra').innerHTML=m&&m.codigo==='TRANSFERIR_SOBRA'?`<label class="row small" style="margin-bottom:6px"><input type="checkbox" id="a_par" checked style="width:20px;height:20px"> Criar também o ajuste “Receber sobra” no caixa destino</label><label class="row small" style="margin-bottom:10px"><input type="checkbox" id="a_mexe" checked style="width:20px;height:20px"> Ajustar a sobra/falta dos dois caixas (− valor na origem, + valor no destino)</label>`:'';
-  $$('#a_campos input,#a_campos select').forEach(i=>i.oninput=i.onchange=preencheTexto);preencheTexto()}
+  if(ph.includes('SALDO'))html+=`<label class="f">Sobra (+) / falta (−) final do caixa<input id="a_saldo" inputmode="decimal" value="${c?fN(+c.sf||0):'0,00'}"></label>`;
+  box.innerHTML=html;$('#a_extra').innerHTML=m&&m.codigo==='TRANSFERIR_SOBRA'?`<label class="row small" style="margin-bottom:6px"><input type="checkbox" id="a_par" checked style="width:20px;height:20px"> Criar também o ajuste “Receber sobra” no caixa destino</label>`:'';
+  $$('#a_campos input,#a_campos select').forEach(i=>i.oninput=i.onchange=ev=>{if(ev&&ev.target&&ev.target.id==='a_saldo')ev.target.dataset.manual=1;preencheTexto()});preencheTexto()}
 function textoModelo(m,c,vals,saldo,out){const res=saldo< -0.004?'Falta':(saldo>0.004?'Sobra':'Saldo');const rep={COD:c&&c.cod?c.cod:'POSTO',NOME:c?c.nome:'',RESULTADO:res,SALDO:fN(Math.abs(saldo)),COD_DESTINO:out?out.cod:'',NOME_DESTINO:out?out.nome:'',COD_ORIGEM:out?out.cod:'',NOME_ORIGEM:out?out.nome:'',...vals};
   let t=m.texto.replace(/\{([A-Z_]+)\}/g,(x,k)=>rep[k]!=null&&rep[k]!==''?String(rep[k]):x);if(c&&c.id==='__POSTO')t=t.replace('CAIXA (POSTO) POSTO','CAIXA POSTO');return t}
-function preencheTexto(){const m=modelos().find(x=>x.codigo===$('#a_mod').value);if(!m)return;const c=caixaSel();const vals={};$$('#a_campos [data-ph]').forEach(i=>{const k=i.dataset.ph;vals[k]=k==='VALOR'&&i.value.trim()?fN(pBR(i.value)):i.value.trim()});
-  const saldo=$('#a_saldo')?pBR($('#a_saldo').value):(c?+c.sf||0:0);const out=$('#a_out')?S.mov.get($('#a_out').value):null;$('#a_txt').value=textoModelo(m,c,vals,saldo,out)}
+/* 1.1.0: efeito de cada modelo no caixa (o app atualiza sangria, informado, suprimento e sobra/falta) */
+function efeitoAjuste(cod,vals){const V=r2(pBR(vals.VALOR||0)),z={sangria:0,informado:0,suprimento:0,sf:0};
+  switch(cod){
+    case 'CORRIGIR_SANGRIA':{const de=vals.DE?r2(pBR(vals.DE)):null,pa=vals.PARA?r2(pBR(vals.PARA)):null;if(de==null||pa==null)return z;const d=r2(pa-de);return {...z,sangria:d,sf:d}}
+    case 'INCLUIR_INFORMADO':return {...z,informado:V,sf:V};
+    case 'INCLUIR_SUPRIMENTO':return {...z,suprimento:V,sf:-V};
+    case 'EXCLUIR_SANGRIA':return {...z,sangria:-V,sf:-V};
+    case 'EXCLUIR_SUPRIMENTO':return {...z,suprimento:-V,sf:V};
+    case 'TRANSFERIR_SOBRA':return {...z,sf:-V};
+    case 'RECEBER_SOBRA':return {...z,sf:V};
+    case 'VOLTOU_TELA':{const de=/dinheir/i.test(vals.DE||''),pa=/dinheir/i.test(vals.PARA||'');return {...z,sf:de&&!pa?V:pa&&!de?-V:0}}
+  }return z}
+const temEfeito=e=>e&&['sangria','informado','suprimento','sf'].some(k=>Math.abs(e[k]||0)>0.004);
+function lerVals(){const vals={};$$('#a_campos [data-ph]').forEach(i=>{const k=i.dataset.ph;vals[k]=(k==='VALOR'||i.inputMode==='decimal')&&i.value.trim()?fN(pBR(i.value)):i.value.trim()});return vals}
+function preencheTexto(){const m=modelos().find(x=>x.codigo===$('#a_mod').value);if(!m)return;const c=caixaSel();const vals=lerVals();
+  const ef=efeitoAjuste(m.codigo,vals);const real=c&&c.id!=='__POSTO';
+  const depois=real?{sangria:r2((+c.sangria||0)+ef.sangria),informado:r2((+c.informado||0)+ef.informado),suprimento:r2((+c.suprimento||0)+ef.suprimento),sf:r2((+c.sf||0)+ef.sf)}:null;
+  const sEl=$('#a_saldo');if(sEl&&!sEl.dataset.manual&&depois)sEl.value=fN(depois.sf);
+  const saldo=sEl?pBR(sEl.value):(depois?depois.sf:0);const out=$('#a_out')?S.mov.get($('#a_out').value):null;$('#a_txt').value=textoModelo(m,c,vals,saldo,out);
+  const pv=$('#a_prev');if(!real){pv.innerHTML='';return}
+  const lin=(t,k,cor)=>{const a=+c[k]||0,b=depois[k],d=r2(b-a);return `<tr><td>${t}</td><td class="num ${cor?corSF(a):''}">${cor?h(fRs(a)):fN(a)}</td><td class="num ${Math.abs(d)>0.004?'wrn':'muted'}">${Math.abs(d)>0.004?(d>0?'+':'')+fN(d):'–'}</td><td class="num ${cor?corSF(b):''}"><b>${cor?h(fRs(b)):fN(b)}</b></td></tr>`};
+  pv.innerHTML=`<div class="prevAj"><div class="small" style="font-weight:600;margin-bottom:4px">Prévia do caixa ${c.cod?h(c.cod)+' · ':''}${h(c.nome)}</div>
+    <table class="rv" style="width:100%"><thead><tr><th></th><th>Agora</th><th>Ajuste</th><th>Depois</th></tr></thead><tbody>${lin('Sobra (+) / falta (−)','sf',1)}${lin('Sangria total','sangria')}${lin('Valor informado','informado')}${lin('Suprimento total','suprimento')}</tbody></table>
+    ${temEfeito(ef)?`<label class="row small" style="margin-top:6px"><input type="checkbox" id="a_aplica" checked style="width:20px;height:20px"> Aplicar estes valores no caixa ao adicionar (fica registrado; ao cancelar o ajuste, desfaz)</label>`:'<p class="small muted" style="margin:6px 0 0">Este modelo não muda os valores do caixa (só o texto).</p>'}
+    ${out&&m.codigo==='TRANSFERIR_SOBRA'?`<p class="small" style="margin:6px 0 0">Caixa destino ${h(out.cod)} · ${h(out.nome)}: ${h(fRs(+out.sf||0))} → <b class="${corSF(r2((+out.sf||0)-ef.sf))}">${h(fRs(r2((+out.sf||0)-ef.sf)))}</b></p>`:''}</div>`}
 $('#a_cx').onchange=()=>{$('#a_campos').dataset.mod='';montaCampos()};$('#a_mod').onchange=()=>{$('#a_campos').dataset.mod='';montaCampos()};
 $('#a_salvar').onclick=async()=>{const d=S.dia_sel;const t=$('#a_txt').value.trim();if(!t||/\{[A-Z_]+\}/.test(t)){toast(t?'Preencha os campos que ainda estão entre { }':'Escreva o texto do ajuste');return}
   const c=caixaSel();const m=modelos().find(x=>x.codigo===$('#a_mod').value)||{codigo:'LIVRE'};const A=ajustesDia(d);const b=$('#a_salvar');b.disabled=true;
-  try{await grava('aj/'+d+'-'+uid(),{data:d,num:A.length+1,cod:c&&c.cod||null,nome:c?c.nome:'',modelo:m.codigo,texto:t,criado:new Date().toISOString()});
-    if(m.codigo==='TRANSFERIR_SOBRA'&&$('#a_out')){const out=S.mov.get($('#a_out').value);const valor=r2(pBR(($('[data-ph="VALOR"]')||{}).value||0));
-      if(out&&$('#a_par')&&$('#a_par').checked){const mr=modelos().find(x=>x.codigo==='RECEBER_SOBRA');if(mr)await grava('aj/'+d+'-'+uid(),{data:d,num:A.length+2,cod:out.cod,nome:out.nome,modelo:mr.codigo,texto:textoModelo(mr,out,{VALOR:fN(valor)},r2((+out.sf||0)+valor),c),criado:new Date().toISOString()})}
-      if(out&&c&&c.id!=='__POSTO'&&$('#a_mexe')&&$('#a_mexe').checked&&valor){const a={...c};delete a.id;a.sf=r2((+c.sf||0)-valor);await grava('mov/'+c.id,a);const o={...out};delete o.id;o.sf=r2((+out.sf||0)+valor);await grava('mov/'+out.id,o)}}
-    toast('Ajuste adicionado');$('#a_campos').dataset.mod=''}catch{}b.disabled=false;render()};
+  const vals=lerVals();const ef=efeitoAjuste(m.codigo,vals);const aplica=!!($('#a_aplica')&&$('#a_aplica').checked&&c&&c.id!=='__POSTO'&&temEfeito(ef));
+  const aplicar=async(mv,e)=>{const x={...mv};delete x.id;for(const k of ['sangria','informado','suprimento','sf'])x[k]=r2((+mv[k]||0)+(e[k]||0));x.alterado_em=new Date().toISOString();await grava('mov/'+mv.id,x)};
+  try{await grava('aj/'+d+'-'+uid(),{data:d,num:A.length+1,cod:c&&c.cod||null,nome:c?c.nome:'',modelo:m.codigo,texto:t,criado:new Date().toISOString(),...(aplica?{aplicado:true,mov_id:c.id,efeito:ef}:{})});
+    if(aplica)await aplicar(c,ef);
+    if(m.codigo==='TRANSFERIR_SOBRA'&&$('#a_out')){const out=S.mov.get($('#a_out').value);const valor=r2(pBR(vals.VALOR||0));
+      if(out&&$('#a_par')&&$('#a_par').checked){const mr=modelos().find(x=>x.codigo==='RECEBER_SOBRA');const efd={sangria:0,informado:0,suprimento:0,sf:valor};const apd=aplica&&valor>0;
+        if(mr)await grava('aj/'+d+'-'+uid(),{data:d,num:A.length+2,cod:out.cod,nome:out.nome,modelo:mr.codigo,texto:textoModelo(mr,out,{VALOR:fN(valor)},r2((+out.sf||0)+valor),c),criado:new Date().toISOString(),...(apd?{aplicado:true,mov_id:out.id,efeito:efd}:{})});
+        if(apd)await aplicar(S.mov.get(out.id)||out,efd)}}
+    toast(aplica?'Ajuste adicionado e valores do caixa atualizados':'Ajuste adicionado');$('#a_campos').dataset.mod=''}catch{}b.disabled=false;render()};
 $('#ajCopiar').onclick=()=>copiar($('#ajBloco').textContent);
 
 /* ---------- Envio ---------- */
@@ -791,6 +880,7 @@ function rFichas(ax){const box=$('#anLista');const pode=S.podeGravar;
 
 /* ---------- Razão do posto ---------- */
 /* Parser do relatório razão do B2Click (xlsx e pdf). Usado no app e testado aqui. */
+/* Parser do relatório razão do B2Click (xlsx e pdf). Usado no app e testado aqui. */
 const RZ={
   num(s){if(s==null||s==='')return null;if(typeof s==='number')return s;s=String(s).trim();if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isFinite(v)?v:null},
   iso(s){const m=/(\d{2})\/(\d{2})\/(\d{4})/.exec(String(s||''));return m?`${m[3]}-${m[2]}-${m[1]}`:null},
@@ -800,13 +890,14 @@ const RZ={
     for(const n of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null});
       let hi=-1;for(let i=0;i<Math.min(rows.length,30);i++){const r=(rows[i]||[]).map(x=>String(x??'').trim().toUpperCase());if(r.includes('HISTORICO')&&r.includes('SALDO')&&r.includes('DEBITO')){hi=i;break}}
       if(hi<0)continue;const H=rows[hi].map(x=>String(x??'').trim().toUpperCase());const c=k=>H.indexOf(k);
-      const iD=c('DATA'),iH=c('HISTORICO'),iDb=c('DEBITO'),iCr=c('CREDITO'),iS=c('SALDO'),iT=c('TIPO_SALDO'),iL=c('LANC.'),iA=c('ACESSO'),iN=c('NOME');
+      const iD=c('DATA'),iH=c('HISTORICO'),iDb=c('DEBITO'),iCr=c('CREDITO'),iS=c('SALDO'),iT=c('TIPO_SALDO'),iL=c('LANC.'),iA=c('ACESSO'),iN=c('NOME'),iE=c('EMP.'),iO=c('ORIGEM'),iDc=c('DOC.'),iP=c('PLAN.'),iCC=c('C. CUSTO'),iAg=c('AGENTE'),iNA=H.lastIndexOf('NOME');
       for(let i=0;i<hi;i++){const t=String((rows[i]||[])[0]??'');const m=/DE\s+(\d{2}\/\d{2}\/\d{4})\s+A\s+(\d{2}\/\d{2}\/\d{4})/i.exec(t);if(m){out.periodo_ini=RZ.iso(m[1]);out.periodo_fim=RZ.iso(m[2])}}
       for(const r of rows.slice(hi+1)){if(!r)continue;const hist=String(r[iH]??'').trim();const sal=RZ.sinal(RZ.num(r[iS]),iT>=0?r[iT]:'C');
         if(!out.conta&&iA>=0&&r[iA])out.conta=`${r[iA]} - ${iN>=0?r[iN]||'':''}`.trim();
         if(/^SALDO INICIAL/i.test(hist)){out.saldo_anterior=sal;continue}
         const data=r[iD] instanceof Date?r[iD].toISOString().slice(0,10):RZ.iso(r[iD]);if(!data||sal==null)continue;
-        out.linhas.push({lanc:iL>=0?String(r[iL]??'').replace(/\.0$/,''):'',data,hist,debito:RZ.num(r[iDb])||0,credito:RZ.num(r[iCr])||0,saldo:sal})}
+        const tx=i=>i>=0&&r[i]!=null?String(r[i]).replace(/\.0$/,''):'';
+        out.linhas.push({lanc:tx(iL),data,hist,debito:RZ.num(r[iDb])||0,credito:RZ.num(r[iCr])||0,saldo:sal,emp:tx(iE),origem:tx(iO),doc:tx(iDc),plan:tx(iP),ccusto:tx(iCC),agente:tx(iAg),agnome:iNA>iAg&&iAg>=0?tx(iNA):''})}
       if(out.linhas.length||out.saldo_anterior!=null)break}
     return out},
   /* textos: uma string por linha, já na ordem da página */
@@ -818,17 +909,18 @@ const RZ={
       if(/SALDO INICIAL/i.test(l)&&sm){out.saldo_anterior=RZ.sinal(RZ.num(sm[1]),sm[2]);prev=out.saldo_anterior;continue}
       const dm=/(\d{2}\/\d{2}\/\d{4})/.exec(l);
       if(dm&&sm&&ams.length>=2&&!/Emiss/i.test(l)){const data=RZ.iso(dm[1]);const sal=RZ.sinal(RZ.num(sm[1]),sm[2]);
-        const antes=l.slice(0,dm.index);const lm=/(\d{6,9})/.exec(antes);
+        const antes=l.slice(0,dm.index);const lm=/(\d{6,9})/.exec(antes);const em=/^\s*(\d{1,4})\s+([A-Z]+)/.exec(antes);const docT=lm?antes.slice(lm.index+lm[1].length).trim():'';const pm=/\s(\d+)\s*$/.exec(' '+docT);
         const depois=l.slice(dm.index+10);const p1=depois.search(AM);const hist=(p1>=0?depois.slice(0,p1):depois).trim();
         const vals=ams.filter(a=>a.index<sm.index).map(a=>RZ.num(a[0]));let deb=0,cre=0;
         if(vals.length>=2){deb=vals[0];cre=vals[1]}else if(vals.length===1){const v=vals[0];if(prev!=null&&Math.abs((sal-prev)-v)<0.011)cre=v;else if(prev!=null&&Math.abs((prev-sal)-v)<0.011)deb=v;else cre=v}
-        ult={lanc:lm?lm[1]:'',data,hist,debito:deb,credito:cre,saldo:sal};out.linhas.push(ult);prev=sal;continue}
+        const fim=l.slice(sm.index+sm[0].length).trim().split(/\s+/).filter(Boolean);
+        ult={lanc:lm?lm[1]:'',data,hist,debito:deb,credito:cre,saldo:sal,emp:em?em[1]:'',origem:em?em[2]:'',doc:pm?docT.slice(0,docT.length-pm[1].length).trim():docT,plan:pm?pm[1]:'',ccusto:'',agente:fim[0]||'',agnome:fim.slice(1).join(' ')};out.linhas.push(ult);prev=sal;continue}
       if(ult&&!ams.length&&!dm&&!/P[aá]gina|Relat[oó]rio|Usu[aá]rio|Contas:|Empresa|Consolidado|Agrupar|HISTORICO/i.test(l)){ult.hist=(ult.hist+' '+l).trim()}
       else if(ams.length)ult=null}
     return out},
   /* agrupa por dia e por caixa (cód. de abertura) */
   porDia(P){const dias=new Map();const grupos=new Map();
-    for(const x of P.linhas){const d=dias.get(x.data)||{data:x.data,debitos:0,creditos:0,saldo:null,caixas:[],outros:[]};d.debitos=Math.round((d.debitos+x.debito)*100)/100;d.creditos=Math.round((d.creditos+x.credito)*100)/100;d.saldo=x.saldo;dias.set(x.data,d);
+    for(const x of P.linhas){const d=dias.get(x.data)||{data:x.data,debitos:0,creditos:0,saldo:null,caixas:[],outros:[],linhas:[]};d.linhas.push({e:x.emp||'',o:x.origem||'',l:x.lanc||'',dc:x.doc||'',p:x.plan||'',cc:x.ccusto||'',h:x.hist,d:x.debito||0,c:x.credito||0,s:x.saldo,ag:x.agente||'',an:x.agnome||''});d.debitos=Math.round((d.debitos+x.debito)*100)/100;d.creditos=Math.round((d.creditos+x.credito)*100)/100;d.saldo=x.saldo;dias.set(x.data,d);
       const k=x.data+'|'+(x.lanc||Math.random());if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(x)}
     for(const [k,ls] of grupos){const d=dias.get(k.split('|')[0]);const sg=ls.find(x=>/SANGRIA DE CAIXA PDV/i.test(x.hist)&&/\((\d+)\)/.test(x.hist));
       const pdv=ls.some(x=>/PDV/i.test(x.hist));
@@ -839,7 +931,6 @@ const RZ={
       for(const q of ['sangria','informado','suprimento'])c[q]=Math.round(c[q]*100)/100;d.caixas.push(c)}
     return [...dias.values()].sort((a,b)=>a.data.localeCompare(b.data))}
 };
-
 const PROMPT_RAZAO=`Você recebe parte de um relatório "Razão" (razão contábil) da conta CAIXA de um posto de combustível, tirado do sistema B2Click.
 Extraia, para CADA DIA que aparece neste trecho:
 - data: AAAA-MM-DD
@@ -914,9 +1005,9 @@ function rRzLido(){const box=$('#rzLido');const R=S.rzLido;if(!R){box.innerHTML=
     try{const as=await claude.use('assets');if(as&&R.arquivos&&R.arquivos[0]){try{asset=(await as.upload(R.arquivos[0])).id}catch{}}
       const ini=R.periodo_ini||R.dias[0].data,fim=R.periodo_fim||R.dias.at(-1).data;const aid=uid();
       await grava('rzarq/'+aid,{nome:R.arquivos?R.arquivos.map(f=>f.name).join(', '):'',asset,conta:R.conta||'',periodo_ini:ini,periodo_fim:fim,dias:R.dias.length,saldo_anterior:R.saldo_anterior,data_saldo_anterior:R.data_saldo_anterior,criado:quando});
-      const ops=R.dias.filter(x=>x.saldo!=null).flatMap(x=>{const dd={data:x.data,saldo:x.saldo,debitos:x.debitos,creditos:x.creditos,caixas:x.caixas||null,outros:x.outros||null,arquivo:aid,lido_em:quando};return [{path:'razao/'+x.data,data:dd},{path:'rzh/'+x.data+'_'+aid,data:dd}]});
+      const ops=R.dias.filter(x=>x.saldo!=null).flatMap(x=>{const dd={data:x.data,saldo:x.saldo,debitos:x.debitos,creditos:x.creditos,caixas:x.caixas||null,outros:x.outros||null,linhas:x.linhas||null,arquivo:aid,lido_em:quando};return [{path:'razao/'+x.data,data:dd},{path:'rzh/'+x.data+'_'+aid,data:dd}]});
       for(let i=0;i<ops.length;i+=40){const b=S.db.batch?S.db.batch():null;if(b){for(const o of ops.slice(i,i+40))b.set(S.db.doc(o.path),o.data);await b.commit()}else{for(const o of ops.slice(i,i+40))await grava(o.path,o.data)}}
-      toast(`Razão gravado: ${ops.length} dia(s)`);S.rzLido=null;rRzLido();render()}
+      toast(`Razão gravado: ${ops.length/2} dia(s)`);S.rzLido=null;rRzLido();render()}
     catch(e){toast(errDb(e));g.disabled=false;g.textContent='Gravar conferência'}}}
 function conferencia(){const dz=[...S.razao.values()].filter(x=>x.saldo!=null).map(x=>x.data).sort();if(!dz.length)return null;
   const ini=dz[0],ultRz=dz.at(-1);const dm=[...new Set([...S.mov.values()].map(m=>m.data))].sort();const fim=[ultRz,dm.at(-1)||ultRz].sort().at(-1);
@@ -946,7 +1037,29 @@ function rRzResumo(){const C=conferencia();const box=$('#rzResumo');
   const u=C.ultimo;box.innerHTML=`<div>Razão do posto até <b>${dBR(C.ultRz)}</b>: ${Math.abs(u.dif)<0.005?'<span class="pill ok">app batendo</span>':`<span class="pill bad">app ${h(fRs(u.dif))}</span>`} ${C.dif.length?`· <span class="neg">${C.dif.length} dia(s) com diferença</span>`:''}</div>`
    +(C.comeco.length?`<div class="small" style="margin-top:4px">🔴 Movimento diferente em: ${C.comeco.slice(-6).map(x=>`<b>${dDM(x.data)}</b> (${h(fRs(x.difMov))})`).join(', ')}</div>`:'')
    +(C.aguarda.length?`<div class="small muted" style="margin-top:4px">🔵 ${C.aguarda.length} dia(s) aguardando razão (${dDM(C.aguarda[0].data)} a ${dDM(C.aguarda.at(-1).data)})</div>`:'')}
-function rRazao(){rRzLido();const C=conferencia();const tab=$('#rzTab');
+function rRzRel(){const box=$('#rrBox');if(!box)return;const dias=[...S.razao.values()].filter(x=>x.saldo!=null).map(x=>x.data).sort();
+  if(!dias.length){box.innerHTML='<p class="small muted">Suba o relatório razão para ver aqui.</p>';return}
+  const de=$('#rrDe'),at=$('#rrAte');if(!de.value){const A=[...S.rzarq.values()].sort((a,b)=>String(b.criado).localeCompare(String(a.criado)))[0];de.value=A&&A.periodo_ini&&dias.includes(A.periodo_ini)?A.periodo_ini:dias[Math.max(0,dias.length-7)];at.value=dias[dias.length-1]}
+  de.onchange=at.onchange=rRzRel;const D=dias.filter(d=>d>=de.value&&d<=(at.value||'9999'));const fmtS=v=>v==null?'':fN(Math.abs(v))+(v<0?' D':' C');
+  const C=conferencia();const difCod=new Set();if(C)for(const x of C.L){const rz=S.razao.get(x.data);if(!rz||!rz.caixas)continue;const app=linhas(x.data);for(const c of rz.caixas){const m=app.find(y=>y.cod&&+y.cod===+c.cod);if(!m||['sangria','informado','suprimento'].some(k=>Math.abs((+m[k]||0)-(c[k]||0))>0.004))difCod.add(x.data+'|'+c.cod)}}
+  let ini=null,tD=0,tC=0,rows='',semL=[];
+  for(const d of D){const rz=S.razao.get(d);if(!rz.linhas||!rz.linhas.length){semL.push(d);continue}
+    const app=linhas(d).filter(m=>m.tipo==='CAIXA');const codLanc={};rz.linhas.forEach(x=>{const m=/\((\d+)\)/.exec(x.h);if(m)codLanc[x.l]=m[1]});
+    rz.linhas.forEach((x,i)=>{if(ini==null)ini=r2((+x.s||0)-(+x.c||0)+(+x.d||0));tD+=+x.d||0;tC+=+x.c||0;const cod=codLanc[x.l];const m=cod?app.find(y=>+y.cod===+cod):null;
+      const op=cod?(m?`<span class="op" title="Operador do turno ${h(cod)} no app">👤 ${h(m.nome)}</span>`:`<span class="op x">turno ${h(cod)} não lançado no app</span>`):'';
+      rows+=`<tr class="${i===0?'dia':''} ${cod&&difCod.has(d+'|'+cod)?'dif':''}"><td>${h(x.e)}</td><td>${h(x.o)}</td><td>${h(x.l)}</td><td>${h(x.dc)}</td><td>${h(x.p)}</td><td>${dBR(d)}</td><td>${h(x.cc)}</td><td class="h">${h(x.h)}${op}</td><td class="n">${x.d?fN(x.d):''}</td><td class="n">${x.c?fN(x.c):''}</td><td class="n">${fmtS(x.s)}</td><td>${h(x.ag)}</td><td>${h(x.an)}</td></tr>`})}
+  const A=[...S.rzarq.values()].sort((a,b)=>String(b.criado).localeCompare(String(a.criado)))[0]||{};
+  box.innerHTML=`<div class="rel"><div class="rt"><div><div class="re">Postos Pichilau</div><div class="rs">Relatório razão</div></div><div style="text-align:right">Emissão: ${h(new Date().toLocaleDateString('pt-BR'))}<br>${h(((window.FC_INFO||{}).pessoa||{}).nome||'')}</div></div>
+    <div class="rm">DE ${dBR(D[0]||de.value)} A ${dBR(D[D.length-1]||at.value)}
+Contas: ${h(String(A.conta||'11101002').split(' ')[0])}
+Empresa(s): 16
+Consolidado? SIM</div>
+    <table><thead><tr><th>EMP.</th><th>ORIGEM</th><th>LANC.</th><th>DOC.</th><th>PLAN.</th><th>DATA</th><th>C. CUSTO</th><th>HISTÓRICO</th><th class="n">DÉBITO</th><th class="n">CRÉDITO</th><th class="n">SALDO</th><th>AGENTE</th><th>NOME</th></tr></thead>
+    <tbody><tr class="pc"><td colspan="13">PLANO DE CONTAS&nbsp;&nbsp;&nbsp;${h(A.conta||'11101002 - Caixa do Posto')}</td></tr>
+    ${ini!=null?`<tr><td colspan="7"></td><td class="h">SALDO INICIAL</td><td></td><td></td><td class="n">${fmtS(ini)}</td><td>0</td><td></td></tr>`:''}${rows}
+    ${rows?`<tr class="tt"><td colspan="8"></td><td class="n">${fN(tD)}</td><td class="n">${fN(tC)}</td><td colspan="3"></td></tr>`:''}</tbody></table>
+    ${semL.length?`<p style="margin:8px 0 0;color:#a12a20">Dias sem as linhas do relatório (gravados antes desta versão): ${semL.map(dDM).join(', ')}. Suba o relatório de novo para ver as linhas aqui.</p>`:''}</div>`}
+function rRazao(){rRzLido();rRzRel();const C=conferencia();const tab=$('#rzTab');
   if(!C){$('#rzSum').innerHTML='<div class="aviso">Ainda não há razão gravado.</div>';tab.innerHTML='';}
   else{const u=C.ultimo;
     $('#rzSum').innerHTML=`<div class="row" style="gap:6px;margin-bottom:8px"><span class="pill info">razão até ${dDM(C.ultRz)}</span><span class="pill ${C.dif.length?'bad':'ok'}">${C.confer.length-C.dif.length} de ${C.confer.length} dias batendo</span>${C.aguarda.length?`<span class="pill warn">${C.aguarda.length} aguardando razão</span>`:''}</div>`
@@ -1005,7 +1118,7 @@ $('#btnExp').onclick=()=>{const d=S.dia_sel;const ym=d.slice(0,7);const ds=[...n
 
 /* ================= início ================= */
 const ontem=addD(isoL(new Date()),-1);const salvo=lsGet('dia');S.dia_sel=(salvo&&/^\d{4}-\d{2}-\d{2}$/.test(salvo))?salvo:ontem;$('#dSel').value=S.dia_sel;
-$('#bApps').onclick=()=>LU.menuApps();
+$('#bApps').onclick=()=>LU.menuApps();$('#bCfg').onclick=()=>{location.hash='config'};
 window.addEventListener('fc-info',()=>{const p=(window.FC_INFO||{}).pessoa;if(p){S.admin=!!(p.gerente||p.admin);S.podeGravar=p.edita!==false;}if(S.view==='envio'||S.view==='painel')agendaRender()});
 window.addEventListener('fc-offline',()=>toast('Sem conexão com o servidor. Tentando de novo…'));
 (async()=>{rota();$('#carga').innerHTML='<div class="aviso">Entrando…</div>';
