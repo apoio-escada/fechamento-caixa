@@ -1,0 +1,15 @@
+{
+  "name": "Fechamento de Caixa - Postos Pichilau",
+  "short_name": "Fechamento",
+  "description": "Fechamento de caixa do posto: turnos dos caixas, numerário, ajustes, conferência com o razão, fichas e fundo fixo",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EEF1F5",
+  "theme_color": "#13509B",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
