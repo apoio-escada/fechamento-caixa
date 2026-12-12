@@ -1,4 +1,4 @@
-/* Fechamento de Caixa – adaptador 1.0.0 (12/12/2026)
+/* Fechamento de Caixa – adaptador 1.0.1 (12/12/2026)
  * Liga o app ao servidor Google Apps Script (planilha "Fechamento de Caixa – Controle") e ao login único.
  * Oferece ao app as mesmas funções que ele usava no protótipo: db (registros), user, assets (arquivos no Drive),
  * mcp (Teams por webhook) e downloads. Não depende do Claude.
@@ -41,8 +41,8 @@
         Object.keys(ouvintes).forEach(c => { if (primeira || mud.has(c)) avisa(c); });
         window.dispatchEvent(new Event('fc-info'));
       } catch (e) {
-        if (!carregado) Object.keys(ouvintes).forEach(c => (ouvintes[c] || []).forEach(o => o.err && o.err(e)));
-        else window.dispatchEvent(new CustomEvent('fc-offline', { detail: e }));
+        if (!carregado) { Object.keys(ouvintes).forEach(c => (ouvintes[c] || []).forEach(o => o.err && o.err(e))); throw e; }
+        window.dispatchEvent(new CustomEvent('fc-offline', { detail: e }));
       } finally { sincronizando = null; }
     })();
     return sincronizando;
