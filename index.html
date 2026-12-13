@@ -325,25 +325,86 @@ pre.bloco{white-space:pre-wrap;background:var(--paper);border:1px solid var(--li
 </section>
 
 <style>
+.seg{display:inline-flex;border:1.5px solid var(--blue);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--blue);font-weight:600;padding:8px 14px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.exf{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
+.exf label{font-size:13px;font-weight:600;color:var(--muted)}
+.exf input{display:block;margin-top:3px;padding:7px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+table.ext{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums;background:#fff;color:#111}
+table.ext caption{caption-side:top;text-align:left;font:700 15px/1.3 var(--fb);color:#111;padding:0 0 6px}
+table.ext caption small{display:block;font:600 12px var(--fb);color:#555}
+table.ext th,table.ext td{border:1px solid #9aa4b2;padding:4px 6px;white-space:nowrap;vertical-align:top}
+table.ext thead th{background:#1F4E78;color:#fff;font-weight:700;position:sticky;top:0;z-index:1}
+table.ext thead tr.g th{background:#DDEBF7;color:#1F4E78}
+table.ext td.n{text-align:right}
+table.ext td.ajx{white-space:normal;min-width:320px;max-width:520px;font-size:12px}
+table.ext tr.fech td{background:#F2F2F2;font-weight:700}
+table.ext tr.ini td{background:#FFF2CC;font-weight:700}
+table.ext tr.tt td{background:#DDEBF7;font-weight:700}
+table.ext tr.vaz td{color:#999}
+table.ext .ent{color:#00803A}.ext .sai{color:#C00000}.ext .neg{color:#C00000}.ext .pos{color:#00803A}
+table.ext td.lk{cursor:pointer;text-decoration:underline dotted}
+@media (prefers-color-scheme:dark){table.ext{box-shadow:0 0 0 1px #333}}
+</style>
+<section class="v" id="v-extrato">
+  <h2 id="exT">Extrato</h2>
+  <div class="card full">
+    <div class="exf">
+      <div class="seg" role="group" aria-label="Qual extrato"><button id="exFluxo" aria-pressed="true">Fluxo de caixa</button><button id="exNume" aria-pressed="false">Numerário</button></div>
+      <label>De<input type="date" id="exDe"></label>
+      <label>Até<input type="date" id="exAte"></label>
+      <button class="btn sm alt" id="exMes">Mês do dia</button>
+      <span class="grow"></span>
+      <button class="btn sm alt" id="exImp">Imprimir / PDF</button>
+      <button class="btn sm" id="exXls">Baixar Excel</button>
+    </div>
+    <div class="scroll" id="exBox"></div>
+    <p class="small muted" style="margin:8px 0 0">Igual às abas 2 - FLUXO CX e 1 - NUMERÁRIO da planilha. Toque na data para abrir o dia.</p>
+  </div>
+</section>
+
+<style>
 .ff{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
 .ff:last-child{border-bottom:0}
 </style>
+<style>
+.p001w{display:flex;gap:22px;align-items:flex-start;background:#fff;color:#000;padding:14px;min-width:1500px;font:12px/1.25 Calibri,Carlito,Arial,sans-serif;border-radius:8px}
+.p001w table{border-collapse:collapse}
+.p001w td{border:1px solid #000;padding:2px 5px;height:18px}
+.p001w td.nb{border:0}
+.p001w .lbl{background:#BFBFBF;font-weight:700}
+.p001w .c{text-align:center}.p001w .r{text-align:right}.p001w .b{font-weight:700}
+.p001w .hist{font-size:10.5px;font-weight:700}
+.p001w .num{text-align:right;font-weight:700;white-space:nowrap}
+.p001w .yel{background:#FFFF00;font-weight:700;text-align:center}
+.p001w .t1{font-size:30px;font-weight:700;text-align:center;vertical-align:middle}
+.p001w .t2{font-size:16px;font-weight:700;text-align:center;vertical-align:middle}
+.p001w .mes{font-size:19px;font-weight:700;text-align:center;border:0;white-space:nowrap}
+.p001w .cat{font-weight:700;text-align:center;vertical-align:middle;background:#fff}
+.p001w .pn td{border:1.5px solid #000;font-size:11.5px}
+.p001w .pn .hd{background:#305496;color:#fff;font-weight:700;text-align:center}
+.p001w .pn .tt{font-weight:700;text-align:center}
+.p001w .ass td{height:22px}
+@media print{body.imprime *{visibility:hidden!important}body.imprime .alvo,body.imprime .alvo *{visibility:visible!important}body.imprime .alvo{position:absolute;left:0;top:0;width:100%;min-width:0!important;padding:0!important}body.imprime .alvo th{position:static!important}}
+</style>
 <section class="v" id="v-fundo">
   <h2>Fundo fixo</h2>
-  <div class="card" id="ffCab"></div>
+  <div class="card full" id="ffCab"></div>
   <div class="card" id="ffNova">
     <h3>Nova despesa</h3>
     <div class="g2">
-      <label class="f">Data<input type="date" id="fd_data"></label>
-      <label class="f">Categoria<select id="fd_cat"></select></label>
+      <label class="f">Despesa (grupo)<select id="fd_cat"></select></label>
+      <label class="f">Data da compra<input type="date" id="fd_data"></label>
       <label class="f">Valor (R$)<input id="fd_val" inputmode="decimal"></label>
-      <label class="f">Recibo (foto ou PDF)<input type="file" id="fd_rec" accept="application/pdf,image/*"></label>
+      <label class="f">Recibo / NFC-e (foto ou PDF)<input type="file" id="fd_rec" accept="application/pdf,image/*"></label>
     </div>
-    <label class="f">Histórico<input id="fd_hist" placeholder="ex.: NFC-e 157321 – BICO 02 – entrada de ar"></label>
+    <label class="f">Histórico<input id="fd_hist" placeholder="ex.: NFC-E 130527 - BICO 32 - TROCA MANGUEIRA"></label>
     <button class="btn" id="fd_add">Incluir despesa</button>
   </div>
   <div class="card"><h3>Despesas da prestação</h3><div id="ffLista"></div></div>
-  <div class="card"><h3>Prestações fechadas</h3><div id="ffHist"></div></div>
+  <div class="card full"><div class="row" style="margin-bottom:8px"><h3 class="grow" style="margin:0">Formulário de prestação de contas (P001.1)</h3><button class="btn sm alt" id="ffImp">Imprimir / PDF</button><button class="btn sm" id="ffXls2">Baixar Excel</button></div><div class="scroll"><div id="ffForm"></div></div></div>
+  <div class="card full"><h3>Prestações fechadas</h3><div id="ffHist"></div></div>
 </section>
 </main>
 
@@ -351,6 +412,7 @@ pre.bloco{white-space:pre-wrap;background:var(--paper);border:1px solid var(--li
   <a href="#painel" data-v="painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Painel</a>
   <a href="#caixas" data-v="caixas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Caixas</a>
   <a href="#numerario" data-v="numerario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6"/><path d="M15.5 4.5A6 6 0 1 1 9.5 15"/></svg>Numerário</a>
+  <a href="#extrato" data-v="extrato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 9h16M4 14h16M10 4v16"/></svg>Extrato</a>
   <a href="#ajustes" data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>Ajustes</a>
   <a href="#envio" data-v="envio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>Envio</a>
   <a href="#fundo" data-v="fundo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Fundo fixo</a>
@@ -362,6 +424,7 @@ pre.bloco{white-space:pre-wrap;background:var(--paper);border:1px solid var(--li
 <style id="layout2">
 /* 1.1.0: computador usa a tela inteira; celular no padrão do Parciais */
 .top .l1{max-width:1560px}
+.tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
 main{max-width:1560px}
 .card{overflow-x:auto}
 @media (min-width:1100px){
@@ -371,6 +434,7 @@ main{max-width:1560px}
   #v-painel.on>.hero,#v-painel.on>.kp{grid-column:1/-1}
   #v-razao.on>.card:nth-of-type(2),#v-envio.on>#enSteps,#v-envio.on>#enPer{grid-column:1/-1}
   #v-numerario.on{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+  #v-extrato.on{display:block}
 }
 @media (max-width:760px){
   .top{padding:8px 10px 8px}
@@ -391,10 +455,10 @@ main{max-width:1560px}
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=1.1.0"></script>
+<script src="config.js?v=1.2.0"></script>
 <script src="../parciais-venda/login-unico.js?v=1.1.0"></script>
-<script src="adaptador.js?v=1.1.0"></script>
-<script src="calc.js?v=1.1.0"></script>
+<script src="adaptador.js?v=1.2.0"></script>
+<script src="calc.js?v=1.2.0"></script>
 <script>
 {
 /* ================= utilidades ================= */
@@ -527,7 +591,7 @@ async function conectar(){
 let rq=0;function agendaRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
 
 /* ================= navegação ================= */
-const VIEWS=['painel','caixas','numerario','ajustes','envio','fundo','razao','config'];
+const VIEWS=['painel','caixas','numerario','extrato','ajustes','envio','fundo','razao','config'];
 function rota(){const v=location.hash.slice(1);S.view=VIEWS.includes(v)?v:'painel';$$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+S.view));
   $$('.tabs a').forEach(a=>{if(a.dataset.v===S.view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',rota);
@@ -538,7 +602,7 @@ $('#dPrev').onclick=()=>setDia(addD(S.dia_sel,-1));$('#dNext').onclick=()=>setDi
 /* ================= render ================= */
 function render(){const d=S.dia_sel;if(!d)return;
   $('#sub').textContent=`${cfg().unidade} · ${semana(d)} ${dBR(d)}`+(S.podeGravar?'':' · somente leitura');
-  ({painel:rPainel,caixas:rCaixas,numerario:rNumerario,ajustes:rAjustes,envio:rEnvio,fundo:rFundo,razao:rRazao,config:rCfg})[S.view]()}
+  ({painel:rPainel,caixas:rCaixas,numerario:rNumerario,extrato:rExtrato,ajustes:rAjustes,envio:rEnvio,fundo:rFundo,razao:rRazao,config:rCfg})[S.view]()}
 
 function rPainel(){const d=S.dia_sel;const n=nume(d);const box=$('#hDif');
   box.className='big '+(!n.tem?'neu':(Math.abs(n.dif)<0.005?'okb':'badb'));
@@ -575,6 +639,7 @@ function rCfg(){const c=cfg();const pode=S.admin&&S.podeGravar;
   if($('#cfgForm').dataset.ok&&document.activeElement&&$('#cfgForm').contains(document.activeElement))return;
   $('#cfgForm').dataset.ok=1;
   $('#cfgForm').innerHTML=(pode?'':'<p class="small muted">Só quem edita o app pode mudar as configurações.</p>')+'<div class="g2">'+F.map(([k,l,t])=>`<label class="f">${h(l)}<input data-k="${k}" ${t?`type="${t}"`:''} value="${h(c[k])}" ${pode?'':'disabled'}></label>`).join('')+'</div>'
+   +`<label class="f">Fundo fixo – despesas fixas do mês (uma por linha: descrição ; valor)<textarea id="cfgFixas" ${pode?'':'disabled'} style="min-height:90px">${h(ffFixas().map(x=>x.d+' ; '+fN(x.v)).join('\n'))}</textarea></label>`
    +`<details style="margin:6px 0 12px"><summary style="cursor:pointer;font-weight:600">Modelos de ajuste (${modelos().length})</summary><div id="modLista" style="margin-top:8px">${modelos().map((m,i)=>`<label class="f">${h(m.nome)} <span class="small">(${h(m.codigo)})</span><textarea data-mi="${i}" ${pode?'':'disabled'} style="min-height:60px">${h(m.texto)}</textarea></label>`).join('')}</div></details>`
    +(pode?'<button class="btn" id="cfgSalvar">Salvar configurações</button>':'')
    +(pode?`<h3 style="margin-top:18px">Teams (webhooks do Power Automate)</h3><p class="small muted">Cole o link do fluxo “Quando uma solicitação de webhook do Teams for recebida”. Depois de salvo o link não aparece de novo (segurança).</p>
@@ -589,6 +654,7 @@ function rCfg(){const c=cfg();const pode=S.admin&&S.podeGravar;
      <div class="row"><button class="btn alt" id="bkBaixar">Baixar cópia (.json)</button><label class="btn alt fbtn" style="position:relative">Importar cópia (.json)<input type="file" id="bkImp" accept=".json,application/json" style="position:absolute;inset:0;opacity:0"></label></div>`:'');
   const b=$('#cfgSalvar');if(b)b.onclick=async()=>{const n={...S.cfg};$$('#cfgForm input[data-k]').forEach(i=>{const k=i.dataset.k;n[k]=['saldo_ini','ff_valor'].includes(k)?r2(pBR(i.value)):(k==='ff_proximo'?parseInt(i.value,10)||1:i.value.trim())});
     const ms=modelos().map((m,i)=>({...m,texto:$(`#cfgForm textarea[data-mi="${i}"]`).value}));
+    const fx=$('#cfgFixas');if(fx)n.ff_fixas=fx.value.split('\n').map(l=>{const i=l.lastIndexOf(';');return i<0?null:{d:l.slice(0,i).trim(),v:r2(pBR(l.slice(i+1)))}}).filter(x=>x&&x.d);
     try{await grava('cfg/geral',n);await grava('cfg/modelos',{lista:ms});toast('Configurações salvas');$('#cfgForm').dataset.ok=''}catch{}};
   const tm=$('#tmSalvar');if(tm)tm.onclick=async()=>{const g=$('#tmG').value.trim(),e=$('#tmE').value.trim();if(!g&&!e){toast('Cole pelo menos um link');return}
     try{const j=await FC_API('teamsConfig',{grupo:g,eu:e});FC_INFO.teams={grupo:j.grupo,eu:j.eu};toast('Teams salvo');$('#cfgForm').dataset.ok='';rCfg()}catch(err){toast(err.message||'Não consegui salvar')}};
@@ -1071,50 +1137,259 @@ function rRazao(){rRzLido();rRzRel();const C=conferencia();const tab=$('#rzTab')
   const A=[...S.rzarq.values()].sort((a,b)=>String(b.criado).localeCompare(String(a.criado)));
   $('#rzArqs').innerHTML=A.length?A.map(a=>`<div class="anx"><span class="pill info">${dDM(a.periodo_ini)}–${dDM(a.periodo_fim)}</span>${a.asset?`<a class="grow" href="/_blob/${encodeURIComponent(a.asset)}" target="_blank" rel="noopener" style="overflow-wrap:anywhere">${h(a.nome)}</a>`:`<span class="grow">${h(a.nome)}</span>`}<span class="small muted">${h(a.dias)} dia(s) · ${new Date(a.criado).toLocaleDateString('pt-BR')}</span></div>`).join(''):'<p class="small muted">Nenhum relatório enviado.</p>'}
 
-/* ---------- Fundo fixo ---------- */
+/* ---------- Excel formatado (ExcelJS) ---------- */
+let exceljsP=null;
+function carregaExcelJS(){if(window.ExcelJS)return Promise.resolve(window.ExcelJS);if(exceljsP)return exceljsP;
+  const tenta=src=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=()=>window.ExcelJS?ok(window.ExcelJS):no(new Error('exceljs'));sc.onerror=()=>no(new Error('exceljs'));document.head.appendChild(sc)});
+  exceljsP=tenta('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js').catch(()=>tenta('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'));
+  exceljsP.catch(()=>{exceljsP=null});return exceljsP}
+async function salvaBlob(nome,blob){const dl=await claude.use('downloads');if(!dl){toast('Download não disponível nesta visualização.');return}try{await dl.save({filename:nome,data:blob})}catch{toast('Download cancelado.')}}
+async function salvaExcel(nome,wb){const buf=await wb.xlsx.writeBuffer();await salvaBlob(nome,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
+const XFMT='_-"R$"\\ * #,##0.00_-;\\-"R$"\\ * #,##0.00_-;_-"R$"\\ * "-"??_-;_-@_-';
+const XFINO={style:'thin',color:{argb:'FF000000'}},XMED={style:'medium',color:{argb:'FF000000'}};
+const XBORDA={top:XFINO,left:XFINO,bottom:XFINO,right:XFINO},XBORDAM={top:XMED,left:XMED,bottom:XMED,right:XMED};
+const xFill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+const dataX=iso=>iso?new Date(Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10),12)):null;
+async function comExcel(fn){try{const E=await carregaExcelJS();await fn(E)}catch(e){console.error(e);toast(e&&e.message==='exceljs'?'Não consegui carregar o gerador de Excel. Confira a internet.':'Não consegui gerar o Excel.')}}
+
+/* ---------- Extrato (igual às abas 2 - FLUXO CX e 1 - NUMERÁRIO) ---------- */
+S.ex={tipo:'fluxo',de:null,ate:null};
+function exPeriodo(){const d=S.dia_sel;if(!S.ex.de||!S.ex.ate){S.ex.de=d.slice(0,8)+'01';S.ex.ate=d}if(S.ex.de>S.ex.ate)[S.ex.de,S.ex.ate]=[S.ex.ate,S.ex.de];return [S.ex.de,S.ex.ate]}
+function extratoFluxo(de,ate){const L=[];let s=saldoAte(addD(de,-1));L.push({t:'ini',data:addD(de,-1),saldo:s});const T={sf:0,sg:0,vi:0,sp:0};
+  for(let d=de;d<=ate;d=addD(d,1)){const ls=linhas(d),A=ajustesDia(d);if(!ls.length&&!A.length)continue;
+    const nf=ls.filter(m=>m.tipo!=='FECHAMENTO'),fe=ls.filter(m=>m.tipo==='FECHAMENTO');
+    const rows=nf.map(m=>{s=r2(s+movi(m));T.sg+=+m.sangria||0;T.vi+=+m.informado||0;T.sp+=+m.suprimento||0;if(m.tipo==='CAIXA')T.sf+=+m.sf||0;return {t:'mov',data:d,m,saldo:s,aj:null}});
+    const extra=[];
+    A.forEach((a,i)=>{const it={num:i+1,texto:String(a.texto||'').trim()};
+      const r=rows.find(x=>!x.aj&&a.cod&&x.m.cod&&+x.m.cod===+a.cod)||(!a.cod?rows.find(x=>!x.aj&&x.m.tipo!=='CAIXA'):null)||rows.find(x=>!x.aj&&!x.m.cod&&x.m.tipo!=='CAIXA');
+      if(r)r.aj=it;else extra.push({t:'aj',data:d,aj:it})});
+    const f={t:'fech',data:d,sangria:0,informado:0,suprimento:0};for(const m of fe){f.sangria+=+m.sangria||0;f.informado+=+m.informado||0;f.suprimento+=+m.suprimento||0;s=r2(s+movi(m));T.sg+=+m.sangria||0;T.vi+=+m.informado||0;T.sp+=+m.suprimento||0}
+    f.saldo=s;L.push(...rows,...extra,f)}
+  return {L,T:{sf:r2(T.sf),sg:r2(T.sg),vi:r2(T.vi),sp:r2(T.sp)},saldo:s}}
+function extratoNume(de,ate){const L=[];for(let d=de;d<=ate;d=addD(d,1)){const n=nume(d);const x=n.d;const v=k=>+x[k]||0;
+    L.push({data:d,n,tem:n.tem,cg:v('cofre_gerente'),cl:v('cofre_lider'),adm:v('adm_especie'),vi:v('valor_informado'),out:v('outros'),moe:v('adm_moeda'),det:r2(n.esp+n.moe),dep:v('depositado'),obs:x.obs||'',env:x.forms_em?'SIM':(x.teams_em?'TEAMS':'')})}
+  return L}
+const SEMX=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];const semX=iso=>SEMX[new Date(iso+'T12:00:00').getDay()];
+const nV=v=>Math.abs(+v||0)<0.005?'':fN(v);
+function rExtrato(){const [de,ate]=exPeriodo();$('#exDe').value=de;$('#exAte').value=ate;$('#exFluxo').setAttribute('aria-pressed',S.ex.tipo==='fluxo');$('#exNume').setAttribute('aria-pressed',S.ex.tipo==='nume');
+  const box=$('#exBox');const per=`${dBR(de)} a ${dBR(ate)}`;
+  if(S.ex.tipo==='fluxo'){const X=extratoFluxo(de,ate);$('#exT').textContent='Extrato · fluxo de caixa';
+    box.innerHTML=`<table class="ext"><caption>POSTO PICHILAU ${h(String(cfg().unidade).toUpperCase())} · FLUXO DE CAIXA DO POSTO<small>${per}</small></caption><thead><tr class="g"><th colspan="5"></th><th>PDV - SANGRIA</th><th>PDV INFORMADO</th><th>PDV - SUPRIMENTO</th><th colspan="3"></th></tr><tr><th>DATA</th><th>CAIXA</th><th>DESCRIÇÃO</th><th>Sobra/ Falta</th><th>TRANSAÇÃO</th><th>ENTRADA</th><th>ENTRADA2</th><th>SAÍDA</th><th>SALDO</th><th>Nº</th><th>AJUSTE</th></tr></thead><tbody>`
+     +X.L.map(r=>{const dd=`<td class="lk" data-go="${r.data}">${dDM(r.data)}</td>`;
+       if(r.t==='ini')return `<tr class="ini">${dd}<td></td><td>SALDO ANTERIOR</td><td></td><td>${dBR(r.data)}</td><td></td><td></td><td></td><td class="n">${fR(r.saldo)}</td><td></td><td></td></tr>`;
+       if(r.t==='fech')return `<tr class="fech">${dd}<td></td><td>FECHAMENTO DIA</td><td></td><td>${dBR(r.data)}</td><td class="n ent">${nV(r.sangria)}</td><td class="n ent">${nV(r.informado)}</td><td class="n sai">${nV(r.suprimento)}</td><td class="n">${fR(r.saldo)}</td><td></td><td></td></tr>`;
+       if(r.t==='aj')return `<tr>${dd}<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="n">${r.aj.num}</td><td class="ajx">${h(r.aj.texto)}</td></tr>`;
+       const m=r.m;const sf=+m.sf||0;
+       return `<tr>${dd}<td>${h(m.cod??'')}</td><td>${h(m.nome||'')}</td><td class="n ${sf<=-1?'neg':''}">${m.tipo==='CAIXA'&&Math.abs(sf)>0.004?fN(sf):''}</td><td>${h(m.transacao||'')}${m.planilha_saque?' · planilha nº '+h(m.planilha_saque):''}</td><td class="n ent">${nV(m.sangria)}</td><td class="n ent">${nV(m.informado)}</td><td class="n sai">${nV(m.suprimento)}</td><td class="n">${fR(r.saldo)}</td><td class="n">${r.aj?r.aj.num:''}</td><td class="ajx">${r.aj?h(r.aj.texto):''}</td></tr>`}).join('')
+     +`<tr class="tt"><td colspan="3">TOTAL DO PERÍODO</td><td class="n ${X.T.sf<=-1?'neg':''}">${fN(X.T.sf)}</td><td></td><td class="n ent">${fN(X.T.sg)}</td><td class="n ent">${fN(X.T.vi)}</td><td class="n sai">${fN(X.T.sp)}</td><td class="n">${fR(X.saldo)}</td><td></td><td></td></tr></tbody></table>`}
+  else{const L=extratoNume(de,ate);$('#exT').textContent='Extrato · numerário';const tot=k=>r2(L.reduce((s,x)=>s+(+x[k]||0),0));
+    box.innerHTML=`<table class="ext"><caption>FECHAMENTO DE CAIXA · NUMERÁRIO DO POSTO<small>${per}</small></caption><thead><tr class="g"><th colspan="11">DETALHES DO NUMERÁRIO DO POSTO</th><th colspan="9">FECHAMENTO – NUMERÁRIO DO POSTO (FORMS)</th></tr><tr><th>DATA</th><th></th><th>1º COFRE</th><th>2º COFRE</th><th>ADM</th><th>VR INFORMADO</th><th>OUTROS</th><th>MOEDAS</th><th>TOTAL</th><th>DEPOSITADO</th><th>OBSERVAÇÕES</th><th>ESPÉCIE</th><th>MOEDA</th><th>SUPRIMENTO</th><th>DEPOSITADO</th><th>TOTAL</th><th>RAZÃO</th><th>DIFERENÇA</th><th>RAZÃO POSTO</th><th>ENVIADO</th></tr></thead><tbody>`
+     +L.map(x=>{const n=x.n;const dd=`<td class="lk" data-go="${x.data}">${dBR(x.data)}</td><td>${semX(x.data)}</td>`;
+       if(!x.tem)return `<tr class="vaz">${dd}<td colspan="9">sem numerário lançado${x.obs?' · '+h(x.obs):''}</td><td></td><td></td><td class="n">${nV(n.sup)}</td><td></td><td class="n">${nV(n.total)}</td><td class="n">${fN(n.razao)}</td><td></td><td class="n">${n.rof==null?'':fN(n.rof)}</td><td>${h(x.env)}</td></tr>`;
+       const bat=Math.abs(n.dif)<0.005;
+       return `<tr>${dd}<td class="n">${fN(x.cg)}</td><td class="n">${fN(x.cl)}</td><td class="n">${fN(x.adm)}</td><td class="n">${fN(x.vi)}</td><td class="n">${fN(x.out)}</td><td class="n">${fN(x.moe)}</td><td class="n b"><b>${fN(x.det)}</b></td><td class="n">${nV(x.dep)}</td><td class="ajx" style="min-width:160px">${h(x.obs)}</td><td class="n">${fN(n.esp)}</td><td class="n">${fN(n.moe)}</td><td class="n">${fN(n.sup)}</td><td class="n">${nV(n.dep)}</td><td class="n"><b>${fN(n.total)}</b></td><td class="n">${fN(n.razao)}</td><td class="n ${bat?'pos':'neg'}"><b>${bat?'BATENDO':fRs(n.dif)}</b></td><td class="n">${n.rof==null?'':fN(n.rof)}</td><td>${h(x.env)}</td></tr>`}).join('')
+     +`<tr class="tt"><td colspan="2">TOTAL</td><td class="n">${fN(tot('cg'))}</td><td class="n">${fN(tot('cl'))}</td><td class="n">${fN(tot('adm'))}</td><td class="n">${fN(tot('vi'))}</td><td class="n">${fN(tot('out'))}</td><td class="n">${fN(tot('moe'))}</td><td class="n">${fN(tot('det'))}</td><td class="n">${fN(tot('dep'))}</td><td colspan="10"></td></tr></tbody></table>`}
+  $$('#exBox [data-go]').forEach(td=>td.onclick=()=>{setDia(td.dataset.go);location.hash=S.ex.tipo==='fluxo'?'caixas':'numerario'})}
+$('#exFluxo').onclick=()=>{S.ex.tipo='fluxo';rExtrato()};$('#exNume').onclick=()=>{S.ex.tipo='nume';rExtrato()};
+$('#exDe').onchange=e=>{if(e.target.value){S.ex.de=e.target.value;rExtrato()}};$('#exAte').onchange=e=>{if(e.target.value){S.ex.ate=e.target.value;rExtrato()}};
+$('#exMes').onclick=()=>{S.ex.de=null;S.ex.ate=null;rExtrato()};
+function imprimir(el,paisagem){if(!el)return;el.classList.add('alvo');document.body.classList.add('imprime');const st=document.createElement('style');st.textContent=`@page{size:A4 ${paisagem?'landscape':'portrait'};margin:8mm}`;document.head.appendChild(st);
+  const fim=()=>{el.classList.remove('alvo');document.body.classList.remove('imprime');st.remove();window.removeEventListener('afterprint',fim)};window.addEventListener('afterprint',fim);setTimeout(()=>window.print(),50)}
+$('#exImp').onclick=()=>imprimir($('#exBox .ext'),true);
+function xCab(ws,cols,linha,fill){const r=ws.getRow(linha);cols.forEach((c,i)=>{const cel=r.getCell(i+1);cel.value=c;cel.font={bold:true,color:{argb:'FFFFFFFF'},size:10};cel.fill=xFill(fill||'FF1F4E78');cel.border=XBORDA;cel.alignment={horizontal:'center',vertical:'middle',wrapText:true}});r.height=28}
+function xFluxo(E,wb,de,ate){const ws=wb.addWorksheet('2 - FLUXO CX',{views:[{state:'frozen',ySplit:4}]});const X=extratoFluxo(de,ate);
+  ws.columns=[{width:11},{width:9},{width:24},{width:11},{width:28},{width:14},{width:14},{width:14},{width:15},{width:5},{width:90}];
+  ws.getCell('A1').value='POSTO PICHILAU '+String(cfg().unidade).toUpperCase();ws.getCell('A1').font={bold:true,size:12};
+  ws.getCell('A2').value='FLUXO DE CAIXA DO POSTO · '+dBR(de)+' a '+dBR(ate);ws.getCell('A2').font={bold:true,size:10};
+  ['PDV - SANGRIA','PDV INFORMADO','PDV - SUPRIMENTO'].forEach((t,i)=>{const c=ws.getRow(3).getCell(6+i);c.value=t;c.font={bold:true,size:9,color:{argb:'FF1F4E78'}};c.fill=xFill('FFDDEBF7');c.alignment={horizontal:'center'};c.border=XBORDA});
+  xCab(ws,['DATA','CAIXA','DESCRIÇÃO','Sobra/ Falta','TRANSAÇÃO','ENTRADA','ENTRADA2','SAÍDA','SALDO','Nº','AJUSTE'],4);
+  let ln=5;const prim=ln;
+  for(const r of X.L){const row=ws.getRow(ln);const v=[dataX(r.data)];
+    if(r.t==='ini')v.push('','SALDO ANTERIOR','',dBR(r.data),null,null,null,r.saldo,'','');
+    else if(r.t==='fech')v.push('','FECHAMENTO DIA','',dBR(r.data),r.sangria||null,r.informado||null,r.suprimento||null,null,'','');
+    else if(r.t==='aj')v.push('','','','',null,null,null,null,r.aj.num,r.aj.texto);
+    else{const m=r.m;v.push(m.cod??'',m.nome||'',m.tipo==='CAIXA'&&Math.abs(+m.sf||0)>0.004?+m.sf:null,(m.transacao||'')+(m.planilha_saque?' · planilha nº '+m.planilha_saque:''),+m.sangria||null,+m.informado||null,+m.suprimento||null,null,r.aj?r.aj.num:'',r.aj?r.aj.texto:'')}
+    row.values=v;
+    if(r.t!=='ini'&&r.t!=='aj'){let pr=ln-1;while(pr>prim&&ws.getRow(pr).getCell(10).value&&ws.getRow(pr).getCell(9).value==null)pr--;row.getCell(9).value={formula:`I${pr}+F${ln}+G${ln}-H${ln}`,result:r.saldo}}
+    row.font={size:9};row.getCell(1).numFmt='dd/mm';
+    for(let c=1;c<=11;c++){const cel=row.getCell(c);cel.border=XBORDA;if(c>=6&&c<=9)cel.numFmt=XFMT;if(c===4)cel.numFmt='#,##0.00;[Red]-#,##0.00'}
+    row.getCell(6).font=row.getCell(7).font={size:9,bold:true,color:{argb:'FF00B050'}};row.getCell(8).font={size:9,bold:true,color:{argb:'FFFF0000'}};row.getCell(9).font={size:9,bold:true};
+    row.getCell(11).alignment={wrapText:true,vertical:'top'};
+    if(r.t==='fech')for(let c=1;c<=11;c++){row.getCell(c).fill=xFill('FFF2F2F2');row.getCell(c).font={...row.getCell(c).font,bold:true}}
+    if(r.t==='ini')for(let c=1;c<=11;c++)row.getCell(c).fill=xFill('FFFFF2CC');
+    ln++}
+  const t=ws.getRow(ln);t.values=['TOTAL DO PERÍODO','','',{formula:`SUMIFS(D${prim}:D${ln-1},C${prim}:C${ln-1},"<>FECHAMENTO DIA")`,result:X.T.sf},'',{formula:`SUM(F${prim}:F${ln-1})`,result:X.T.sg},{formula:`SUM(G${prim}:G${ln-1})`,result:X.T.vi},{formula:`SUM(H${prim}:H${ln-1})`,result:X.T.sp},{formula:`I${ln-1}`,result:X.saldo},'',''];
+  ws.mergeCells(`A${ln}:C${ln}`);for(let c=1;c<=11;c++){const cel=t.getCell(c);cel.font={bold:true,size:10};cel.fill=xFill('FFDDEBF7');cel.border=XBORDA;if(c>=6&&c<=9)cel.numFmt=XFMT;if(c===4)cel.numFmt='#,##0.00;[Red]-#,##0.00'}
+  ws.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'4:4'}}
+function xNume(E,wb,de,ate){const ws=wb.addWorksheet('1 - NUMERÁRIO',{views:[{state:'frozen',ySplit:4,xSplit:2}]});const L=extratoNume(de,ate);
+  ws.columns=[{width:11},{width:6},{width:13},{width:13},{width:12},{width:13},{width:11},{width:11},{width:14},{width:13},{width:34},{width:3},{width:13},{width:11},{width:13},{width:13},{width:14},{width:14},{width:14},{width:14},{width:10}];
+  ws.getCell('A1').value='FECHAMENTO DE CAIXA · '+String(cfg().unidade).toUpperCase()+' · '+dBR(de)+' a '+dBR(ate);ws.getCell('A1').font={bold:true,size:12};
+  ws.mergeCells('A3:K3');ws.getCell('A3').value='DETALHES DO NUMERÁRIO DO POSTO';ws.mergeCells('M3:U3');ws.getCell('M3').value='FECHAMENTO - NUMERÁRIO DO POSTO (FORMS)';
+  for(const c of ['A3','M3']){const x=ws.getCell(c);x.font={bold:true,color:{argb:'FF1F4E78'}};x.fill=xFill('FFDDEBF7');x.alignment={horizontal:'center'};x.border=XBORDA}
+  xCab(ws,['DATA','','1º COFRE','2º COFRE','ADM','VR INFORMADO','OUTROS','MOEDAS','TOTAL','DEPOSITADO','OBSERVAÇÕES','','ESPÉCIE','MOEDA','SUPRIMENTO','DEPOSITADO','TOTAL','RAZÃO','DIFERENÇA','RAZÃO POSTO','ENVIAR RESUMO'],4);
+  ws.getRow(4).getCell(12).fill=xFill('FFFFFFFF');ws.getRow(4).getCell(12).border={};
+  let ln=5;for(const x of L){const n=x.n;const row=ws.getRow(ln);const vz=v=>x.tem?v:null;
+    row.values=[dataX(x.data),semX(x.data),vz(x.cg),vz(x.cl),vz(x.adm),vz(x.vi),vz(x.out),vz(x.moe),x.tem?{formula:`SUM(C${ln}:H${ln})`,result:x.det}:null,x.dep||null,x.tem?x.obs:('sem numerário lançado'+(x.obs?' · '+x.obs:'')),'',
+      x.tem?{formula:`C${ln}+D${ln}+E${ln}+F${ln}+G${ln}`,result:n.esp}:null,vz(n.moe),n.sup||null,n.dep||null,{formula:`M${ln}+N${ln}+O${ln}`,result:n.total},n.razao,x.tem?{formula:`IF(ABS(Q${ln}-R${ln})<0.005,"BATENDO",Q${ln}-R${ln})`,result:Math.abs(n.dif)<0.005?'BATENDO':n.dif}:null,n.rof,x.env];
+    row.font={size:9};row.getCell(1).numFmt='dd/mm/yyyy';
+    for(let c=1;c<=21;c++){if(c===12)continue;const cel=row.getCell(c);cel.border=XBORDA;if((c>=3&&c<=10)||(c>=13&&c<=20))cel.numFmt=XFMT}
+    row.getCell(11).alignment={wrapText:true,vertical:'top'};row.getCell(9).font=row.getCell(17).font={size:9,bold:true};
+    row.getCell(19).font={size:9,bold:true,color:{argb:x.tem&&Math.abs(n.dif)<0.005?'FF00803A':'FFC00000'}};
+    if(!x.tem)for(let c=1;c<=11;c++)row.getCell(c).font={size:9,color:{argb:'FF808080'}};
+    ln++}
+  ws.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'4:4'}}
+$('#exXls').onclick=()=>comExcel(async E=>{const [de,ate]=exPeriodo();const wb=new E.Workbook();wb.creator='App Fechamento de Caixa';
+  if(S.ex.tipo==='fluxo'){xFluxo(E,wb,de,ate);xNume(E,wb,de,ate)}else{xNume(E,wb,de,ate);xFluxo(E,wb,de,ate)}
+  await salvaExcel(`EXTRATO ${de.slice(8)}.${de.slice(5,7)} a ${ate.slice(8)}.${ate.slice(5,7)}.${ate.slice(0,4)} - ESCADA BR.xlsx`,wb)});
+
+/* ---------- Fundo fixo (formulário P001.1) ---------- */
+const FF_CATS=['COMBUSTÍVEL','FORNECIMENTO DE ÁGUA POTÁVEL','COPA','MANUTENÇÃO DO POSTO / DIVERSOS'];
+const FF_FIXAS_PADRAO=[{d:'FORNECIMENTO DE ÁGUA POTÁVEL',v:300},{d:'APOIO SEGURANÇA (SEX 100,00 / SÁB 100,00 / DOM 50,00)',v:1000},{d:'COMPRA - ÓLEO PARA COMPRESSOR (1un mês par / 2un mês ímpar)',v:60},{d:'COMPRA DE KIT FESTA ANIVERSARIANTES MÊS',v:125}];
+const MESES=['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+const MC=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+function ffFixas(){const c=cfg();return Array.isArray(c.ff_fixas)&&c.ff_fixas.length?c.ff_fixas:FF_FIXAS_PADRAO}
+const ffMes=p=>p.mes_ref||String(p.data||p.aberta_em||isoL(new Date())).slice(0,7);
+const ffTitulo=p=>{const m=ffMes(p);return MESES[+m.slice(5)-1]+' = '+m.slice(0,4)};
+const ffMesCurto=p=>{const m=ffMes(p);return m.slice(0,4)+' - '+MC[+m.slice(5)-1]};
 function ffAberta(){return [...S.ff.values()].find(p=>p.status==='ABERTA')||null}
+function ffDesp(p){return [...S.ffd.values()].filter(x=>+x.numero===+p.numero).sort((a,b)=>String(a.data).localeCompare(String(b.data))||String(a.criado).localeCompare(String(b.criado)))}
+function ffGrupos(D){const g=FF_CATS.map(c=>({cat:c,itens:[]}));const extra=[],apoio=[];
+  for(const x of D){const c=NORM(x.categoria);if(c.includes('APOIO SEGURAN')){apoio.push(x);continue}
+    let k=g.find(q=>NORM(q.cat)===c)||extra.find(q=>NORM(q.cat)===c);if(!k){k={cat:String(x.categoria||'OUTROS').toUpperCase(),itens:[]};extra.push(k)}k.itens.push(x)}
+  if(apoio.length){const man=g[3];if(man.itens.length)man.itens.push(null);man.itens.push(...apoio)}
+  return [...g,...extra]}
+function ffHistNum(p){return [...S.ff.values()].filter(x=>+x.numero<=+p.numero).sort((a,b)=>a.numero-b.numero).slice(-12).map(x=>({mes:ffMesCurto(x),n:x.numero}))}
+function ffCalc(p,D){const sub=r2(D.reduce((s,x)=>s+(+x.valor||0),0));const fx=ffFixas();const tf=r2(fx.reduce((s,x)=>s+(+x.v||0),0));const fundo=+p.valor_fundo||0;return {sub,saldo:r2(fundo-sub),fx,tf,fundo,resid:r2(fundo-tf)}}
+function ffFormHTML(p,D){const c=cfg();const K=ffCalc(p,D);const G=ffGrupos(D);const un=String(p.unidade||c.unidade||'').toUpperCase();
+  let corpo='';G.forEach((g,gi)=>{const it=g.itens.length?g.itens:[undefined];
+    it.forEach((x,i)=>{corpo+=`<tr>${i===0?`<td class="cat" rowspan="${it.length}">${h(g.cat)}</td>`:''}<td class="hist" colspan="3">${x?h(x.historico||''):''}</td><td class="num">${x&&x.valor?fR(x.valor):''}</td><td class="nb"></td><td class="c">${x&&x.data?dBR(x.data):''}</td></tr>`});
+    if(gi<G.length-1)corpo+=`<tr><td class="nb" colspan="7"></td></tr>`});
+  const H=ffHistNum(p);const fx=K.fx;
+  return `<div class="p001w"><table style="width:830px;table-layout:fixed"><colgroup><col style="width:190px"><col style="width:185px"><col style="width:55px"><col style="width:115px"><col style="width:112px"><col style="width:10px"><col style="width:163px"></colgroup>
+   <tr><td class="t1" rowspan="3">${h(un.replace(/^POSTO\s+/,''))}</td><td class="t2" colspan="4" rowspan="2">FORMULÁRIO DE PRESTAÇÃO DE CONTAS (P001.1)</td><td class="nb"></td><td class="mes" rowspan="2">${h(ffTitulo(p))}</td></tr><tr><td class="nb"></td></tr>
+   <tr><td class="t2" colspan="4" style="font-size:15px">FUNDO FIXO</td><td class="nb" colspan="2"></td></tr>
+   <tr><td class="nb" colspan="7"></td></tr>
+   <tr><td class="lbl">SOLICITANTE:</td><td class="c">${h(p.solicitante||'')}</td><td class="nb"></td><td class="lbl" colspan="1">Nº:</td><td class="yel">${h(p.numero)}</td><td class="nb" colspan="2"></td></tr>
+   <tr><td class="nb" colspan="3"></td><td class="lbl">DATA:</td><td class="c">${dBR(p.data||p.aberta_em)}</td><td class="nb" colspan="2"></td></tr>
+   <tr><td class="lbl">GESTOR:</td><td class="c">${h(p.gestor||'')}</td><td class="nb"></td><td class="lbl">UNIDADE:</td><td class="c b">${h(un.replace(/^POSTO\s+(PICHILAU\s+)?/,''))}</td><td class="nb" colspan="2"></td></tr>
+   <tr><td class="nb" colspan="7"></td></tr>
+   <tr><td class="nb" colspan="3"></td><td class="lbl c" colspan="2">VALOR FUNDO FIXO</td><td class="nb" colspan="2"></td></tr>
+   <tr><td class="nb" colspan="3"></td><td class="c" colspan="2">${fR(K.fundo)}</td><td class="nb" colspan="2"></td></tr>
+   <tr><td class="nb" colspan="7"></td></tr>
+   <tr><td class="lbl c">DESPESAS</td><td class="lbl c" colspan="3">HISTÓRICO</td><td class="lbl c">VALOR</td><td class="nb"></td><td class="lbl c">DATA COMPRA</td></tr>
+   ${corpo}
+   <tr><td class="nb" colspan="7"></td></tr>
+   <tr><td class="nb"></td><td class="nb"></td><td class="lbl r" colspan="2">SUBTOTAL</td><td class="num">${fR(K.sub)}</td><td class="nb" colspan="2"></td></tr>
+   <tr><td class="nb" colspan="7"></td></tr>
+   <tr><td class="nb"></td><td class="nb"></td><td class="lbl r" colspan="2">SALDO EM FUNDO FIXO</td><td class="num" style="${K.saldo<0?'color:#C00000':''}">${fR(K.saldo)}</td><td class="nb" colspan="2"></td></tr>
+   <tr class="ass"><td class="lbl c" rowspan="2">ASSINATURA DO SOLICITANTE</td><td class="lbl c" colspan="2" rowspan="2">ASSINATURA DO GESTOR</td><td class="lbl c" colspan="2" rowspan="2">ASSINATURA AUDITORIA</td><td class="nb" colspan="2"></td></tr><tr class="ass"><td class="nb" colspan="2"></td></tr>
+   <tr class="ass"><td style="height:34px"></td><td colspan="2"></td><td colspan="2"></td><td class="nb" colspan="2"></td></tr>
+   <tr><td class="c b">${h(p.solicitante||'')}</td><td class="c b" colspan="2">${h(p.gestor||'')}</td><td class="c b" colspan="2">AUDITOR</td><td class="nb" colspan="2"></td></tr>
+  </table>
+  <div style="display:flex;flex-direction:column;gap:16px">
+   <table class="pn" style="width:190px"><tr><td colspan="2" class="tt">POSTO PICHILAU ${h(un.replace(/^POSTO\s+(PICHILAU\s+)?/,''))}</td></tr><tr><td colspan="2" class="tt">FUNDO FIXO - DESPESAS FIXAS</td></tr><tr><td class="hd">MÊS</td><td class="hd">Nº</td></tr>${H.map(x=>`<tr><td class="c" style="${+x.n===+p.numero?'background:#FFFF00':''}">${h(x.mes)}</td><td class="c" style="${+x.n===+p.numero?'background:#FFFF00':''}">${h(x.n)}</td></tr>`).join('')}</table>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:16px">
+   <table class="pn" style="width:390px"><tr><td colspan="2" class="tt">POSTO PICHILAU ${h(un.replace(/^POSTO\s+(PICHILAU\s+)?/,''))}</td></tr><tr><td class="tt">FUNDO FIXO - DESPESAS FIXAS</td><td class="num">${fR(K.tf)}</td></tr><tr><td class="hd">DESCRIÇÃO</td><td class="hd">VALOR</td></tr>${fx.map(x=>`<tr><td style="font-size:10.5px">${h(x.d)}</td><td class="num">${fR(x.v)}</td></tr>`).join('')}</table>
+   <table class="pn" style="width:390px"><tr><td colspan="2" class="hd">REVISÃO</td></tr><tr><td>SALDO INICIAL FUNDO FIXO</td><td class="num">${fR(K.fundo)}</td></tr><tr><td>DESPESAS FIXAS</td><td class="num">${fR(K.tf)}</td></tr><tr><td><b>RESIDUAL</b></td><td class="num">${fR(K.resid)}</td></tr><tr><td>DESPESAS LANÇADAS</td><td class="num">${fR(K.sub)}</td></tr><tr><td><b>SALDO EM FUNDO FIXO</b></td><td class="num">${fR(K.saldo)}</td></tr></table>
+  </div></div>`}
 function rFundo(){const p=ffAberta();const c=cfg();const pode=S.podeGravar;
-  const cats=['COMBUSTÍVEL','FORNECIMENTO DE ÁGUA POTÁVEL','COPA','MANUTENÇÃO DO POSTO / DIVERSOS','APOIO SEGURANÇA'].concat(Array.isArray(c.ff_categorias)?c.ff_categorias:[]);
+  const cats=[...FF_CATS,'APOIO SEGURANÇA'].concat(Array.isArray(c.ff_categorias)?c.ff_categorias:[]);
   if(!$('#fd_cat').options.length)$('#fd_cat').innerHTML=[...new Set(cats)].map(x=>`<option>${h(x)}</option>`).join('');if(!$('#fd_data').value)$('#fd_data').value=isoL(new Date());
-  if(!p){$('#ffCab').innerHTML=`<h3>Nenhuma prestação aberta</h3><p class="small muted">Próximo número: ${h(c.ff_proximo)} · fundo ${fR(c.ff_valor)}</p>${pode?'<button class="btn" id="ffAbrir">Abrir nova prestação</button>':''}`;$('#ffNova').style.display='none';$('#ffLista').innerHTML='<div class="vazio">—</div>';
-    const b=$('#ffAbrir');if(b)b.onclick=async()=>{const n=parseInt(c.ff_proximo,10)||1;try{await grava('ff/'+n,{numero:n,status:'ABERTA',aberta_em:isoL(new Date()),valor_fundo:r2(c.ff_valor),solicitante:c.ff_solicitante,gestor:c.ff_gestor});
-      if(S.admin){await grava('cfg/geral',{...S.cfg,ff_proximo:n+1})}toast('Prestação nº '+n+' aberta')}catch{}}}
-  else{const D=[...S.ffd.values()].filter(x=>+x.numero===+p.numero).sort((a,b)=>String(a.data).localeCompare(String(b.data)));const gasto=r2(D.reduce((s,x)=>s+(+x.valor||0),0));
-    $('#ffCab').innerHTML=`<div class="row"><h3 class="grow" style="margin:0">Prestação nº ${h(p.numero)}</h3><span class="pill warn">aberta</span></div><p class="small muted">Aberta em ${dBR(p.aberta_em)} · solicitante ${h(p.solicitante||'')} · gestor ${h(p.gestor||'')}</p>
-      <div class="tot"><div><b>Fundo</b><span>${fN(p.valor_fundo)}</span></div><div><b>Gasto</b><span>${fN(gasto)}</span></div><div><b>Saldo</b><span class="${p.valor_fundo-gasto<0?'neg':''}">${fN(r2(p.valor_fundo-gasto))}</span></div><div><b>Despesas</b><span>${D.length}</span></div></div>
-      <div class="row" style="margin-top:10px"><button class="btn alt" id="ffXls">Baixar formulário P001.1 (.xlsx)</button><button class="btn alt" id="ffMail">Copiar e-mail</button>${pode?'<button class="btn orange" id="ffFechar">Fechar prestação</button>':''}</div>`;
-    $('#ffNova').style.display=pode?'':'none';
-    $('#ffLista').innerHTML=D.length?D.map(x=>`<div class="ff"><div><b>${fN(x.valor)}</b> · ${h(x.categoria)}<div class="small muted">${dBR(x.data)} · ${h(x.historico||'')}${x.recibo?` · <a href="/_blob/${encodeURIComponent(x.recibo)}" target="_blank" rel="noopener">recibo</a>`:''}</div></div><span></span>${pode?`<button class="btn sm danger" data-fx="${h(x.id)}">Excluir</button>`:''}</div>`).join(''):'<div class="vazio">Sem despesas nesta prestação.</div>';
-    $$('#ffLista [data-fx]').forEach(b=>b.onclick=()=>{if(b.dataset.c)grava('ffd/'+b.dataset.fx,null,'delete').catch(()=>{});else{b.dataset.c=1;b.textContent='Confirmar'}});
-    $('#ffXls').onclick=()=>baixaFF(p,D);
-    $('#ffMail').onclick=()=>{const mes=new Date().toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).toUpperCase();copiar(`Para: ${c.ff_email_para}\nCópia: ${c.ff_email_cc}\nAssunto: ${c.unidade.toUpperCase()} - FECHAMENTO DE FUNDO FIXO ${mes}\n\nSegue em anexo a prestação de contas do fundo fixo nº ${p.numero} (${D.length} despesas, total ${fR(gasto)}, saldo ${fR(r2(p.valor_fundo-gasto))}).`)};
-    const fb=$('#ffFechar');if(fb)fb.onclick=async()=>{if(!fb.dataset.c){fb.dataset.c=1;fb.textContent='Confirmar fechamento';return}const x={...p};delete x.id;x.status='FECHADA';x.fechada_em=isoL(new Date());x.subtotal=gasto;x.saldo=r2(p.valor_fundo-gasto);try{await grava('ff/'+p.numero,x);toast('Prestação fechada')}catch{}}}
   const F=[...S.ff.values()].filter(x=>x.status!=='ABERTA').sort((a,b)=>b.numero-a.numero);
-  $('#ffHist').innerHTML=F.length?F.map(x=>`<div class="ff"><div><b>nº ${h(x.numero)}</b> · ${fR(x.subtotal)}<div class="small muted">${dBR(x.aberta_em)} a ${dBR(x.fechada_em)}</div></div><span></span><button class="btn sm alt" data-fh="${h(x.numero)}">.xlsx</button></div>`).join(''):'<div class="vazio">Nenhuma ainda.</div>';
-  $$('#ffHist [data-fh]').forEach(b=>b.onclick=()=>{const x=S.ff.get(b.dataset.fh);baixaFF(x,[...S.ffd.values()].filter(y=>+y.numero===+x.numero))})}
+  if(!p){$('#ffCab').innerHTML=`<h3>Nenhuma prestação aberta</h3><p class="small muted">Próximo número: ${h(c.ff_proximo)} · fundo ${fR(c.ff_valor)} · solicitante ${h(c.ff_solicitante||'–')} · gestor ${h(c.ff_gestor||'–')}</p>${pode?'<button class="btn" id="ffAbrir">Abrir nova prestação</button>':''}`;$('#ffNova').style.display='none';$('#ffLista').innerHTML='<div class="vazio">—</div>';
+    $('#ffForm').innerHTML=F.length?ffFormHTML(F[0],ffDesp(F[0])):'<div class="vazio">Abra uma prestação para ver o formulário.</div>';
+    const b=$('#ffAbrir');if(b)b.onclick=async()=>{const n=parseInt(c.ff_proximo,10)||1;const hj=isoL(new Date());
+      try{await grava('ff/'+n,{numero:n,status:'ABERTA',aberta_em:hj,data:hj,mes_ref:hj.slice(0,7),valor_fundo:r2(c.ff_valor),solicitante:String(c.ff_solicitante||'').toUpperCase(),gestor:String(c.ff_gestor||'').toUpperCase(),unidade:String(c.unidade||'').toUpperCase()});
+      if(S.admin){await grava('cfg/geral',{...S.cfg,ff_proximo:n+1})}toast('Prestação nº '+n+' aberta')}catch{}}}
+  else{const D=ffDesp(p);const K=ffCalc(p,D);
+    $('#ffCab').innerHTML=`<div class="row"><h3 class="grow" style="margin:0">Prestação nº ${h(p.numero)} · ${h(ffTitulo(p))}</h3><span class="pill warn">aberta</span></div><p class="small muted">Data ${dBR(p.data||p.aberta_em)} · solicitante ${h(p.solicitante||'')} · gestor ${h(p.gestor||'')} · ${h(p.unidade||c.unidade)}</p>
+      <div class="tot"><div><b>Fundo fixo</b><span>${fN(K.fundo)}</span></div><div><b>Subtotal</b><span>${fN(K.sub)}</span></div><div><b>Saldo em fundo fixo</b><span class="${K.saldo<0?'neg':''}">${fN(K.saldo)}</span></div><div><b>Despesas</b><span>${D.length}</span></div></div>
+      <div class="row" style="margin-top:10px">${pode?'<button class="btn alt" id="ffEdCab">Editar cabeçalho</button>':''}<button class="btn alt" id="ffXls">Baixar formulário P001.1 (.xlsx)</button><button class="btn alt" id="ffMail">Copiar e-mail</button>${pode?'<button class="btn orange" id="ffFechar">Fechar prestação</button>':''}</div>`;
+    $('#ffNova').style.display=pode?'':'none';
+    $('#ffLista').innerHTML=D.length?D.map(x=>`<div class="ff"><div><b>${fN(x.valor)}</b> · ${h(x.categoria)}<div class="small muted">${dBR(x.data)} · ${h(x.historico||'')}${x.recibo?` · <a href="/_blob/${encodeURIComponent(x.recibo)}" target="_blank" rel="noopener">recibo</a>`:''}</div></div>${pode?`<button class="btn sm alt" data-fe="${h(x.id)}">Editar</button><button class="btn sm danger" data-fx="${h(x.id)}">Excluir</button>`:'<span></span><span></span>'}</div>`).join(''):'<div class="vazio">Sem despesas nesta prestação.</div>';
+    $$('#ffLista [data-fx]').forEach(b=>b.onclick=()=>{if(b.dataset.c)grava('ffd/'+b.dataset.fx,null,'delete').catch(()=>{});else{b.dataset.c=1;b.textContent='Confirmar'}});
+    $$('#ffLista [data-fe]').forEach(b=>b.onclick=()=>dlgFFD(S.ffd.get(b.dataset.fe)));
+    $('#ffForm').innerHTML=ffFormHTML(p,D);
+    $('#ffXls').onclick=()=>baixaFF(p,D);
+    const ec=$('#ffEdCab');if(ec)ec.onclick=()=>dlgFFCab(p);
+    $('#ffMail').onclick=()=>{const mes=ffTitulo(p).replace(' = ',' ');copiar(`Para: ${c.ff_email_para}\nCópia: ${c.ff_email_cc}\nAssunto: ${String(p.unidade||c.unidade).toUpperCase()} - FECHAMENTO DE FUNDO FIXO ${mes}\n\nSegue em anexo a prestação de contas do fundo fixo nº ${p.numero} (${D.length} despesas, subtotal ${fR(K.sub)}, saldo em fundo fixo ${fR(K.saldo)}).`)};
+    const fb=$('#ffFechar');if(fb)fb.onclick=async()=>{if(!fb.dataset.c){fb.dataset.c=1;fb.textContent='Confirmar fechamento';return}const x={...p};delete x.id;x.status='FECHADA';x.fechada_em=isoL(new Date());x.subtotal=K.sub;x.saldo=K.saldo;try{await grava('ff/'+p.numero,x);toast('Prestação fechada')}catch{}}}
+  $('#ffXls2').onclick=()=>{const q=p||F[0];if(q)baixaFF(q,ffDesp(q));else toast('Nenhuma prestação ainda')};
+  $('#ffImp').onclick=()=>imprimir($('#ffForm .p001w'),false);
+  $('#ffHist').innerHTML=F.length?F.map(x=>`<div class="ff"><div><b>nº ${h(x.numero)}</b> · ${h(ffTitulo(x))} · subtotal ${fR(x.subtotal)}<div class="small muted">${dBR(x.aberta_em)} a ${dBR(x.fechada_em)}</div></div><button class="btn sm alt" data-fv="${h(x.numero)}">Ver</button><button class="btn sm alt" data-fh="${h(x.numero)}">.xlsx</button></div>`).join(''):'<div class="vazio">Nenhuma ainda.</div>';
+  $$('#ffHist [data-fh]').forEach(b=>b.onclick=()=>{const x=S.ff.get(b.dataset.fh);baixaFF(x,ffDesp(x))});
+  $$('#ffHist [data-fv]').forEach(b=>b.onclick=()=>{const x=S.ff.get(b.dataset.fv);$('#ffForm').innerHTML=ffFormHTML(x,ffDesp(x));$('#ffForm').scrollIntoView({behavior:'smooth'})})}
+function dlgFFCab(p){const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog" id="fcab"><h3>Cabeçalho da prestação</h3><div class="g2">
+  <label class="f">Nº<input id="fc_n" inputmode="numeric" value="${h(p.numero)}" disabled></label><label class="f">Data<input type="date" id="fc_d" value="${h(p.data||p.aberta_em)}"></label>
+  <label class="f">Mês de referência<input type="month" id="fc_m" value="${h(ffMes(p))}"></label><label class="f">Valor fundo fixo<input id="fc_v" inputmode="decimal" value="${fN(p.valor_fundo)}"></label>
+  <label class="f">Solicitante<input id="fc_s" value="${h(p.solicitante||'')}"></label><label class="f">Gestor<input id="fc_g" value="${h(p.gestor||'')}"></label>
+  <label class="f">Unidade<input id="fc_u" value="${h(p.unidade||cfg().unidade)}"></label></div>
+  <div class="row"><button class="btn" value="ok">Salvar</button><button class="btn alt" value="x">Cancelar</button></div></form>`;dlg.showModal();
+  $('#fcab').onsubmit=async ev=>{if(ev.submitter&&ev.submitter.value!=='ok')return;ev.preventDefault();const x={...p};delete x.id;x.data=$('#fc_d').value||x.data;x.mes_ref=$('#fc_m').value||x.mes_ref;x.valor_fundo=r2(pBR($('#fc_v').value));
+    x.solicitante=$('#fc_s').value.trim().toUpperCase();x.gestor=$('#fc_g').value.trim().toUpperCase();x.unidade=$('#fc_u').value.trim().toUpperCase();try{await grava('ff/'+p.numero,x);dlg.close();toast('Cabeçalho salvo')}catch{}}}
+function dlgFFD(x){const dlg=$('#dlg');const cats=[...new Set([...FF_CATS,'APOIO SEGURANÇA',x.categoria])];dlg.innerHTML=`<form method="dialog" id="ffd"><h3>Editar despesa</h3><div class="g2">
+  <label class="f">Despesa (grupo)<select id="fe_c">${cats.map(c=>`<option ${c===x.categoria?'selected':''}>${h(c)}</option>`).join('')}</select></label><label class="f">Data da compra<input type="date" id="fe_d" value="${h(x.data||'')}"></label>
+  <label class="f">Valor (R$)<input id="fe_v" inputmode="decimal" value="${fN(x.valor)}"></label></div><label class="f">Histórico<input id="fe_h" value="${h(x.historico||'')}"></label>
+  <div class="row"><button class="btn" value="ok">Salvar</button><button class="btn alt" value="x">Cancelar</button></div></form>`;dlg.showModal();
+  $('#ffd').onsubmit=async ev=>{if(ev.submitter&&ev.submitter.value!=='ok')return;ev.preventDefault();const n={...x};delete n.id;n.categoria=$('#fe_c').value;n.data=$('#fe_d').value;n.valor=r2(pBR($('#fe_v').value));n.historico=$('#fe_h').value.trim().toUpperCase();n.alterado_em=new Date().toISOString();try{await grava('ffd/'+x.id,n);dlg.close();toast('Despesa salva')}catch{}}}
 $('#fd_add').onclick=async()=>{const p=ffAberta();if(!p)return;const v=r2(pBR($('#fd_val').value));if(!v){toast('Informe o valor');return}const b=$('#fd_add');b.disabled=true;let rec=null;
   const f=$('#fd_rec').files[0];if(f){const as=await claude.use('assets');if(as){try{rec=(await as.upload(f)).id}catch(e){toast(e&&e.message||'Recibo não enviado');b.disabled=false;return}}}
-  try{await grava('ffd/'+uid(),{numero:p.numero,data:$('#fd_data').value,categoria:$('#fd_cat').value,historico:$('#fd_hist').value.trim(),valor:v,recibo:rec,criado:new Date().toISOString()});$('#fd_val').value='';$('#fd_hist').value='';$('#fd_rec').value='';toast('Despesa incluída')}catch{}b.disabled=false};
-async function salvaArquivo(nome,wb){const dl=await claude.use('downloads');if(!dl||!window.XLSX){toast('Download não disponível nesta visualização.');return}
-  const data=XLSX.write(wb,{bookType:'xlsx',type:'array'});try{await dl.save({filename:nome,data:new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})})}catch{toast('Download cancelado.')}}
-function baixaFF(p,D){const c=cfg();const rows=[['PRESTAÇÃO DE CONTAS – FUNDO FIXO (P001.1)'],['Unidade',c.unidade],['Nº',p.numero],['Solicitante',p.solicitante||''],['Gestor',p.gestor||''],['Valor do fundo',+p.valor_fundo||0],[],['Data','Categoria','Histórico','Valor']];
-  const cats=[...new Set(D.map(x=>x.categoria))];let tot=0;for(const ct of cats){const it=D.filter(x=>x.categoria===ct);for(const x of it)rows.push([dBR(x.data),x.categoria,x.historico||'',+x.valor||0]);const s=it.reduce((a,x)=>a+(+x.valor||0),0);tot+=s;rows.push(['','Subtotal '+ct,'',r2(s)])}
-  rows.push([],['','TOTAL GASTO','',r2(tot)],['','SALDO','',r2((+p.valor_fundo||0)-tot)],[],['Assinatura do solicitante: ____________________'],['Assinatura do gestor: ____________________']);
-  const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:12},{wch:32},{wch:44},{wch:14}];XLSX.utils.book_append_sheet(wb,ws,'P001.1');salvaArquivo(`FUNDO FIXO ${p.numero}.xlsx`,wb)}
-$('#btnExp').onclick=()=>{const d=S.dia_sel;const ym=d.slice(0,7);const ds=[...new Set([...S.mov.values()].map(m=>m.data).filter(x=>x.startsWith(ym)))].sort();
-  const rows=[['DATA','CAIXA','DESCRIÇÃO','Sobra/ Falta','TRANSAÇÃO','ENTRADA','ENTRADA2','SAÍDA','SALDO','Nº','AJUSTE']];
-  for(const x of ds){let s=saldoAte(addD(x,-1));const A=ajustesDia(x);let ai=0;for(const m of linhas(x)){s=r2(s+movi(m));const a=A[ai++];rows.push([dBR(x),m.cod||'',m.nome,m.tipo==='FECHAMENTO'?'':(+m.sf||0),m.transacao||'',+m.sangria||0,+m.informado||0,+m.suprimento||0,s,a?ai:'',a?a.texto:''])}
-    for(;ai<A.length;ai++)rows.push([dBR(x),'','','','','','','','',ai+1,A[ai].texto]);rows.push([dBR(x),'FECHAMENTO DIA','','','','','','',saldoAte(x),'',''])}
-  const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:11},{wch:16},{wch:22},{wch:10},{wch:26},{wch:11},{wch:11},{wch:11},{wch:12},{wch:4},{wch:80}];XLSX.utils.book_append_sheet(wb,ws,'FLUXO CX (APP)');
-  const rz=[['DATA','SALDO RAZÃO POSTO','SALDO APP','DIFERENÇA','DÉBITOS','CRÉDITOS','CAIXA (CÓD.)','SANGRIA RAZÃO','SANGRIA APP','INFORMADO RAZÃO','INFORMADO APP','SUPRIMENTO RAZÃO','SUPRIMENTO APP','LIDO EM']];
-  for(const x of [...S.razao.values()].filter(x=>x.data.startsWith(ym)).sort((a,b)=>a.data.localeCompare(b.data))){const ap=saldoAte(x.data);rz.push([dBR(x.data),x.saldo,ap,r2(ap-x.saldo),x.debitos,x.creditos,'','','','','','','',new Date(x.lido_em).toLocaleString('pt-BR')]);
-    for(const c of (x.caixas||[])){const m=linhas(x.data).find(q=>q.cod&&+q.cod===+c.cod)||{};rz.push([dBR(x.data),'','','','','',c.cod,c.sangria,+m.sangria||0,c.informado,+m.informado||0,c.suprimento,+m.suprimento||0,''])}}
-  const w2=XLSX.utils.aoa_to_sheet(rz);w2['!cols']=rz[0].map(()=>({wch:14}));XLSX.utils.book_append_sheet(wb,w2,'RAZÃO POSTO');
-  const aj=[['DATA','Nº','CAIXA','SITUAÇÃO','TEXTO','CRIADO','EDITADO','VERSÕES ANTERIORES','CANCELADO EM','MOTIVO']];
-  for(const a of [...S.aj.values()].filter(a=>a.data.startsWith(ym)).sort((a,b)=>a.data.localeCompare(b.data)||(a.status==='CANCELADO')-(b.status==='CANCELADO')||(a.num||0)-(b.num||0)))
-    aj.push([dBR(a.data),a.status==='CANCELADO'?'':a.num||'',a.cod?a.cod+' '+(a.nome||''):(a.nome||''),a.status==='CANCELADO'?'CANCELADO':'ATIVO',a.texto,a.criado?new Date(a.criado).toLocaleString('pt-BR'):'',a.editado_em?new Date(a.editado_em).toLocaleString('pt-BR'):'',(a.historico||[]).map(v=>new Date(v.em).toLocaleString('pt-BR')+': '+v.texto).join(' | '),a.cancelado_em?new Date(a.cancelado_em).toLocaleString('pt-BR'):'',a.cancelado_motivo||'']);
-  const w3=XLSX.utils.aoa_to_sheet(aj);w3['!cols']=[{wch:11},{wch:4},{wch:24},{wch:11},{wch:90},{wch:18},{wch:18},{wch:60},{wch:18},{wch:30}];XLSX.utils.book_append_sheet(wb,w3,'AJUSTES');
-  salvaArquivo(`FECHAMENTO ${ym}.xlsx`,wb)};
+  try{await grava('ffd/'+uid(),{numero:p.numero,data:$('#fd_data').value,categoria:$('#fd_cat').value,historico:$('#fd_hist').value.trim().toUpperCase(),valor:v,recibo:rec,criado:new Date().toISOString()});$('#fd_val').value='';$('#fd_hist').value='';$('#fd_rec').value='';toast('Despesa incluída')}catch{}b.disabled=false};
+function baixaFF(p,D){comExcel(async E=>{const c=cfg();const K=ffCalc(p,D);const G=ffGrupos(D);const un=String(p.unidade||c.unidade||'').toUpperCase().replace(/^POSTO\s+(PICHILAU\s+)?/,'');
+  const wb=new E.Workbook();wb.creator='App Fechamento de Caixa';const ws=wb.addWorksheet('3 - FUNDO FIXO',{views:[{showGridLines:false}]});
+  const W={A:1.6,B:1.1,C:30.9,D:30,E:8.6,F:18.4,G:18.1,H:0.7,I:2.3,J:15.9,K:16.3,L:11.3,M:13.9,N:3,O:52,P:15};for(const [k,v] of Object.entries(W))ws.getColumn(k).width=v;
+  const F_=(a)=>ws.getCell(a);const st=(a,o)=>{const x=F_(a);if(o.v!==undefined)x.value=o.v;x.font={name:'Calibri',size:o.sz||10,bold:!!o.b,color:{argb:o.fc||'FF000000'}};if(o.fill)x.fill=xFill(o.fill);if(o.bd)x.border=o.bd;x.alignment={horizontal:o.h||undefined,vertical:o.va||'middle',wrapText:!!o.w};if(o.fmt)x.numFmt=o.fmt;return x};
+  const mg=(r,o)=>{ws.mergeCells(r);const [a]=r.split(':');st(a,o);for(const row of rangeCells(r))row.border=o.bd||{}};
+  function rangeCells(r){const [a,b]=r.split(':');const ca=ws.getCell(a),cb=ws.getCell(b);const out=[];for(let i=ca.row;i<=cb.row;i++)for(let j=ca.col;j<=cb.col;j++)out.push(ws.getRow(i).getCell(j));return out}
+  const BD=XBORDA,BM=XBORDAM,CUR='"R$"\\ #,##0.00;[Red]\\-"R$"\\ #,##0.00';
+  mg('C1:C3',{v:un,sz:26,b:true,h:'center',bd:BD});mg('D1:G2',{v:'FORMULÁRIO DE PRESTAÇÃO DE CONTAS (P001.1)',sz:13.5,b:true,h:'center',bd:BD});mg('D3:G3',{v:'FUNDO FIXO',sz:13.5,b:true,h:'center',bd:BD});
+  mg('J1:K2',{v:ffTitulo(p),sz:18,b:true,h:'center'});
+  st('C5',{v:'SOLICITANTE:',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});st('D5',{v:p.solicitante||'',bd:BD,h:'center'});st('F5',{v:'Nº:',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});st('G5',{v:+p.numero,b:true,fill:'FFFFFF00',bd:BD,h:'center'});
+  st('F6',{v:'DATA:',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});st('G6',{v:dataX(p.data||p.aberta_em),bd:BD,h:'center',fmt:'dd/mm/yyyy'});
+  st('C7',{v:'GESTOR:',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});st('D7',{v:p.gestor||'',bd:BD,h:'center'});st('F7',{v:'UNIDADE:',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});st('G7',{v:un,b:true,bd:BD,h:'center'});
+  mg('F9:G9',{v:'VALOR FUNDO FIXO',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});mg('F10:G10',{v:K.fundo,bd:BD,h:'center',fmt:CUR});
+  st('C12',{v:'DESPESAS',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});mg('D12:F12',{v:'HISTÓRICO',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});st('G12',{v:'VALOR',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});st('J12',{v:'DATA COMPRA',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});
+  let r=13;const valCells=[];
+  G.forEach((g,gi)=>{const it=g.itens.length?g.itens:[undefined];const r0=r;
+    for(const x of it){mg(`D${r}:F${r}`,{v:x?String(x.historico||''):'',sz:8,b:true,bd:BD,h:'left'});st(`G${r}`,{v:x&&x.valor?+x.valor:null,b:true,bd:BD,fmt:XFMT});st(`J${r}`,{v:x&&x.data?dataX(x.data):null,bd:BD,h:'center',fmt:'dd/mm/yyyy'});valCells.push(`G${r}`);r++}
+    if(it.length>1)mg(`C${r0}:C${r-1}`,{v:g.cat,b:true,h:'center',bd:BD,w:true});else st(`C${r0}`,{v:g.cat,b:true,h:'center',bd:BD,w:true});
+    if(gi<G.length-1){ws.mergeCells(`D${r}:G${r}`);r++}});
+  r++;mg(`E${r}:F${r}`,{v:'SUBTOTAL',b:true,fill:'FFBFBFBF',bd:BD,h:'right'});st(`G${r}`,{v:{formula:`SUM(G13:G${r-2})`,result:K.sub},b:true,bd:BD,fmt:XFMT});const rs=r;
+  r+=2;mg(`E${r}:F${r}`,{v:'SALDO EM FUNDO FIXO',b:true,fill:'FFBFBFBF',bd:BD,h:'right'});st(`G${r}`,{v:{formula:`F10-G${rs}`,result:K.saldo},b:true,bd:BD,h:'center',fmt:XFMT});
+  r++;mg(`C${r}:C${r+1}`,{v:'ASSINATURA DO SOLICITANTE',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});mg(`D${r}:E${r+1}`,{v:'ASSINATURA DO GESTOR',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});mg(`F${r}:G${r+1}`,{v:'ASSINATURA AUDITORIA',b:true,fill:'FFBFBFBF',bd:BD,h:'center'});
+  r+=4;for(const [a,b] of [[`C${r}`,null],[`D${r}`,`E${r}`],[`F${r}`,`G${r}`]]){if(b)ws.mergeCells(`${a}:${b}`);st(a,{v:'----------------------------------------',h:'center'})}
+  r++;st(`C${r}`,{v:p.solicitante||'',b:true,h:'center',va:'top'});ws.mergeCells(`D${r}:E${r}`);st(`D${r}`,{v:p.gestor||'',b:true,h:'center',va:'top'});ws.mergeCells(`F${r}:G${r}`);st(`F${r}`,{v:'AUDITOR',b:true,h:'center',va:'top'});
+  const fim=r;
+  /* painel MÊS / Nº */
+  mg('L2:M2',{v:'POSTO PICHILAU '+un,b:true,h:'center',bd:BM});mg('L3:M3',{v:'FUNDO FIXO - DESPESAS FIXAS',b:true,h:'center',bd:BM});
+  st('L4',{v:'MÊS',b:true,fc:'FFFFFFFF',fill:'FF305496',bd:BM,h:'center'});st('M4',{v:'Nº',b:true,fc:'FFFFFFFF',fill:'FF305496',bd:BM,h:'center'});
+  ffHistNum(p).forEach((x,i)=>{const at=+x.n===+p.numero;st(`L${5+i}`,{v:x.mes,bd:BM,h:'center',fill:at?'FFFFFF00':undefined});st(`M${5+i}`,{v:+x.n,bd:BM,h:'center',fill:at?'FFFFFF00':undefined})});
+  /* despesas fixas + revisão */
+  mg('O2:P2',{v:'POSTO PICHILAU '+un,b:true,h:'center',bd:BM});st('O3',{v:'FUNDO FIXO - DESPESAS FIXAS',b:true,h:'center',bd:BM});
+  st('O4',{v:'DESCRIÇÃO',b:true,fc:'FFFFFFFF',fill:'FF305496',bd:BM,h:'center'});st('P4',{v:'VALOR',b:true,fc:'FFFFFFFF',fill:'FF305496',bd:BM,h:'center'});
+  K.fx.forEach((x,i)=>{st(`O${5+i}`,{v:x.d,bd:BM,sz:9});st(`P${5+i}`,{v:+x.v||0,bd:BM,fmt:XFMT})});const ff=4+K.fx.length;
+  st('P3',{v:{formula:`SUM(P5:P${ff})`,result:K.tf},b:true,bd:BM,fmt:XFMT});
+  let q=ff+2;mg(`O${q}:P${q}`,{v:'REVISÃO',b:true,fc:'FFFFFFFF',fill:'FF305496',bd:BM,h:'center'});
+  const rv=[['SALDO INICIAL FUNDO FIXO',{formula:'F10',result:K.fundo}],['DESPESAS FIXAS',{formula:'P3',result:K.tf}],['RESIDUAL',{formula:`P${q+1}-P${q+2}`,result:K.resid}],['DESPESAS LANÇADAS',{formula:`G${rs}`,result:K.sub}],['SALDO EM FUNDO FIXO',{formula:`P${q+1}-P${q+4}`,result:K.saldo}]];
+  rv.forEach(([t,v],i)=>{st(`O${q+1+i}`,{v:t,bd:BM,b:i===2||i===4});st(`P${q+1+i}`,{v,bd:BM,b:true,fmt:XFMT})});
+  ws.pageSetup={paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,printArea:`C1:K${fim}`,margins:{left:0.4,right:0.3,top:0.4,bottom:0.4,header:0.2,footer:0.2}};
+  await salvaExcel(`FUNDO FIXO ${p.numero} - ${ffTitulo(p).replace(' = ',' ')} - ${un}.xlsx`,wb)})}
+
+/* ---------- Excel do mês (Painel) ---------- */
+$('#btnExp').onclick=()=>comExcel(async E=>{const d=S.dia_sel;const ym=d.slice(0,7);const de=ym+'-01';const fimM=addD(isoL(new Date(+ym.slice(0,4),+ym.slice(5,7),0,12)),0);const ate=fimM<d?fimM:fimM;
+  const wb=new E.Workbook();wb.creator='App Fechamento de Caixa';xNume(E,wb,de,ate);xFluxo(E,wb,de,ate);
+  const w2=wb.addWorksheet('RAZÃO POSTO');w2.columns=[{width:11},{width:16},{width:14},{width:13},{width:14},{width:14},{width:12},{width:14},{width:14},{width:15},{width:15},{width:16},{width:15},{width:18}];
+  xCab(w2,['DATA','SALDO RAZÃO POSTO','SALDO APP','DIFERENÇA','DÉBITOS','CRÉDITOS','CAIXA (CÓD.)','SANGRIA RAZÃO','SANGRIA APP','INFORMADO RAZÃO','INFORMADO APP','SUPRIMENTO RAZÃO','SUPRIMENTO APP','LIDO EM'],1);
+  let ln=2;for(const x of [...S.razao.values()].filter(x=>x.data.startsWith(ym)).sort((a,b)=>a.data.localeCompare(b.data))){const ap=saldoAte(x.data);w2.getRow(ln++).values=[dataX(x.data),x.saldo,ap,r2(ap-x.saldo),x.debitos,x.creditos,'','','','','','','',new Date(x.lido_em).toLocaleString('pt-BR')];
+    for(const c of (x.caixas||[])){const m=linhas(x.data).find(q=>q.cod&&+q.cod===+c.cod)||{};w2.getRow(ln++).values=[dataX(x.data),null,null,null,null,null,c.cod,c.sangria,+m.sangria||0,c.informado,+m.informado||0,c.suprimento,+m.suprimento||0,'']}}
+  w2.eachRow((row,i)=>{if(i>1){row.font={size:9};row.getCell(1).numFmt='dd/mm/yyyy';for(let c=2;c<=13;c++)if(c!==7)row.getCell(c).numFmt=XFMT;for(let c=1;c<=14;c++)row.getCell(c).border=XBORDA}});
+  const w3=wb.addWorksheet('AJUSTES');w3.columns=[{width:11},{width:4},{width:24},{width:11},{width:90},{width:18},{width:18},{width:60},{width:18},{width:30}];
+  xCab(w3,['DATA','Nº','CAIXA','SITUAÇÃO','TEXTO','CRIADO','EDITADO','VERSÕES ANTERIORES','CANCELADO EM','MOTIVO'],1);ln=2;
+  for(const a of [...S.aj.values()].filter(a=>a.data.startsWith(ym)).sort((a,b)=>a.data.localeCompare(b.data)||(a.status==='CANCELADO')-(b.status==='CANCELADO')||(a.num||0)-(b.num||0))){
+    const row=w3.getRow(ln++);row.values=[dataX(a.data),a.status==='CANCELADO'?'':a.num||'',a.cod?a.cod+' '+(a.nome||''):(a.nome||''),a.status==='CANCELADO'?'CANCELADO':'ATIVO',a.texto,a.criado?new Date(a.criado).toLocaleString('pt-BR'):'',a.editado_em?new Date(a.editado_em).toLocaleString('pt-BR'):'',(a.historico||[]).map(v=>new Date(v.em).toLocaleString('pt-BR')+': '+v.texto).join(' | '),a.cancelado_em?new Date(a.cancelado_em).toLocaleString('pt-BR'):'',a.cancelado_motivo||''];
+    row.font={size:9};row.getCell(1).numFmt='dd/mm/yyyy';row.getCell(5).alignment=row.getCell(8).alignment={wrapText:true,vertical:'top'};for(let c=1;c<=10;c++)row.getCell(c).border=XBORDA}
+  await salvaExcel(`FECHAMENTO ${ym} - ESCADA BR.xlsx`,wb)});
 
 /* ================= início ================= */
 const ontem=addD(isoL(new Date()),-1);const salvo=lsGet('dia');S.dia_sel=(salvo&&/^\d{4}-\d{2}-\d{2}$/.test(salvo))?salvo:ontem;$('#dSel').value=S.dia_sel;
