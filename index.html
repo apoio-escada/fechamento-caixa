@@ -331,14 +331,24 @@ pre.bloco{white-space:pre-wrap;background:var(--paper);border:1px solid var(--li
 .exf{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
 .exf label{font-size:13px;font-weight:600;color:var(--muted)}
 .exf input{display:block;margin-top:3px;padding:7px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
-table.ext{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums;background:#fff;color:#111}
+table.ext{border-collapse:collapse;table-layout:fixed;font-size:var(--exf,12.5px);font-variant-numeric:tabular-nums;background:#fff;color:#111}
 table.ext caption{caption-side:top;text-align:left;font:700 15px/1.3 var(--fb);color:#111;padding:0 0 6px}
 table.ext caption small{display:block;font:600 12px var(--fb);color:#555}
-table.ext th,table.ext td{border:1px solid #9aa4b2;padding:4px 6px;white-space:nowrap;vertical-align:top}
-table.ext thead th{background:#1F4E78;color:#fff;font-weight:700;position:sticky;top:0;z-index:1}
+table.ext th,table.ext td{border:1px solid #9aa4b2;padding:var(--exp,4px 6px);white-space:nowrap;vertical-align:top;overflow:hidden;text-overflow:ellipsis}
+table.ext[data-q="1"] td.ajx{white-space:normal;overflow-wrap:anywhere}
+table.ext th{position:relative;white-space:normal}
+table.ext th .rz{position:absolute;right:-4px;top:0;bottom:0;width:12px;cursor:col-resize;touch-action:none;z-index:3}
+table.ext th .rz::after{content:"";position:absolute;right:5px;top:20%;bottom:20%;width:2px;background:rgba(255,255,255,.55)}
+table.ext .ac{position:sticky;left:0;z-index:2;background:#fff;padding:0;text-align:center;width:34px}
+table.ext thead .ac{z-index:4;background:#1F4E78}table.ext tr.g .ac{background:#DDEBF7}
+table.ext tr.fech .ac{background:#F2F2F2}table.ext tr.ini .ac{background:#FFF2CC}table.ext tr.tt .ac{background:#DDEBF7}
+table.ext .exm{border:0;background:var(--orange);color:#1b1206;border-radius:7px;width:28px;height:24px;font-weight:700;cursor:pointer;margin:2px}
+table.ext tbody tr{cursor:pointer}table.ext tbody tr:hover td{filter:brightness(.97)}
+table.ext .lk{cursor:pointer;text-decoration:underline dotted}
+table.ext thead th{background:#1F4E78;color:#fff;font-weight:700}
 table.ext thead tr.g th{background:#DDEBF7;color:#1F4E78}
 table.ext td.n{text-align:right}
-table.ext td.ajx{white-space:normal;min-width:320px;max-width:520px;font-size:12px}
+table.ext td.ajx{font-size:.96em}
 table.ext tr.fech td{background:#F2F2F2;font-weight:700}
 table.ext tr.ini td{background:#FFF2CC;font-weight:700}
 table.ext tr.tt td{background:#DDEBF7;font-weight:700}
@@ -355,12 +365,13 @@ table.ext td.lk{cursor:pointer;text-decoration:underline dotted}
       <label>De<input type="date" id="exDe"></label>
       <label>Até<input type="date" id="exAte"></label>
       <button class="btn sm alt" id="exMes">Mês do dia</button>
+      <button class="btn sm alt" id="exCols">⚙ Colunas e linhas</button>
       <span class="grow"></span>
       <button class="btn sm alt" id="exImp">Imprimir / PDF</button>
       <button class="btn sm" id="exXls">Baixar Excel</button>
     </div>
     <div class="scroll" id="exBox"></div>
-    <p class="small muted" style="margin:8px 0 0">Igual às abas 2 - FLUXO CX e 1 - NUMERÁRIO da planilha. Toque na data para abrir o dia.</p>
+    <p class="small muted" style="margin:8px 0 0">Igual às abas 2 - FLUXO CX e 1 - NUMERÁRIO da planilha. Toque no ⋯ (ou na linha) para editar ou incluir; na data para abrir o dia. ⚙ Colunas e linhas: escolher colunas, largura, altura e letra.</p>
   </div>
 </section>
 
@@ -455,10 +466,10 @@ main{max-width:1560px}
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=1.2.2"></script>
+<script src="config.js?v=1.2.3"></script>
 <script src="../parciais-venda/login-unico.js?v=1.1.0"></script>
-<script src="adaptador.js?v=1.2.2"></script>
-<script src="calc.js?v=1.2.2"></script>
+<script src="adaptador.js?v=1.2.3"></script>
+<script src="calc.js?v=1.2.3"></script>
 <script>
 {
 /* ================= utilidades ================= */
@@ -1182,31 +1193,74 @@ function extratoNume(de,ate){const L=[];for(let d=de;d<=ate;d=addD(d,1)){const n
   return L}
 const SEMX=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];const semX=iso=>SEMX[new Date(iso+'T12:00:00').getDay()];
 const nV=v=>Math.abs(+v||0)<0.005?'':fN(v);
+/* Extrato 1.2.3: colunas configuráveis (mostrar, largura), linhas (altura, quebra, letra) e menu de ações no começo da linha */
+const EX_COLS={
+  fluxo:[['data','DATA',62],['caixa','CAIXA',58],['desc','DESCRIÇÃO',150],['sf','Sobra/ Falta',78],['trans','TRANSAÇÃO',170],['ent','ENTRADA',92],['ent2','ENTRADA2',92],['sai','SAÍDA',92],['saldo','SALDO',108],['num','Nº',34],['aj','AJUSTE',360]],
+  nume:[['data','DATA',84],['sem','',40],['cg','1º COFRE',90],['cl','2º COFRE',90],['adm','ADM',84],['vi','VR INFORMADO',96],['out','OUTROS',80],['moe','MOEDAS',80],['det','TOTAL',96],['dep','DEPOSITADO',92],['obs','OBSERVAÇÕES',200],['esp','ESPÉCIE',92],['moe2','MOEDA',80],['sup','SUPRIMENTO',92],['dep2','DEPOSITADO',92],['tot','TOTAL',96],['raz','RAZÃO',96],['dif','DIFERENÇA',96],['rof','RAZÃO POSTO',96],['env','ENVIADO',80]]};
+const EX_GRUPO={fluxo:{ent:'PDV - SANGRIA',ent2:'PDV INFORMADO',sai:'PDV - SUPRIMENTO'},nume:{data:'DETALHES DO NUMERÁRIO',esp:'FORMS'}};
+function exCfg(){if(!S.exCfg){let o=null;try{o=JSON.parse(localStorage.getItem('fc-excfg')||'null')}catch{}S.exCfg=Object.assign({fluxo:{hide:[],w:{}},nume:{hide:[],w:{}},lin:'normal',quebra:true,fonte:12.5},o||{})}return S.exCfg}
+function exCfgSalva(){try{localStorage.setItem('fc-excfg',JSON.stringify(S.exCfg))}catch{}}
+function exVis(t){const c=exCfg()[t];return EX_COLS[t].filter(([k])=>!c.hide.includes(k))}
+const LIN_PAD={compacta:'2px 5px',normal:'4px 6px',alta:'9px 7px'};
 function rExtrato(){const [de,ate]=exPeriodo();$('#exDe').value=de;$('#exAte').value=ate;$('#exFluxo').setAttribute('aria-pressed',S.ex.tipo==='fluxo');$('#exNume').setAttribute('aria-pressed',S.ex.tipo==='nume');
-  const box=$('#exBox');const per=`${dBR(de)} a ${dBR(ate)}`;
-  if(S.ex.tipo==='fluxo'){const X=extratoFluxo(de,ate);$('#exT').textContent='Extrato · fluxo de caixa';
-    box.innerHTML=`<table class="ext"><caption>POSTO PICHILAU ${h(String(cfg().unidade).toUpperCase())} · FLUXO DE CAIXA DO POSTO<small>${per}</small></caption><thead><tr class="g"><th colspan="5"></th><th>PDV - SANGRIA</th><th>PDV INFORMADO</th><th>PDV - SUPRIMENTO</th><th colspan="${S.podeGravar?4:3}"></th></tr><tr><th>DATA</th><th>CAIXA</th><th>DESCRIÇÃO</th><th>Sobra/ Falta</th><th>TRANSAÇÃO</th><th>ENTRADA</th><th>ENTRADA2</th><th>SAÍDA</th><th>SALDO</th><th>Nº</th><th>AJUSTE</th>${S.podeGravar?'<th>AÇÕES</th>':''}</tr></thead><tbody>`
-     +X.L.map(r=>{const dd=`<td class="lk" data-go="${r.data}">${dDM(r.data)}</td>`;
-       if(r.t==='ini')return `<tr class="ini">${dd}<td></td><td>SALDO ANTERIOR</td><td></td><td>${dBR(r.data)}</td><td></td><td></td><td></td><td class="n">${fR(r.saldo)}</td><td></td><td></td>${AC('')}</tr>`;
-       if(r.t==='fech')return `<tr class="fech">${dd}<td></td><td>FECHAMENTO DIA</td><td></td><td>${dBR(r.data)}</td><td class="n ent">${nV(r.sangria)}</td><td class="n ent">${nV(r.informado)}</td><td class="n sai">${nV(r.suprimento)}</td><td class="n">${fR(r.saldo)}</td><td></td><td></td>${AC(`<button class="btn sm alt" data-xn="${r.data}|CAIXA">+ Caixa</button><button class="btn sm alt" data-xn="${r.data}|POSTO">+ POSTO</button><button class="btn sm alt" data-xa="${r.data}|">+ Ajuste</button>`)}</tr>`;
-       if(r.t==='aj')return `<tr>${dd}<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="n">${r.aj.num}</td><td class="ajx">${h(r.aj.texto)}</td>${AC(`<button class="btn sm alt" data-xe="${h(r.aj.id)}">✎ Ajuste</button>`)}</tr>`;
-       const m=r.m;const sf=+m.sf||0;
-       return `<tr>${dd}<td>${h(m.cod??'')}</td><td>${h(m.nome||'')}</td><td class="n ${sf<=-1?'neg':''}">${m.tipo==='CAIXA'&&Math.abs(sf)>0.004?fN(sf):''}</td><td>${h(m.transacao||'')}${m.planilha_saque?' · planilha nº '+h(m.planilha_saque):''}</td><td class="n ent">${nV(m.sangria)}</td><td class="n ent">${nV(m.informado)}</td><td class="n sai">${nV(m.suprimento)}</td><td class="n">${fR(r.saldo)}</td><td class="n">${r.aj?r.aj.num:''}</td><td class="ajx">${r.aj?h(r.aj.texto):''}</td>${AC(`<button class="btn sm alt" data-xm="${h(m.id)}">✎ Editar</button><button class="btn sm alt" data-xa="${r.data}|${h(m.id)}">+ Ajuste</button>${r.aj?`<button class="btn sm alt" data-xe="${h(r.aj.id)}">✎ Ajuste</button>`:''}`)}</tr>`}).join('')
-     +`<tr class="tt"><td colspan="3">TOTAL DO PERÍODO</td><td class="n ${X.T.sf<=-1?'neg':''}">${fN(X.T.sf)}</td><td></td><td class="n ent">${fN(X.T.sg)}</td><td class="n ent">${fN(X.T.vi)}</td><td class="n sai">${fN(X.T.sp)}</td><td class="n">${fR(X.saldo)}</td><td></td><td></td>${AC('')}</tr></tbody></table>`}
-  else{const L=extratoNume(de,ate);$('#exT').textContent='Extrato · numerário';const tot=k=>r2(L.reduce((s,x)=>s+(+x[k]||0),0));
-    box.innerHTML=`<table class="ext"><caption>FECHAMENTO DE CAIXA · NUMERÁRIO DO POSTO<small>${per}</small></caption><thead><tr class="g"><th colspan="11">DETALHES DO NUMERÁRIO DO POSTO</th><th colspan="9">FECHAMENTO – NUMERÁRIO DO POSTO (FORMS)</th></tr><tr><th>DATA</th><th></th><th>1º COFRE</th><th>2º COFRE</th><th>ADM</th><th>VR INFORMADO</th><th>OUTROS</th><th>MOEDAS</th><th>TOTAL</th><th>DEPOSITADO</th><th>OBSERVAÇÕES</th><th>ESPÉCIE</th><th>MOEDA</th><th>SUPRIMENTO</th><th>DEPOSITADO</th><th>TOTAL</th><th>RAZÃO</th><th>DIFERENÇA</th><th>RAZÃO POSTO</th><th>ENVIADO</th>${S.podeGravar?'<th>AÇÕES</th>':''}</tr></thead><tbody>`
-     +L.map(x=>{const n=x.n;const dd=`<td class="lk" data-go="${x.data}">${dBR(x.data)}</td><td>${semX(x.data)}</td>`;
-       if(!x.tem)return `<tr class="vaz">${dd}<td colspan="9">sem numerário lançado${x.obs?' · '+h(x.obs):''}</td><td></td><td></td><td class="n">${nV(n.sup)}</td><td></td><td class="n">${nV(n.total)}</td><td class="n">${fN(n.razao)}</td><td></td><td class="n">${n.rof==null?'':fN(n.rof)}</td><td>${h(x.env)}</td>${AC(`<button class="btn sm alt" data-xu="${x.data}">+ Lançar</button>`)}</tr>`;
-       const bat=Math.abs(n.dif)<0.005;
-       return `<tr>${dd}<td class="n">${fN(x.cg)}</td><td class="n">${fN(x.cl)}</td><td class="n">${fN(x.adm)}</td><td class="n">${fN(x.vi)}</td><td class="n">${fN(x.out)}</td><td class="n">${fN(x.moe)}</td><td class="n b"><b>${fN(x.det)}</b></td><td class="n">${nV(x.dep)}</td><td class="ajx" style="min-width:160px">${h(x.obs)}</td><td class="n">${fN(n.esp)}</td><td class="n">${fN(n.moe)}</td><td class="n">${fN(n.sup)}</td><td class="n">${nV(n.dep)}</td><td class="n"><b>${fN(n.total)}</b></td><td class="n">${fN(n.razao)}</td><td class="n ${bat?'pos':'neg'}"><b>${bat?'BATENDO':fRs(n.dif)}</b></td><td class="n">${n.rof==null?'':fN(n.rof)}</td><td>${h(x.env)}</td>${AC(`<button class="btn sm alt" data-xu="${x.data}">✎ Editar</button>`)}</tr>`}).join('')
-     +`<tr class="tt"><td colspan="2">TOTAL</td><td class="n">${fN(tot('cg'))}</td><td class="n">${fN(tot('cl'))}</td><td class="n">${fN(tot('adm'))}</td><td class="n">${fN(tot('vi'))}</td><td class="n">${fN(tot('out'))}</td><td class="n">${fN(tot('moe'))}</td><td class="n">${fN(tot('det'))}</td><td class="n">${fN(tot('dep'))}</td><td colspan="10"></td>${AC('')}</tr></tbody></table>`}
-  $$('#exBox [data-go]').forEach(td=>td.onclick=()=>{setDia(td.dataset.go);location.hash=S.ex.tipo==='fluxo'?'caixas':'numerario'});
-  $$('#exBox [data-xm]').forEach(b=>b.onclick=()=>{const m=S.mov.get(b.dataset.xm);if(m)dlgMov(m)});
-  $$('#exBox [data-xn]').forEach(b=>b.onclick=()=>{const [d,t]=b.dataset.xn.split('|');dlgMov(novoMov(d,t),true)});
-  $$('#exBox [data-xe]').forEach(b=>b.onclick=()=>{const a=S.aj.get(b.dataset.xe);if(a)dlgAjEdit(a)});
-  $$('#exBox [data-xa]').forEach(b=>b.onclick=()=>{const [d,id]=b.dataset.xa.split('|');S.ajCxPre=id||'__POSTO';setDia(d);location.hash='ajustes'});
-  $$('#exBox [data-xu]').forEach(b=>b.onclick=()=>dlgNume(b.dataset.xu))}
-const AC=html=>S.podeGravar?`<td style="white-space:nowrap">${html}</td>`:'';
+  const t=S.ex.tipo,C=exCfg(),cc=C[t],cols=exVis(t),box=$('#exBox'),per=`${dBR(de)} a ${dBR(ate)}`;S.exLinhas=[];
+  const td=(k,html,cls)=>`<td class="${cls||''}" data-k="${k}">${html??''}</td>`;
+  const lin=(cls,cel,acao)=>{const i=S.exLinhas.push(acao||null)-1;return `<tr class="${cls||''}" data-i="${i}"><td class="ac">${acao?`<button class="exm" data-i="${i}" aria-label="Ações desta linha">⋯</button>`:''}</td>${cols.map(([k])=>cel[k]||td(k,'')).join('')}</tr>`};
+  const dt=(r,txt)=>td('data',`<span class="lk" data-go="${r}">${txt}</span>`);
+  let corpo='',titulo='';
+  if(t==='fluxo'){const X=extratoFluxo(de,ate);titulo=`POSTO PICHILAU ${h(String(cfg().unidade).toUpperCase())} · FLUXO DE CAIXA DO POSTO`;$('#exT').textContent='Extrato · fluxo de caixa';
+    for(const r of X.L){const c={data:dt(r.data,dDM(r.data))};
+      if(r.t==='ini'){Object.assign(c,{desc:td('desc','SALDO ANTERIOR'),trans:td('trans',dBR(r.data)),saldo:td('saldo',fR(r.saldo),'n')});corpo+=lin('ini',c,{t:'dia',d:r.data});continue}
+      if(r.t==='fech'){Object.assign(c,{desc:td('desc','FECHAMENTO DIA'),trans:td('trans',dBR(r.data)),ent:td('ent',nV(r.sangria),'n ent'),ent2:td('ent2',nV(r.informado),'n ent'),sai:td('sai',nV(r.suprimento),'n sai'),saldo:td('saldo',fR(r.saldo),'n')});corpo+=lin('fech',c,{t:'fech',d:r.data});continue}
+      if(r.t==='aj'){Object.assign(c,{num:td('num',r.aj.num,'n'),aj:td('aj',h(r.aj.texto),'ajx')});corpo+=lin('',c,{t:'aj',d:r.data,aj:r.aj.id});continue}
+      const m=r.m,sf=+m.sf||0;
+      Object.assign(c,{caixa:td('caixa',h(m.cod??'')),desc:td('desc',h(m.nome||'')),sf:td('sf',m.tipo==='CAIXA'&&Math.abs(sf)>0.004?fN(sf):'','n '+(sf<=-1?'neg':'')),trans:td('trans',h(m.transacao||'')+(m.planilha_saque?' · planilha nº '+h(m.planilha_saque):'')),
+        ent:td('ent',nV(m.sangria),'n ent'),ent2:td('ent2',nV(m.informado),'n ent'),sai:td('sai',nV(m.suprimento),'n sai'),saldo:td('saldo',fR(r.saldo),'n'),num:td('num',r.aj?r.aj.num:'','n'),aj:td('aj',r.aj?h(r.aj.texto):'','ajx')});
+      corpo+=lin('',c,{t:'mov',d:r.data,m:m.id,aj:r.aj?r.aj.id:null})}
+    corpo+=lin('tt',{data:td('data','TOTAL'),desc:td('desc','DO PERÍODO'),sf:td('sf',fN(X.T.sf),'n '+(X.T.sf<=-1?'neg':'')),ent:td('ent',fN(X.T.sg),'n ent'),ent2:td('ent2',fN(X.T.vi),'n ent'),sai:td('sai',fN(X.T.sp),'n sai'),saldo:td('saldo',fR(X.saldo),'n')},null)}
+  else{const L=extratoNume(de,ate);titulo='FECHAMENTO DE CAIXA · NUMERÁRIO DO POSTO';$('#exT').textContent='Extrato · numerário';const tot=k=>r2(L.reduce((s,x)=>s+(+x[k]||0),0));
+    for(const x of L){const n=x.n,bat=Math.abs(n.dif)<0.005;const c={data:dt(x.data,dBR(x.data)),sem:td('sem',semX(x.data)),sup:td('sup',nV(n.sup),'n'),tot:td('tot',`<b>${fN(n.total)}</b>`,'n'),raz:td('raz',fN(n.razao),'n'),rof:td('rof',n.rof==null?'':fN(n.rof),'n'),env:td('env',h(x.env)),obs:td('obs',h(x.obs),'ajx')};
+      if(x.tem)Object.assign(c,{cg:td('cg',fN(x.cg),'n'),cl:td('cl',fN(x.cl),'n'),adm:td('adm',fN(x.adm),'n'),vi:td('vi',fN(x.vi),'n'),out:td('out',fN(x.out),'n'),moe:td('moe',fN(x.moe),'n'),det:td('det',`<b>${fN(x.det)}</b>`,'n'),dep:td('dep',nV(x.dep),'n'),
+        esp:td('esp',fN(n.esp),'n'),moe2:td('moe2',fN(n.moe),'n'),dep2:td('dep2',nV(n.dep),'n'),dif:td('dif',`<b>${bat?'BATENDO':fRs(n.dif)}</b>`,'n '+(bat?'pos':'neg'))});
+      else c.cg=td('cg','sem numerário');
+      corpo+=lin(x.tem?'':'vaz',c,{t:'nume',d:x.data,tem:x.tem})}
+    corpo+=lin('tt',{data:td('data','TOTAL'),cg:td('cg',fN(tot('cg')),'n'),cl:td('cl',fN(tot('cl')),'n'),adm:td('adm',fN(tot('adm')),'n'),vi:td('vi',fN(tot('vi')),'n'),out:td('out',fN(tot('out')),'n'),moe:td('moe',fN(tot('moe')),'n'),det:td('det',fN(tot('det')),'n'),dep:td('dep',fN(tot('dep')),'n')},null)}
+  const G=EX_GRUPO[t],temG=cols.some(([k])=>G[k]&&t==='fluxo');
+  const larg=([k,,w])=>Math.max(28,+(cc.w[k]||w));const W=cols.reduce((s,c)=>s+larg(c),34);
+  box.innerHTML=`<table class="ext" style="width:${W}px;--exf:${C.fonte}px;--exp:${LIN_PAD[C.lin]||LIN_PAD.normal}" data-q="${C.quebra?1:0}"><caption>${titulo}<small>${per}</small></caption>
+    <colgroup><col style="width:34px">${cols.map(c=>`<col data-k="${c[0]}" style="width:${larg(c)}px">`).join('')}</colgroup>
+    <thead>${temG?`<tr class="g"><th class="ac"></th>${cols.map(([k])=>`<th>${G[k]||''}</th>`).join('')}</tr>`:''}<tr><th class="ac"></th>${cols.map(([k,l])=>`<th data-k="${k}">${l}<span class="rz" data-k="${k}" title="Arraste para mudar a largura"></span></th>`).join('')}</tr></thead><tbody>${corpo}</tbody></table>`;
+  $$('#exBox [data-go]').forEach(el=>el.onclick=ev=>{ev.stopPropagation();setDia(el.dataset.go);location.hash=t==='fluxo'?'caixas':'numerario'});
+  $$('#exBox tbody tr').forEach(tr=>tr.onclick=()=>{const a=S.exLinhas[+tr.dataset.i];if(a)exMenu(a)});
+  /* arrastar a borda do título da coluna muda a largura */
+  $$('#exBox th .rz').forEach(hd=>{hd.onclick=e=>e.stopPropagation();hd.onpointerdown=ev=>{ev.preventDefault();ev.stopPropagation();const k=hd.dataset.k;const col=$(`#exBox col[data-k="${k}"]`);const tab=$('#exBox .ext');const x0=ev.clientX,w0=col.getBoundingClientRect().width||parseFloat(col.style.width),T0=tab.getBoundingClientRect().width;hd.setPointerCapture(ev.pointerId);
+    hd.onpointermove=e=>{const w=Math.max(28,Math.round(w0+e.clientX-x0));col.style.width=w+'px';tab.style.width=(T0+w-w0)+'px'};
+    hd.onpointerup=e=>{hd.onpointermove=hd.onpointerup=null;cc.w[k]=Math.max(28,Math.round(w0+e.clientX-x0));exCfgSalva()}}})}
+function exMenu(a){const pode=S.podeGravar;const op=[];const d=a.d;
+  if(a.t==='mov'){if(pode){op.push(['✎ Editar lançamento do caixa',()=>{const m=S.mov.get(a.m);if(m)dlgMov(m)}]);op.push(['+ Ajuste neste caixa',()=>{S.ajCxPre=a.m;setDia(d);location.hash='ajustes'}]);if(a.aj)op.push(['✎ Editar texto do ajuste',()=>{const x=S.aj.get(a.aj);if(x)dlgAjEdit(x)}])}}
+  if(a.t==='aj'&&pode)op.push(['✎ Editar texto do ajuste',()=>{const x=S.aj.get(a.aj);if(x)dlgAjEdit(x)}]);
+  if((a.t==='fech'||a.t==='mov'||a.t==='aj')&&pode){op.push(['+ Incluir caixa em '+dDM(d),()=>dlgMov(novoMov(d,'CAIXA'),true)]);op.push(['+ Incluir lançamento POSTO em '+dDM(d),()=>dlgMov(novoMov(d,'POSTO'),true)]);if(a.t==='fech')op.push(['+ Ajuste do dia',()=>{S.ajCxPre='__POSTO';setDia(d);location.hash='ajustes'}])}
+  if(a.t==='nume'&&pode)op.push([a.tem?'✎ Editar numerário de '+dDM(d):'+ Lançar numerário de '+dDM(d),()=>dlgNume(d)]);
+  op.push(['Abrir o dia '+dDM(d)+(a.t==='nume'?' (Numerário)':' (Caixas)'),()=>{setDia(d);location.hash=a.t==='nume'?'numerario':'caixas'}]);
+  const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog"><h3>${dBR(d)}</h3><div style="display:grid;gap:8px">${op.map((o,i)=>`<button class="btn ${i?'alt':''}" type="button" data-o="${i}" style="justify-content:flex-start">${h(o[0])}</button>`).join('')}<button class="btn alt" value="x">Fechar</button></div></form>`;dlg.showModal();
+  $$('#dlg [data-o]').forEach(b=>b.onclick=()=>{dlg.close();setTimeout(()=>op[+b.dataset.o][1](),30)})}
+function exDlgCols(){const t=S.ex.tipo,C=exCfg(),cc=C[t];const dlg=$('#dlg');
+  const desenha=()=>{dlg.innerHTML=`<form method="dialog" id="fcols"><h3>Colunas e linhas · ${t==='fluxo'?'fluxo de caixa':'numerário'}</h3>
+    <p class="small muted" style="margin:0 0 8px">Fica guardado neste aparelho. A largura também muda arrastando a borda direita do título da coluna.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px">${EX_COLS[t].map(([k,l,w])=>`<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-c="${k}" ${cc.hide.includes(k)?'':'checked'} style="width:20px;height:20px">${h(l||'DIA SEM.')}<input data-w="${k}" inputmode="numeric" value="${Math.round(cc.w[k]||w)}" style="width:52px;margin-left:auto;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)" aria-label="Largura de ${h(l)}"></label>`).join('')}</div>
+    <h3 style="margin:14px 0 6px">Linhas</h3>
+    <div class="seg" role="group">${['compacta','normal','alta'].map(v=>`<button type="button" data-l="${v}" aria-pressed="${C.lin===v}">${v==='compacta'?'Compactas':v==='normal'?'Normais':'Altas'}</button>`).join('')}</div>
+    <label class="small" style="display:flex;gap:6px;align-items:center;margin:10px 0;font-weight:600"><input type="checkbox" id="cq" ${C.quebra?'checked':''} style="width:20px;height:20px"> Quebrar texto longo (ajuste e observações) em várias linhas</label>
+    <div class="row" style="gap:6px;align-items:center"><span class="small" style="font-weight:600">Letra</span><button type="button" class="btn sm alt" id="fA">A−</button><b id="fV">${C.fonte}</b><button type="button" class="btn sm alt" id="fB">A+</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn" value="ok">Aplicar</button><button class="btn alt" type="button" id="cPad">Restaurar padrão</button><button class="btn alt" value="x">Fechar</button></div></form>`;
+    $$('#fcols [data-l]').forEach(b=>b.onclick=()=>{C.lin=b.dataset.l;$$('#fcols [data-l]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+    $('#fA').onclick=()=>{C.fonte=Math.max(9,+(C.fonte-0.5).toFixed(1));$('#fV').textContent=C.fonte};$('#fB').onclick=()=>{C.fonte=Math.min(18,+(C.fonte+0.5).toFixed(1));$('#fV').textContent=C.fonte};
+    $('#cPad').onclick=()=>{S.exCfg[t]={hide:[],w:{}};S.exCfg.lin='normal';S.exCfg.quebra=true;S.exCfg.fonte=12.5;exCfgSalva();dlg.close();rExtrato()};
+    $('#fcols').onsubmit=ev=>{if(ev.submitter&&ev.submitter.value!=='ok')return;ev.preventDefault();cc.hide=$$('#fcols [data-c]').filter(x=>!x.checked).map(x=>x.dataset.c);
+      $$('#fcols [data-w]').forEach(i=>{const v=parseInt(i.value,10);const pad=EX_COLS[t].find(c=>c[0]===i.dataset.w)[2];if(v&&v!==pad)cc.w[i.dataset.w]=Math.max(28,v);else delete cc.w[i.dataset.w]});
+      C.quebra=$('#cq').checked;exCfgSalva();dlg.close();rExtrato()}};
+  desenha();dlg.showModal()}
+
 function novoMov(d,tipo){return tipo==='POSTO'?{id:d+'-'+uid(),data:d,ordem:proxOrdem(d),tipo:'POSTO',cod:null,nome:'POSTO',transacao:'saque emergencial',sf:0,sangria:0,informado:0,suprimento:0,origem:'MANUAL APP',criado_em:new Date().toISOString()}
   :{id:d+'-'+uid(),data:d,ordem:proxOrdem(d),tipo:'CAIXA',cod:null,nome:'',transacao:'Sangria/Deposito/VR. Infor.',sf:0,sangria:0,informado:0,suprimento:0,origem:'MANUAL APP',criado_em:new Date().toISOString()}}
 function dlgAjEdit(a){const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog" id="fe2"><h3>Editar ajuste · ${dBR(a.data)}</h3><p class="small muted">O texto anterior fica guardado no histórico. Para mudar valores do caixa, use ✎ Editar na linha do caixa ou faça um novo ajuste.</p><label class="f">Texto<textarea id="e2_tx" style="min-height:140px">${h(a.texto)}</textarea></label><div class="row"><button class="btn" value="ok">Salvar</button><button class="btn alt" value="x">Cancelar</button></div></form>`;dlg.showModal();
@@ -1220,6 +1274,7 @@ function dlgNume(d){const n=nume(d);const x=n.d;const v=k=>x[k]!=null&&x[k]!==''
     try{await grava('dia/'+d,o);dlg.close();toast('Numerário de '+dDM(d)+' salvo')}catch{}}}
 $('#exFluxo').onclick=()=>{S.ex.tipo='fluxo';rExtrato()};$('#exNume').onclick=()=>{S.ex.tipo='nume';rExtrato()};
 $('#exDe').onchange=e=>{if(e.target.value){S.ex.de=e.target.value;rExtrato()}};$('#exAte').onchange=e=>{if(e.target.value){S.ex.ate=e.target.value;rExtrato()}};
+$('#exCols').onclick=()=>exDlgCols();
 $('#exMes').onclick=()=>{S.ex.de=null;S.ex.ate=null;rExtrato()};
 function imprimir(el,paisagem){if(!el)return;el.classList.add('alvo');document.body.classList.add('imprime');const st=document.createElement('style');st.textContent=`@page{size:A4 ${paisagem?'landscape':'portrait'};margin:8mm}`;document.head.appendChild(st);
   const fim=()=>{el.classList.remove('alvo');document.body.classList.remove('imprime');st.remove();window.removeEventListener('afterprint',fim)};window.addEventListener('afterprint',fim);setTimeout(()=>window.print(),50)}
