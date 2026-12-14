@@ -455,10 +455,10 @@ main{max-width:1560px}
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=1.2.0"></script>
+<script src="config.js?v=1.2.1"></script>
 <script src="../parciais-venda/login-unico.js?v=1.1.0"></script>
-<script src="adaptador.js?v=1.2.0"></script>
-<script src="calc.js?v=1.2.0"></script>
+<script src="adaptador.js?v=1.2.1"></script>
+<script src="calc.js?v=1.2.1"></script>
 <script>
 {
 /* ================= utilidades ================= */
@@ -508,6 +508,7 @@ function nume(dia){const d=S.dia.get(dia)||{};const v=k=>+d[k]||0;
   const total=r2(esp+moe+sup);const razao=saldoAte(dia);const tem=Math.abs(esp)+Math.abs(moe)>0.004;const rz=S.razao.get(dia);const rof=rz&&rz.saldo!=null?r2(rz.saldo):null;
   return {d,esp,moe,sup,supAuto:sa,dep:r2(v('depositado')),total,razao,dif:r2(total-razao),tem,rof,difOf:rof==null?null:r2(total-rof)}}
 function periodo(dia){const p=[dia];const ini=cfg().data_saldo_ini;let d=addD(dia,-1);
+  const ev=S.dia.get(dia)||{};if(ev.envio_desde&&/^\d{4}-\d{2}-\d{2}$/.test(ev.envio_desde)&&ev.envio_desde<dia){const q=[];for(let x=ev.envio_desde>ini?ev.envio_desde:addD(ini,1);x<=dia&&q.length<62;x=addD(x,1))q.push(x);return q}
   for(let i=0;i<10&&d>ini;i++){const n=nume(d);const env=S.dia.get(d)||{};if(n.tem||env.teams_em) break;if(!linhas(d).length&&!ajustesDia(d).length) break;p.unshift(d);d=addD(d,-1)}
   return p}
 function blocoAjustes(dia){const t=ajustesDia(dia).map(a=>{const x=String(a.texto||'').trim();return x.startsWith('*')?x:'* '+x});
@@ -871,7 +872,16 @@ $('#ajCopiar').onclick=()=>copiar($('#ajBloco').textContent);
 /* ---------- Envio ---------- */
 function rEnvio(){const d=S.dia_sel;$('#enT').textContent='Envio · '+dBR(d);const e=envioDados(d);const env=S.dia.get(d)||{};const L=resumoLinhas(e);const c=cfg();const fm=formsDados(e);
   $('#enSteps').innerHTML=[['Numerário',e.n.tem],['Ficha FECHAMENTO',fm.ax.some(a=>a.tipo==='FECHAMENTO')],['Resumo no Teams',!!env.teams_em],['Forms enviado',!!env.forms_em]].map(([t,ok])=>`<span class="${ok?'ok':''}">${ok?'✓ ':''}${t}</span>`).join('');
-  $('#enPer').innerHTML=`<div class="row"><div class="grow"><b>Período do envio:</b> ${e.per.map(x=>`<span class="pill info">${dDM(x)}</span>`).join(' ')}</div></div><p class="small muted" style="margin:6px 0 0">Os dias anteriores sem numerário entram junto no mesmo envio, como na planilha.${env.teams_em?` Resumo enviado em ${h(env.teams_em)}.`:''}${env.forms_em?` Forms enviado em ${h(env.forms_em)}.`:''}</p>`;
+  const manual=!!(env.envio_desde&&env.envio_desde<d);const jaEnv=x=>{if(x===d)return '';const o=S.dia.get(x)||{};return o.forms_em?'Forms já enviado':(o.teams_em?'resumo já enviado':'')};
+  $('#enPer').innerHTML=`<div class="row" style="gap:6px"><b>Período do envio:</b> ${e.per.map(x=>{const j=jaEnv(x);return `<span class="pill ${j?'warn':'info'}" title="${h(j)}">${dDM(x)}${j?' ⚠':''}</span>`}).join(' ')}${manual?' <span class="pill warn">escolhido à mão</span>':''}</div>
+   ${S.podeGravar?`<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm alt" id="enMais">+ Incluir dia anterior (${dDM(addD(e.per[0],-1))})</button>${e.per.length>1?`<button class="btn sm alt" id="enMenos">− Tirar ${dDM(e.per[0])}</button>`:''}<label class="small" style="display:flex;gap:6px;align-items:center">Começar em <input type="date" id="enDesde" value="${e.per[0]}" max="${d}" style="padding:6px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"></label>${manual?'<button class="btn sm alt" id="enAuto">Voltar ao automático</button>':''}</div>`:''}
+   ${e.per.some(x=>jaEnv(x))?'<div class="aviso">⚠ Algum dia do período já foi enviado antes. Confira se não vai duplicar no Forms.</div>':''}
+   <p class="small muted" style="margin:6px 0 0">${manual?'Você escolheu os dias deste envio: todos os dias de '+dBR(e.per[0])+' até '+dBR(d)+' entram no resumo, nos ajustes, nas fichas e no Forms.':'Automático: os dias anteriores sem numerário entram junto no mesmo envio, como na planilha. Use “+ Incluir dia anterior” se acumulou mais dias.'}${env.teams_em?` Resumo enviado em ${h(env.teams_em)}.`:''}${env.forms_em?` Forms enviado em ${h(env.forms_em)}.`:''}</p>`;
+  const gravaDesde=async v=>{const o={...(S.dia.get(d)||{data:d})};delete o.id;o.data=d;if(v&&v<d)o.envio_desde=v;else delete o.envio_desde;try{await grava('dia/'+d,o);render()}catch{}};
+  const bM=$('#enMais');if(bM)bM.onclick=()=>gravaDesde(addD(e.per[0],-1));
+  const bN=$('#enMenos');if(bN)bN.onclick=()=>gravaDesde(addD(e.per[0],1));
+  const iD=$('#enDesde');if(iD)iD.onchange=()=>{if(iD.value)gravaDesde(iD.value)};
+  const bA=$('#enAuto');if(bA)bA.onclick=()=>gravaDesde(null);
   const tOk=!!(window.FC_INFO&&FC_INFO.teams&&FC_INFO.teams.grupo);$('#enGrupo').textContent=tOk?`Vai para o grupo “${c.teams_nome||'do Teams'}”.`:'O Teams ainda não foi ligado: o gerente cola o webhook em Painel › Configurações › Teams. Enquanto isso, use Copiar.';
   $('#enRes').innerHTML=resumoTela(L);$('#enTeams').disabled=!tOk||!S.podeGravar;
   const fa=$('#fmAbrir');if(/^https:\/\//.test(c.forms_link||'')){fa.href=c.forms_link;fa.style.display=''}else fa.style.display='none';
@@ -887,13 +897,14 @@ $('#enTeams').onclick=async()=>{const d=S.dia_sel;const e=envioDados(d);const c=
   if(env.teams_em&&!b.dataset.c){b.dataset.c=1;b.textContent='Já enviado em '+env.teams_em+'. Enviar de novo?';return}
   if(!e.n.tem&&!b.dataset.c2){b.dataset.c2=1;b.textContent='Numerário vazio. Enviar assim mesmo?';return}
   b.disabled=true;b.textContent='Enviando…';
-  try{await teams(c.teams_chat,resumoHTML(resumoLinhas(e)));const o={...(S.dia.get(d)||{data:d})};delete o.id;o.teams_em=agora();o.periodo=e.per;await grava('dia/'+d,o);toast('Resumo enviado no Teams')}
+  try{await teams(c.teams_chat,resumoHTML(resumoLinhas(e)));const o={...(S.dia.get(d)||{data:d})};delete o.id;o.teams_em=agora();o.periodo=e.per;await grava('dia/'+d,o);await marcaJunto(e.per,d,'teams_em',o.teams_em);toast('Resumo enviado no Teams')}
   catch(err){toast(mcpErro(err))}b.disabled=false;delete b.dataset.c;delete b.dataset.c2;b.textContent='Enviar no grupo'};
 $('#fmPrevia').onclick=async()=>{const e=envioDados(S.dia_sel);const fm=formsDados(e);const b=$('#fmPrevia');b.disabled=true;
   const html=`<p><b>📝 Prévia do Forms – Fechamento ${h(e.per.map(dBR).join(', '))}</b></p>`+fm.q.map(([p,r])=>`<p>🔵 <b>${h(p)}:</b> ${h(r)}</p>`).join('')+(fm.prob.length?fm.prob.map(p=>`<p>🔴 ${h(p)}</p>`).join(''):'')+'<p><i>Uso interno do Grupo Pichilau (LGPD).</i></p>';
   try{await teams('48:notes',html);toast('Prévia enviada no seu chat do Teams')}catch(err){toast(mcpErro(err))}b.disabled=false};
 $('#fmOk').onclick=async()=>{const d=S.dia_sel;const o={...(S.dia.get(d)||{data:d})};delete o.id;if(o.forms_em&&!$('#fmOk').dataset.c){$('#fmOk').dataset.c=1;$('#fmOk').textContent='Desmarcar o envio?';return}
-  if(o.forms_em&&$('#fmOk').dataset.c){o.forms_em=null}else o.forms_em=agora();delete $('#fmOk').dataset.c;try{await grava('dia/'+d,o);toast(o.forms_em?'Forms marcado como enviado':'Marcação desfeita')}catch{}};
+  if(o.forms_em&&$('#fmOk').dataset.c){o.forms_em=null}else o.forms_em=agora();delete $('#fmOk').dataset.c;try{await grava('dia/'+d,o);if(o.forms_em)await marcaJunto(periodo(d),d,'forms_em',o.forms_em);toast(o.forms_em?'Forms marcado como enviado':'Marcação desfeita')}catch{}};
+async function marcaJunto(per,d,k,quando){for(const x of per){if(x===d)continue;const o={...(S.dia.get(x)||{data:x})};if(o[k])continue;delete o.id;o.data=x;o[k]=quando+' (junto com '+dDM(d)+')';o.enviado_junto=d;await grava('dia/'+x,o)}}
 /* fichas: fotos → um PDF por tipo */
 const TIPOS_FICHA=[['FECHAMENTO','Fechamento de caixa','obrigatório'],['VOLTOU PRA TELA','Voltou pra tela','se houver'],['CHEQUES AVISTA','Cheques à vista','se houver'],['CHEQUE A PRAZO','Cheque a prazo','se houver']];
 S.pags={};
