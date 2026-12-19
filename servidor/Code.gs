@@ -1,6 +1,6 @@
 /* =====================================================================
  * Fechamento de Caixa – Servidor (Google Apps Script) – Postos Pichilau
- * Versão 1.0.0 – 12/12/2026
+ * Versão 1.1.0 – 19/12/2026 (fila do Forms e robô do Forms no DP002)
  * Planilha "Fechamento de Caixa – Controle" (conta apoio.escadabr): uma aba por tipo de registro.
  * Cada linha guarda um registro do app em JSON (coluna Dados), com versão, data/hora e quem gravou.
  * Fichas (PDF/fotos) ficam na pasta do Drive "Fechamento de Caixa – Fichas".
@@ -9,9 +9,9 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.0.0';
+var VERSAO = '1.1.0';
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
-  razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos' };
+  razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila' };
 var CAB = ['Id', 'Data', 'Dados', 'Versao', 'AtualizadoEm', 'Por'];
 var ABA_APAGADOS = 'Apagados', CAB_APAGADOS = ['Colecao', 'Id', 'ApagadoEm', 'Por', 'DadosAntes'];
 var ABA_LOG = 'Log';
@@ -97,6 +97,7 @@ function doGet(e) {
 function doPost(e) {
   try {
     var b = JSON.parse(e.postData.contents);
+    if (b.robo) return json_(robo_(b));
     var lu = luAcao_(b, 'fechamento'); if (lu) return json_(lu);
     var p = luSessao_(b.tok);
     if (!p) return json_({ ok: false, erro: 'SESSAO', msg: 'Sua sessão terminou. Entre de novo.' });
@@ -115,6 +116,7 @@ function doPost(e) {
       case 'teamsConfig': return json_(gerencia ? teamsConfig_(b, quem) : soGerente);
       case 'acessosListar': return json_(gerencia ? acessosListar_() : soGerente);
       case 'acessosSalvar': return json_(gerencia ? acessosSalvar_(b.lista, quem) : soGerente);
+      case 'roboCodigo': return json_(gerencia ? roboCodigo_(quem) : soGerente);
     }
     return json_({ ok: false, erro: 'Ação desconhecida: ' + b.action });
   } catch (err) {
@@ -148,7 +150,8 @@ function carregar_(desde, p, nv) {
   var pr = PropertiesService.getScriptProperties();
   return { ok: true, versao: VERSAO, ate: max || agora_(), completo: !desde, docs: docs, apagados: apagados,
     pessoa: { codigo: p.codigo, nome: p.nome, nivel: nv, gerente: nv === 'GERENCIAR', admin: !!p.admin, edita: nv !== 'VER' },
-    teams: { grupo: !!pr.getProperty('TEAMS_GRUPO'), eu: !!pr.getProperty('TEAMS_EU') } };
+    teams: { grupo: !!pr.getProperty('TEAMS_GRUPO'), eu: !!pr.getProperty('TEAMS_EU') },
+    robo: { visto: pr.getProperty('ROBO_VISTO') || '', versao: pr.getProperty('ROBO_VERSAO') || '', chave: !!pr.getProperty('ROBO_CHAVE_H') } };
 }
 /** ops: [{col, id, data}] (data null = apagar). Grava tudo de uma vez, com trava. */
 function salvar_(ops, quem, gerencia) {
@@ -526,4 +529,69 @@ function luSituacao_(eu, b) {
   cfg.colaboradores.filter(function (k) { return k.ativo && k.cod; }).forEach(function (k) { add(k.cod, k.nome); });
   luUsuariosParciais_().filter(function (u) { return u.ativo && u.codigo && u.posto === posto && !l.some(function (x) { return x.codigo === u.codigo; }); }).forEach(function (u) { add(u.codigo, u.nome); });
   return { ok: true, lista: l };
+}
+
+/* ---------- 1.1.0: robô do Forms (DP002) ----------
+ * O app grava um pedido na coleção fq (aba FormsFila) com as respostas e os ids das fichas.
+ * O robô (C:\RoboFechamento no DP002) pergunta a cada 30 s, preenche e envia o Forms no Chrome dele
+ * e devolve o resultado. Acesso do robô: chave gerada pelo gerente no app (só o resumo SHA-256 fica aqui). */
+/** Gerente gera um código de 6 números (15 min); o INSTALAR do robô troca o código pela chave do robô. */
+function roboCodigo_(quem) {
+  var c = String(100000 + Math.floor(Math.random() * 900000));
+  PropertiesService.getScriptProperties().setProperty('ROBO_COD', luHex_('cod|' + c) + '|' + (Date.now() + 15 * 60000));
+  log_(quem, 'roboCodigo', 'código de instalação do robô do Forms'); return { ok: true, codigo: c, validoMin: 15 };
+}
+function roboParear_(b) {
+  var pr = PropertiesService.getScriptProperties(), v = String(pr.getProperty('ROBO_COD') || '').split('|');
+  if (!v[0] || Date.now() > Number(v[1] || 0) || luHex_('cod|' + String(b.codigo || '').replace(/\D/g, '')) !== v[0]) return { ok: false, erro: 'Código inválido ou vencido. Gere outro no app (Configurações › Robô do Forms).' };
+  var k = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  pr.setProperty('ROBO_CHAVE_H', luHex_('robo|' + k)); pr.deleteProperty('ROBO_COD');
+  log_('ROBÔ FORMS (' + String(b.pc || '').slice(0, 30) + ')', 'roboParear', 'robô instalado'); return { ok: true, chave: k };
+}
+function roboOk_(k) {
+  var h = PropertiesService.getScriptProperties().getProperty('ROBO_CHAVE_H') || '';
+  if (!h || !k) return false; var x = luHex_('robo|' + String(k)); if (x.length !== h.length) return false;
+  var d = 0; for (var i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ h.charCodeAt(i); return d === 0;
+}
+function robo_(b) {
+  if (b.acao === 'parear') return roboParear_(b);
+  if (!roboOk_(b.chave)) return { ok: false, erro: 'CHAVE', msg: 'Chave do robô inválida. Gere outra no app (Configurações › Robô do Forms).' };
+  var pr = PropertiesService.getScriptProperties(); pr.setProperty('ROBO_VISTO', agora_()); if (b.versao) pr.setProperty('ROBO_VERSAO', String(b.versao).slice(0, 20));
+  var quem = 'ROBÔ FORMS (' + String(b.pc || 'DP002').slice(0, 30) + ')';
+  if (b.acao === 'fila') {
+    var L = [];
+    lerAba_('fq').forEach(function (r) { if (!r[0]) return; var d = null; try { d = JSON.parse(r[2]); } catch (e) { return; }
+      if (d && (d.status === 'PENDENTE' || (d.status === 'ENVIANDO' && String(d.pego_em || '') < Utilities.formatDate(new Date(Date.now() - 20 * 60000), 'America/Recife', "yyyy-MM-dd'T'HH:mm:ss")))) L.push({ id: String(r[0]), data: d }); });
+    return { ok: true, pedidos: L.slice(0, 3) };
+  }
+  if (b.acao === 'pegar' || b.acao === 'resultado') {
+    var id = String(b.id || ''), atual = null;
+    lerAba_('fq').forEach(function (r) { if (String(r[0]) === id) { try { atual = JSON.parse(r[2]); } catch (e) { } } });
+    if (!atual) return { ok: false, erro: 'Pedido não encontrado.' };
+    if (b.acao === 'pegar') { if (atual.status === 'ENVIADO') return { ok: false, erro: 'Já enviado.' }; atual.status = 'ENVIANDO'; atual.pego_em = agora_(); atual.robo = quem; atual.passo = 'abrindo o Forms'; }
+    else {
+      atual.status = b.ok ? 'ENVIADO' : (b.status === 'CONFERIR' ? 'CONFERIR' : 'ERRO'); atual.msg = String(b.msg || '').slice(0, 1500); atual.fim_em = agora_(); atual.passo = '';
+      if (b.respostas) atual.respostas_enviadas = b.respostas;
+      if (b.print) atual.print = String(b.print).slice(0, 100);
+      if (b.ok) { atual.enviado_em = agora_(); marcarFormsDias_(Object.assign({ id: id }, atual), quem); }
+    }
+    salvar_([{ col: 'fq', id: id, data: atual }], quem, false);
+    return { ok: true, pedido: atual };
+  }
+  if (b.acao === 'passo') {
+    var id2 = String(b.id || ''), at2 = null; lerAba_('fq').forEach(function (r) { if (String(r[0]) === id2) { try { at2 = JSON.parse(r[2]); } catch (e) { } } });
+    if (!at2) return { ok: false }; at2.passo = String(b.passo || '').slice(0, 200); salvar_([{ col: 'fq', id: id2, data: at2 }], quem, false); return { ok: true };
+  }
+  if (b.acao === 'arquivo') return arquivoBaixar_(b.id);
+  if (b.acao === 'print') return arquivoEnviar_({ b64: b.b64, mime: 'image/png', nome: String(b.nome || 'print-forms.png') }, quem);
+  if (b.acao === 'ping') return { ok: true, versao: VERSAO, hora: agora_() };
+  return { ok: false, erro: 'Ação do robô desconhecida.' };
+}
+/** Forms enviado: marca forms_em no dia do envio e nos dias do período (junto). */
+function marcarFormsDias_(ped, quem) {
+  var dias = (ped.periodo && ped.periodo.length ? ped.periodo : [ped.dia]).filter(Boolean), ops = [], quando = Utilities.formatDate(new Date(), 'America/Recife', 'dd/MM HH:mm');
+  var atuais = {}; lerAba_('dia').forEach(function (r) { if (dias.indexOf(String(r[0])) >= 0) { try { atuais[String(r[0])] = JSON.parse(r[2]); } catch (e) { } } });
+  dias.forEach(function (d) { var o = atuais[d] || { data: d }; if (o.forms_em && d !== ped.dia) return;
+    o.forms_em = quando + (d === ped.dia ? ' (robô)' : ' (junto com ' + String(ped.dia).slice(8, 10) + '/' + String(ped.dia).slice(5, 7) + ')'); if (d !== ped.dia) o.enviado_junto = ped.dia; o.forms_pedido = ped.id || ''; ops.push({ col: 'dia', id: d, data: o }); });
+  if (ops.length) salvar_(ops, quem, false);
 }
