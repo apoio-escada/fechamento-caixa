@@ -1,0 +1,17 @@
+ROBÔ DO FORMS – FECHAMENTO DE CAIXA (Postos Pichilau)
+
+O que faz: quando você toca em "Enviar Forms" na aba Envio do app Fechamento de Caixa, este robô
+(no DP002) abre o Forms PRESTAÇÃO DE CONTAS no Chrome dele, responde as perguntas com os valores do app,
+anexa as fichas em PDF e envia (com e-mail de confirmação). O app mostra o andamento e o resultado.
+"Testar preenchimento" faz tudo menos enviar e devolve um print para conferir.
+
+Instalar (uma vez, no DP002):
+1. No app: ⚙ Configurações › Robô do Forms › "Baixar o robô" e "Gerar código de instalação".
+2. Abra o ZIP baixado, clique em "Extrair tudo" e dê dois cliques em INSTALAR.bat.
+3. Digite o código de 6 números que o app mostrou.
+4. Vai abrir o Chrome do robô no Forms: entre com a conta apoio.escada (se pedir) e feche a janela.
+
+Atalhos na área de trabalho: "Robo Forms" (ligar), "Robo Forms - Login" (entrar de novo na conta Microsoft),
+"Robo Forms - Status" (últimas mensagens) e "Robo Forms - Parar".
+O robô não guarda senha: ele usa o login que você fez no Chrome dele (pasta perfil-forms).
+Se o Forms mudar uma pergunta, o robô NÃO envia e avisa no app qual pergunta não conhece.

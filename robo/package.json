@@ -1,0 +1,10 @@
+{
+  "name": "robo-forms-fechamento",
+  "version": "1.0.0",
+  "description": "Robô do Forms do Fechamento de Caixa - Postos Pichilau",
+  "main": "robo.js",
+  "private": true,
+  "dependencies": {
+    "playwright-core": "1.56.0"
+  }
+}
