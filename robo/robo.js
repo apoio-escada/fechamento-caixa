@@ -3,7 +3,7 @@
 // (perfil próprio, logado como apoio.escada pelo LOGIN-FORMS.bat), responde pelas perguntas, anexa as fichas e envia.
 // Pedido de teste: preenche tudo e NÃO envia (devolve o print para conferir).
 'use strict';
-const VERSAO = '1.0.0';
+const VERSAO = '1.0.1';
 const fs = require('fs'), path = require('path'), os = require('os');
 const BASE = __dirname, DADOS = path.join(BASE, 'dados');
 fs.mkdirSync(DADOS, { recursive: true });
@@ -81,9 +81,21 @@ async function preencher(q, valor) {
 }
 async function anexar(page, q, arquivos) {
   if (!arquivos || !arquivos.length) throw new Error('falta o arquivo para esta pergunta');
-  for (let i = 0; i < 10; i++) {   // rascunho antigo: tira anexos que já estavam
-    const del = q.locator('button[aria-label*="Excluir"], button[aria-label*="Remover"], button[aria-label*="Delete"], button[aria-label*="Remove"]');
-    if (!(await del.count())) break; await del.first().click(); await esperar(800);
+  const quer = arquivos.map(f => path.basename(f));
+  const delSel = 'button[aria-label*="Excluir"], button[aria-label*="Remover"], button[aria-label*="Delete"], button[aria-label*="Remove"]';
+  const anexados = async () => (await q.locator(delSel).evaluateAll(bs => bs.map(b => b.getAttribute('aria-label') || '')))
+    .map(t => t.replace(/^(Excluir|Remover|Delete|Remove)\s*/i, '').replace(/^["“]|["”]$/g, '').trim());
+  // 1.0.1: o Forms guarda o rascunho. Se já estão exatamente os mesmos arquivos, deixa como está.
+  let ja = await anexados();
+  if (ja.length && ja.length === quer.length && quer.every(n => ja.includes(n))) return;
+  for (let i = 0; i < 10 && ja.length; i++) {   // rascunho antigo com outros arquivos: tira (o botão só aparece com o mouse em cima)
+    const b = q.locator(delSel).first();
+    try { await b.hover({ force: true, timeout: 3000 }); } catch (_) {}
+    try { await b.click({ force: true, timeout: 5000 }); } catch (_) { await b.evaluate(el => el.click()).catch(() => {}); }
+    await esperar(900);
+    const conf = page.getByRole('button', { name: /^(excluir|remover|sim|ok|delete|remove)$/i });   // confirmação, se o Forms perguntar
+    if (await conf.count().catch(() => 0)) { try { await conf.last().click({ timeout: 3000 }); await esperar(600); } catch (_) {} }
+    const agora = await anexados(); if (agora.length >= ja.length) throw new Error('não consegui tirar o anexo antigo do rascunho (' + ja.join(', ') + ')'); ja = agora;
   }
   const fi = q.locator('input[type="file"]');
   if (await fi.count()) await fi.first().setInputFiles(arquivos);
@@ -98,6 +110,22 @@ async function anexar(page, q, arquivos) {
     await esperar(1000);
   }
   throw new Error('o anexo não terminou de carregar em 2 minutos');
+}
+
+/* 1.0.1: atualização sozinho (pega o robo.js do GitHub do app; o INICIAR.bat reinicia em 10 s) */
+const ATUALIZA_URL = CFG.atualizaUrl || 'https://raw.githubusercontent.com/apoio-escada/fechamento-caixa/main/robo/robo.js';
+const verNum = v => String(v || '0').split('.').map(n => parseInt(n, 10) || 0).reduce((a, n) => a * 1000 + n, 0);
+async function atualizar() {
+  try {
+    const r = await fetch(ATUALIZA_URL + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const txt = await r.text(); const m = /const VERSAO = '([\d.]+)'/.exec(txt);
+    if (!m || verNum(m[1]) <= verNum(VERSAO) || !/Robô do Forms/.test(txt)) return;
+    new (require('vm').Script)(txt, { filename: 'robo-novo.js' });   // confere que o arquivo novo está inteiro
+    const alvo = path.join(BASE, 'robo.js');
+    fs.copyFileSync(alvo, path.join(DADOS, 'robo-' + VERSAO + '.js.bak'));
+    fs.writeFileSync(alvo + '.novo', txt, 'utf8'); fs.renameSync(alvo + '.novo', alvo);
+    log('Atualizado para a versão ' + m[1] + '. Reiniciando…'); process.exit(0);
+  } catch (e) { log('Não consegui atualizar agora:', e.message); }
 }
 
 async function processar(ped) {
@@ -180,8 +208,10 @@ async function login() {
   if (process.argv.includes('--login')) return login();
   if (!CFG.servidorUrl || !CFG.chave) { log('Robô sem configuração: rode o INSTALAR.bat.'); process.exit(1); }
   log('Robô do Forms ' + VERSAO + ' iniciado em ' + os.hostname());
+  await atualizar(); let ultAtu = Date.now();
   let falhas = 0;
   for (;;) {
+    if (Date.now() - ultAtu > 3 * 3600000) { ultAtu = Date.now(); await atualizar(); }
     try {
       const j = await api('fila'); falhas = 0;
       for (const p of (j.pedidos || [])) await processar(p);
