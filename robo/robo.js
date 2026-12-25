@@ -3,7 +3,7 @@
 // (perfil próprio, logado como apoio.escada pelo LOGIN-FORMS.bat), responde pelas perguntas, anexa as fichas e envia.
 // Pedido de teste: preenche tudo e NÃO envia (devolve o print para conferir).
 'use strict';
-const VERSAO = '1.0.1';
+const VERSAO = '1.0.2';
 const fs = require('fs'), path = require('path'), os = require('os');
 const BASE = __dirname, DADOS = path.join(BASE, 'dados');
 fs.mkdirSync(DADOS, { recursive: true });
@@ -164,7 +164,7 @@ async function processar(ped) {
           if (r.tipo === 'radio') { await marcarRadio(q, r.valor); enviadas.push([tit, r.valor]); }
           else if (r.tipo === 'texto') { const v = await preencher(q, r.valor); enviadas.push([tit, v]); }
           else { await anexar(page, q, arqs[r.valor]); enviadas.push([tit, (arqs[r.valor] || []).map(f => path.basename(f)).join(', ')]); }
-        } catch (e) { throw Object.assign(new Error('na pergunta "' + tit.slice(0, 80) + '": ' + e.message + '. Nada foi enviado.'), { conferir: true }); }
+        } catch (e) { throw Object.assign(new Error('na pergunta "' + tit.slice(0, 80) + '": ' + String(e.message).split(/\n\s*Call log/i)[0].replace(/\u001b\[\d+m/g, '').trim() + '. Nada foi enviado.'), { conferir: true }); }
         feitos.add(tit); fez = true; await esperar(700); break;   // a resposta pode abrir perguntas novas: começa a varrer de novo
       }
       if (!fez) break;
@@ -196,6 +196,22 @@ async function processar(ped) {
   }
 }
 
+
+/* 1.0.2: um robô só. Ao ligar, fecha outro robô que tenha ficado ligado (o PARAR antigo não fechava o node) e corrige o PARAR.bat. */
+const PARAR_BAT = ['@echo off', 'chcp 65001 >nul', 'cd /d "%~dp0"',
+  `powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { ($_.ExecutablePath -like '*RoboFechamento*') -or ($_.CommandLine -like '*RoboFechamento*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }" >nul 2>nul`,
+  'echo Robo do Forms parado. Para ligar de novo: atalho "Robo Forms" na area de trabalho (ou reinicie o computador).', 'pause', ''].join('\r\n');
+function umSo() {
+  if (process.platform !== 'win32') return;
+  const { execFileSync } = require('child_process');
+  try {
+    const cmd = `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ProcessId -ne ${process.pid} -and $_.ExecutablePath -like '${BASE.replace(/'/g, "''")}*' -and $_.CommandLine -like '*robo.js*' -and $_.CommandLine -notlike '*--login*' } | ForEach-Object { $pp = Get-CimInstance Win32_Process -Filter \"ProcessId=$($_.ParentProcessId)\"; if ($pp -and $pp.Name -eq 'cmd.exe' -and $pp.ProcessId -ne ${process.ppid}) { Stop-Process -Id $pp.ProcessId -Force -ErrorAction SilentlyContinue }; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; $_.ProcessId }`;
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-Command', cmd], { encoding: 'utf8', windowsHide: true, timeout: 30000 }).trim();
+    if (out) log('Fechei outro robô que estava ligado (processo ' + out.split(/\s+/).join(', ') + ').');
+  } catch (e) { log('Não consegui conferir se há outro robô ligado:', e.message.slice(0, 120)); }
+  try { const pb = path.join(BASE, 'PARAR.bat'); if (!fs.readFileSync(pb, 'utf8').includes('ExecutablePath')) fs.writeFileSync(pb, PARAR_BAT); } catch (_) {}
+}
+
 async function login() {
   console.log('\nVai abrir o Chrome do robô no Forms. Entre com a conta apoio.escada (se pedir) e FECHE a janela quando aparecer o Forms.\n');
   const ctx = await abrir(true); const page = ctx.pages()[0] || await ctx.newPage();
@@ -208,6 +224,7 @@ async function login() {
   if (process.argv.includes('--login')) return login();
   if (!CFG.servidorUrl || !CFG.chave) { log('Robô sem configuração: rode o INSTALAR.bat.'); process.exit(1); }
   log('Robô do Forms ' + VERSAO + ' iniciado em ' + os.hostname());
+  umSo();
   await atualizar(); let ultAtu = Date.now();
   let falhas = 0;
   for (;;) {
