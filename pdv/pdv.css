@@ -93,3 +93,5 @@ dialog{background-image:var(--mk)}dialog img.gr{opacity:.94}
 #calc .bob .corte{justify-content:center;gap:10px;color:#6d675a;font:600 13px var(--fb);white-space:nowrap}#calc .bob .corte:before,#calc .bob .corte:after{content:"";flex:1;border-top:2px dashed #8a8474}
 .velha{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;color:#8a8474;font-size:15px;border-bottom:1px dashed #cfc9bb;padding-bottom:4px}.velha i{font-style:normal;text-decoration:line-through}#calc .bob .velha button{width:auto;margin-left:auto;color:#13509B;font:600 14px var(--fb);text-decoration:underline}
 .ffl{max-height:46vh;overflow-y:auto;margin-top:10px}.ffl b{font-size:16px!important}
+
+.esq{border:2px solid #E88400}.esq .btn+.btn{margin-top:8px}
