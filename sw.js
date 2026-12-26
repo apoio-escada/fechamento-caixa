@@ -1,7 +1,7 @@
 // Service worker do Fechamento de Caixa: abre o app mais rápido e mostra a última versão salva sem internet.
 // Ao publicar uma versão nova, trocar o nome do CACHE.
-const CACHE = 'fechamento-caixa-v12';
-const ARQUIVOS = ['./', './index.html', './config.js?v=1.5.1', './adaptador.js?v=1.5.1', './calc.js?v=1.5.1', '../parciais-venda/login-unico.js?v=1.1.2', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo-pichilau.png?v=1.5.1'];
+const CACHE = 'fechamento-caixa-v13';
+const ARQUIVOS = ['./', './index.html', './config.js?v=1.5.2', './adaptador.js?v=1.5.2', './calc.js?v=1.5.2', '../parciais-venda/login-unico.js?v=1.1.2', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo-pichilau.png?v=1.5.2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
