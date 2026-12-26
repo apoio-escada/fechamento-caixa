@@ -97,3 +97,8 @@ dialog{background-image:var(--mk)}dialog img.gr{opacity:.94}
 .esq{border:2px solid #E88400}.esq .btn+.btn{margin-top:8px}
 
 .imps h4{margin:14px 0 6px;font-size:15px}.imps .btn.larga{margin-bottom:8px}.imps [aria-pressed=true]{border-width:3px;font-weight:700}
+
+#calc .ft{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px;flex:none}#calc .ft button,#calc .ft .fixa{flex:none;min-height:44px;border:1.5px solid #13509B;border-radius:22px;background:#F7F4EC;color:#13509B;font:600 15px/1.15 var(--fb);padding:0 14px;cursor:pointer;white-space:nowrap}#calc .ft .tds{background:#E98300;border-color:#E98300;color:#1d1a14}
+#calc .ft .sel,#calc .ft .fixa{flex:1;background:#13509B;color:#fff;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font:700 18px/1.15 var(--fd);white-space:normal;text-align:left}#calc .ft .sel b{font:inherit}#calc .ft .sel small{font:500 13px/1.2 var(--fb);text-align:right}
+#calc .kpre button{min-height:50px}#calc .kpre #kF{background:#fff;font-weight:700}#calc .kpre #kSI{flex:1.6;background:#13509B;border-color:#13509B;color:#fff;font-weight:700}#calc .kpre #kIc,#calc .kpre #kR{flex:0 0 46px;font-size:20px}
+@media (min-height:641px){#calc .ft{flex-wrap:wrap;overflow:hidden;max-height:98px}#calc .ft .tds{flex:1 0 100%}#calc .ft:has(.tds){max-height:148px}}
