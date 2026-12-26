@@ -548,11 +548,12 @@ main{max-width:1560px}
   .g2{grid-template-columns:minmax(0,1fr)}
 }
 </style>
+<script>window.APP_VERSAO = '1.9.0';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=1.8.0"></script>
+<script src="config.js?v=1.9.0"></script>
 <script src="../parciais-venda/login-unico.js?v=1.1.4"></script>
-<script src="adaptador.js?v=1.8.0"></script>
-<script src="calc.js?v=1.8.0"></script>
+<script src="adaptador.js?v=1.9.0"></script>
+<script src="calc.js?v=1.9.0"></script>
 <script src="pdv/leitor.js?v=1.1.0"></script>
 <script>
 {
@@ -2403,7 +2404,7 @@ const pdvChefe=()=>!!(S.admin||(S.eu&&S.eu.ehGerente)||(window.FC_INFO&&FC_INFO.
 const pdvFlC=k=>((S.cfg_docs.get('pdv')||{}).fl||{})[k]!==false;
 /* cada recurso tem liga/desliga, separado por bloco. Recurso novo entra aqui. */
 const PDV_BLOCOS=[
- ['Fechamento e envio',[['senhaEnvio','Pedir a senha do operador para concluir o envio'],['somar','Adiantar somas durante o turno'],['imprimirSoma','Imprimir a soma da calculadora'],['esqueci','Com valor informado 0,00 e falta, perguntar se esqueceu a sangria ou o dinheiro'],['conferiFora','Botão "Já conferi na calculadora impressa"'],['chequeFoto','Foto dos cheques junto da soma'],['transcrever','Opção "Também transcrever" no áudio'],['anexar','Anexar foto, PDF, ZIP ou RAR (além da câmera)'],['antiPrint','Nome por cima da tela e bloqueio de cópia e impressão']]],
+ ['Fechamento e envio',[['senhaEnvio','Pedir a senha do operador para concluir o envio'],['somar','Adiantar somas durante o turno'],['imprimirSoma','Imprimir a soma da calculadora'],['impRede','Imprimir a soma também nas impressoras dos outros computadores'],['esqueci','Com valor informado 0,00 e falta, perguntar se esqueceu a sangria ou o dinheiro'],['conferiFora','Botão "Já conferi na calculadora impressa"'],['chequeFoto','Foto dos cheques junto da soma'],['transcrever','Opção "Também transcrever" no áudio'],['anexar','Anexar foto, PDF, ZIP ou RAR (além da câmera)'],['antiPrint','Nome por cima da tela e bloqueio de cópia e impressão']]],
  ['Meta e vendas do operador',[['metaDia','Meta do dia'],['metaMes','Meta do mês'],['parciais','Cada parcial do dia'],['rank','Posição no ranking (sem nome dos outros)'],['metaPosto','Meta do posto inteiro'],['fogPdv','Foguete quando bater a meta']]],
  ['Recados',[['recados','Mostrar recados do gerente ao operador']]],
  ['App do Banho',[['banhoPergunta','Ao fechar o turno, perguntar se quer anexar o PDF do B2Click'],['fogBanho','Foguete no painel quando o caixa bater a meta']]],
