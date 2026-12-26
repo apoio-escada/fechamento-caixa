@@ -29,7 +29,7 @@ function desenha() {
   const b = $('#regs'); if (!b) return; b.hidden = !REG.length; b.innerHTML = `<h3>Nesta página</h3>${REG.map((r, i) => `<div class="reg"><span class="ic" aria-hidden="true">${r.st === 'ok' ? '✅' : r.st === 'erro' ? '⚠️' : '⏳'}</span><div class="grow"><b>${h(r.tit)}</b><div class="small ${r.st === 'erro' ? 'neg' : 'muted'}">${h(r.msg)}</div>${r.imp ? `<div class="small ${r.impErro ? 'neg' : 'pos'}">${h(r.imp)}</div>` : ''}</div>${r.precisa ? `<button class="btn sm orange" data-q="${i}">${r.precisa === 'QUEM' ? 'Escolher operador' : 'Completar'}</button>` : ''}${AG && r.arqs && r.arqs.length ? `<button class="btn sm alt" data-i="${i}">🖨 Imprimir</button>` : ''}</div>`).join('')}`;
   $$('[data-i]', b).forEach(x => x.onclick = () => imprime(REG[+x.dataset.i])); $$('[data-q]', b).forEach(x => x.onclick = () => completa(REG[+x.dataset.q]));
 }
-async function imprime(r) { r.imp = 'Imprimindo…'; r.impErro = false; desenha(); try { let onde = ''; for (const f of r.arqs) onde = (await ARQ.imprimir(f, P.formato, P.formato === 'A4' ? P.impA4 : P.imp80)).impressora || ''; r.imp = 'Impresso' + (onde ? ' em ' + onde : ''); } catch (e) { r.imp = 'Não imprimiu: ' + (e.message || 'erro'); r.impErro = true; } desenha(); }
+async function imprime(r) { r.imp = 'Imprimindo…'; r.impErro = false; desenha(); try { let onde = ''; for (const f of r.arqs) onde = (await ARQ.imprimir(f, P.formato, P.formato === 'A4' ? P.impA4 : P.imp80, FL.papelCurto !== false)).impressora || ''; r.imp = 'Impresso' + (onde ? ' em ' + onde : ''); } catch (e) { r.imp = 'Não imprimiu: ' + (e.message || 'erro'); r.impErro = true; } desenha(); }
 
 /* ---------- ler e subir ---------- */
 let fila = Promise.resolve();
