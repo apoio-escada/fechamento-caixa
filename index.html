@@ -19,6 +19,7 @@
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--fb);-webkit-font-smoothing:antialiased;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}.kpis>div>span{display:block;font:600 13px/1.2 var(--fb);color:var(--muted)}.kpis>div>b{display:block;font:700 21px/1.15 var(--fd)}.kpis small{font-size:12px}.faixas{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}.faixas div{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--paper)}.faixas span{display:block;font:600 13px var(--fb)}.faixas b{display:block;font:700 17px/1.2 var(--fd)}.faixas small{font-size:12px}.legenda{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 4px}.legenda i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}.pill.bad{background:#fde8e8;color:#b42318}
 </style>
 
 </head>
@@ -422,6 +423,22 @@ table.ext td.lk{cursor:pointer;text-decoration:underline dotted}
   <div class="card full"><div class="row" style="margin-bottom:8px"><h3 class="grow" style="margin:0">Formulário de prestação de contas (P001.1)</h3><button class="btn sm alt" id="ffImp">Imprimir / PDF</button><button class="btn sm" id="ffXls2">Baixar Excel</button></div><div class="scroll"><div id="ffForm"></div></div></div>
   <div class="card full"><h3>Prestações fechadas</h3><div id="ffHist"></div></div>
 </section>
+<section class="v" id="v-relatorios">
+  <h2>Relatórios · troco, fichas de banho e canceladas</h2>
+  <div class="card full" id="relUp">
+    <h3>Subir relatório do B2Click</h3>
+    <p class="small muted" style="margin:0 0 10px">"Relatório de troco", "Relatório de OPNF" (fichas de banho) e "Relatório de Vendas Canceladas", em Excel ou PDF. O app reconhece sozinho qual é. Pode escolher vários juntos.</p>
+    <label class="drop" style="position:relative"><span style="font-size:30px">⬆</span><span>Escolher relatórios</span><span class="small" style="font-weight:500">Excel (.xlsx) ou PDF</span><input type="file" id="relArq" accept=".xlsx,.xls,.pdf,application/pdf" multiple></label>
+    <div id="relLido" style="margin-top:8px"></div>
+  </div>
+  <div class="card full">
+    <div class="exf"><div class="seg" role="group" id="relAbas"><button data-ab="troco">Troco por caixa</button><button data-ab="fichas">Fichas de banho</button><button data-ab="canc">Vendas canceladas</button><button data-ab="comp">Comparar anos</button></div>
+      <span id="relDatas" style="display:contents"><label>De<input type="date" id="relDe"></label><button class="btn sm alt" id="relMes">Mês</button></span><label>Até<input type="date" id="relAte"></label><span class="grow"></span>
+      <button class="btn sm alt" id="relImp">Imprimir / PDF</button><button class="btn sm" id="relXls">Baixar Excel</button></div>
+    <div id="relBox"></div>
+  </div>
+  <div class="card full" id="relArqsCard"><h3>Arquivos enviados</h3><div id="relArqs"></div></div>
+</section>
 </main>
 
 <nav class="tabs" aria-label="Menu">
@@ -432,6 +449,7 @@ table.ext td.lk{cursor:pointer;text-decoration:underline dotted}
   <a href="#ajustes" data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>Ajustes</a>
   <a href="#envio" data-v="envio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>Envio</a>
   <a href="#fundo" data-v="fundo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Fundo fixo</a>
+  <a href="#relatorios" data-v="relatorios" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Relatórios</a>
 </nav>
 <dialog id="dlg"></dialog>
 <div id="carga"></div>
@@ -482,7 +500,7 @@ table.ext tr.nota td{background:#EEF4FB;color:#1F3B5C;font-size:.95em;white-spac
 <style id="layout2">
 /* 1.1.0: computador usa a tela inteira; celular no padrão do Parciais */
 .top .l1{max-width:1560px}
-.tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
+.tabs{display:flex}.tabs a{flex:1 1 0}
 main{max-width:1560px}
 .card{overflow-x:auto}
 @media (min-width:1100px){
@@ -513,10 +531,10 @@ main{max-width:1560px}
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=1.4.1"></script>
+<script src="config.js?v=1.5.0"></script>
 <script src="../parciais-venda/login-unico.js?v=1.1.2"></script>
-<script src="adaptador.js?v=1.4.1"></script>
-<script src="calc.js?v=1.4.1"></script>
+<script src="adaptador.js?v=1.5.0"></script>
+<script src="calc.js?v=1.5.0"></script>
 <script>
 {
 /* ================= utilidades ================= */
@@ -620,8 +638,8 @@ function formsDados(e){const per=e.per;const dts=per.map(dBR);const dias=per.len
   return {q,prob,ax}}
 
 /* ================= banco ================= */
-const COLS=['cfg','mov','aj','dia','anx','ff','ffd','razao','rzarq','rzh','fq'];
-function dados(col){return {fq:S.fq,cfg:S.cfg_docs,mov:S.mov,aj:S.aj,dia:S.dia,anx:S.anx,ff:S.ff,ffd:S.ffd,razao:S.razao,rzarq:S.rzarq,rzh:S.rzh}[col]}
+const COLS=['cfg','mov','aj','dia','anx','ff','ffd','razao','rzarq','rzh','fq','rel'];
+function dados(col){return {rel:S.rel,fq:S.fq,cfg:S.cfg_docs,mov:S.mov,aj:S.aj,dia:S.dia,anx:S.anx,ff:S.ff,ffd:S.ffd,razao:S.razao,rzarq:S.rzarq,rzh:S.rzh}[col]}
 S.cfg_docs=new Map();
 async function grava(path,data,modo='set'){ if(!S.db){toast('Sem conexão com o banco de dados.');throw new Error('sem db')}
   try{const ref=S.db.doc(path); if(modo==='update') await ref.update(data); else if(modo==='delete') await ref.delete(); else await ref.set(data)}
@@ -643,7 +661,7 @@ async function conectar(){
 let rq=0;function agendaRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
 
 /* ================= navegação ================= */
-const VIEWS=['painel','caixas','numerario','extrato','ajustes','envio','fundo','razao','config'];
+const VIEWS=['painel','caixas','numerario','extrato','ajustes','envio','fundo','razao','config','relatorios'];
 function rota(){const v=location.hash.slice(1);S.view=VIEWS.includes(v)?v:'painel';$$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+S.view));
   $$('.tabs a').forEach(a=>{if(a.dataset.v===S.view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',rota);
@@ -654,7 +672,7 @@ $('#dPrev').onclick=()=>setDia(addD(S.dia_sel,-1));$('#dNext').onclick=()=>setDi
 /* ================= render ================= */
 function render(){const d=S.dia_sel;if(!d)return;
   $('#sub').textContent=`${cfg().unidade} · ${semana(d)} ${dBR(d)}`+(S.podeGravar?'':' · somente leitura');
-  ({painel:rPainel,caixas:rCaixas,numerario:rNumerario,extrato:rExtrato,ajustes:rAjustes,envio:rEnvio,fundo:rFundo,razao:rRazao,config:rCfg})[S.view]()}
+  ({painel:rPainel,caixas:rCaixas,numerario:rNumerario,extrato:rExtrato,ajustes:rAjustes,envio:rEnvio,fundo:rFundo,razao:rRazao,config:rCfg,relatorios:rRelatorios})[S.view]()}
 
 function rPainel_v130(){const d=S.dia_sel;const n=nume(d);const NA=numAtual(d);
   $('#hNumN').textContent=fR(NA.v);
@@ -700,7 +718,7 @@ function rCfg(){const c=cfg();const pode=S.admin&&S.podeGravar;
      <div class="g2"><label class="f">Grupo FECHAMENTOS DE CAIXAS INFORMADO ${window.FC_INFO&&FC_INFO.teams.grupo?'<span class="pill ok">ligado</span>':'<span class="pill warn">não ligado</span>'}<input id="tmG" autocomplete="off" placeholder="cole o link para ligar ou trocar"></label>
      <label class="f">Chat Apoio Escada (Você) – prévias ${window.FC_INFO&&FC_INFO.teams.eu?'<span class="pill ok">ligado</span>':'<span class="pill warn">não ligado</span>'}<input id="tmE" autocomplete="off" placeholder="cole o link para ligar ou trocar"></label></div>
      <button class="btn alt" id="tmSalvar">Salvar Teams</button>
-     ${cfgRoboHtml()}
+     ${cfgRoboHtml()}${relCfgHtml()}
      <h3 style="margin-top:18px">Quem pode usar o app</h3><p class="small muted">Só quem está nesta lista vê o app no menu e consegue entrar. <b>Ver</b>: só olha. <b>Editar</b>: lança caixas, numerário, ajustes, fichas e envia. <b>Gerenciar</b>: também Configurações, Teams e esta lista.</p>
      <div id="acLista"><p class="small muted">Carregando…</p></div>
      <div class="row" style="gap:6px;margin-top:6px"><input id="acCod" placeholder="Código do colaborador" inputmode="numeric" style="max-width:190px"><select id="acNv"><option value="VER">Ver</option><option value="EDITAR" selected>Editar</option><option value="GERENCIAR">Gerenciar</option></select><button class="btn alt sm" id="acAdd">Adicionar</button></div>
@@ -713,7 +731,7 @@ function rCfg(){const c=cfg();const pode=S.admin&&S.podeGravar;
     try{await grava('cfg/geral',n);await grava('cfg/modelos',{lista:ms});toast('Configurações salvas');$('#cfgForm').dataset.ok=''}catch{}};
   const tm=$('#tmSalvar');if(tm)tm.onclick=async()=>{const g=$('#tmG').value.trim(),e=$('#tmE').value.trim();if(!g&&!e){toast('Cole pelo menos um link');return}
     try{const j=await FC_API('teamsConfig',{grupo:g,eu:e});FC_INFO.teams={grupo:j.grupo,eu:j.eu};toast('Teams salvo');$('#cfgForm').dataset.ok='';rCfg()}catch(err){toast(err.message||'Não consegui salvar')}};
-  if($('#acLista'))carregaAcessos();ligarCfgRobo();
+  if($('#acLista'))carregaAcessos();ligarCfgRobo();ligarRelCfg();
   const bk=$('#bkBaixar');if(bk)bk.onclick=async()=>{const o={app:'fechamento-caixa',em:new Date().toISOString(),docs:{}};for(const c of COLS){o.docs[c]=[...dados(c).values()].map(x=>{const y={...x};const id=y.id;delete y.id;return {id,data:y}})}
     const dl=await claude.use('downloads');dl.save({filename:`fechamento-caixa-copia-${isoL(new Date())}.json`,data:new Blob([JSON.stringify(o)],{type:'application/json'})})};
   const bi=$('#bkImp');if(bi)bi.onchange=async()=>{const f=bi.files[0];bi.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch{toast('Arquivo inválido');return}
@@ -1795,13 +1813,13 @@ function notaDia(d){const n=nume(d);if(!n.tem)return null;const rz=S.razao.get(d
   return {n,of,base,df,txt:`Numerário informado: espécie ${fN(n.esp)} · moeda ${fN(n.moe)} · suprimento ${fN(n.sup)} · depositado ${fN(n.dep)} · total ${fN(n.total)} | ${of!=null?'razão do posto (conciliado)':'razão previsto'} ${fN(base)} | diferença ${Math.abs(df)<0.005?'BATENDO':fRs(df)+(df<0?' (falta)':' (sobra)')}`}}
 
 /* ---------- Fundo fixo: P001.1 só com a área usada + logo ---------- */
-let LOGO_B64=null;async function logoB64(){if(LOGO_B64)return LOGO_B64;const b=await (await fetch('logo-pichilau.png?v=1.4.1')).blob();LOGO_B64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});return LOGO_B64}
+let LOGO_B64=null;async function logoB64(){if(LOGO_B64)return LOGO_B64;const b=await (await fetch('logo-pichilau.png?v=1.5.0')).blob();LOGO_B64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});return LOGO_B64}
 function ffLinhas(G){const out=[];G.forEach((g,gi)=>{const it=g.itens.length?g.itens:[undefined];const extra=Math.max(0,(gi===0?2:gi===G.length-1?6:1));out.push({cat:g.cat,itens:[...it,...Array(extra).fill(undefined)]})});return out}
 function ffFormHTML(p,D){const c=cfg();const K=ffCalc(p,D);const G=ffLinhas(ffGrupos(D));const un=String(p.unidade||c.unidade||'').toUpperCase().replace(/^POSTO\s+(PICHILAU\s+)?/,'');
   let corpo='';G.forEach((g,gi)=>{g.itens.forEach((x,i)=>{corpo+=`<tr>${i===0?`<td class="cat" rowspan="${g.itens.length}">${h(g.cat)}</td>`:''}<td class="hist">${x?h(x.historico||''):''}</td><td class="rs">${x&&x.valor?'R$':''}</td><td class="num">${x&&x.valor?fN(x.valor):''}</td></tr>`});
     if(gi<G.length-1)corpo+=`<tr class="sep"><td colspan="4"></td></tr>`});
   return `<div class="p001w p001n"><div class="pgf">
-  <table style="width:100%;table-layout:fixed"><colgroup><col style="width:27%"><col style="width:73%"></colgroup><tr class="cab"><td class="logo"><img src="logo-pichilau.png?v=1.4.1" alt="Postos Pichilau"></td><td class="tit">FORMULÁRIO DE PRESTAÇÃO DE CONTAS (P001.1)<br>FUNDO FIXO</td></tr></table>
+  <table style="width:100%;table-layout:fixed"><colgroup><col style="width:27%"><col style="width:73%"></colgroup><tr class="cab"><td class="logo"><img src="logo-pichilau.png?v=1.5.0" alt="Postos Pichilau"></td><td class="tit">FORMULÁRIO DE PRESTAÇÃO DE CONTAS (P001.1)<br>FUNDO FIXO</td></tr></table>
   <table class="hd" style="width:100%;table-layout:fixed;margin-top:10px"><colgroup><col style="width:27%"><col style="width:29%"><col style="width:8%"><col style="width:16%"><col style="width:20%"></colgroup>
    <tr><td class="lbl">SOLICITANTE:</td><td class="c">${h(p.solicitante||'')}</td><td class="nb"></td><td class="lbl">Nº:</td><td class="yel">${h(p.numero)}</td></tr>
    <tr><td class="nb"></td><td class="nb"></td><td class="nb"></td><td class="lbl">DATA:</td><td class="c b">${dBR(p.data||p.aberta_em)}</td></tr>
@@ -1860,10 +1878,10 @@ async function ffRecibosPdf(p,D){const {PDFDocument}=await carregaPdfLib();const
   const bytes=await pdf.save();await salvaBlob(`RECIBOS - FUNDO FIXO ${p.numero}.pdf`,new Blob([bytes],{type:'application/pdf'}));toast(`RECIBOS.pdf: ${itens.length} recibo(s) em ${folhas.length} folha(s)`+(falhou?` · ${falhou} não abriu`:''))}
 
 /* ---------- Acesso por menu ---------- */
-const MENUS=[['painel','Painel'],['caixas','Caixas'],['numerario','Numerário'],['extrato','Extrato'],['ajustes','Ajustes'],['envio','Envio'],['fundo','Fundo fixo'],['razao','Razão do posto']];
+const MENUS=[['painel','Painel'],['caixas','Caixas'],['numerario','Numerário'],['extrato','Extrato'],['ajustes','Ajustes'],['envio','Envio'],['fundo','Fundo fixo'],['razao','Razão do posto'],['relatorios','Relatórios']];
 function menusCfg(){const m=S.cfg_docs.get('menus');return m&&m.porCodigo?m.porCodigo:{}}
-function menusDe(cod,nivel){if(nivel==='GERENCIAR')return MENUS.map(m=>m[0]);const l=menusCfg()[String(cod||'').toLowerCase()];return Array.isArray(l)&&l.length?l:MENUS.map(m=>m[0])}
-function aplicaMenus(){const p=(window.FC_INFO||{}).pessoa||{};if(!p.codigo)return;const ok=new Set(menusDe(p.codigo,p.nivel));$$('.tabs a').forEach(a=>{a.style.display=ok.has(a.dataset.v)?'':'none'});
+function menusDe(cod,nivel){if(nivel==='CANC')return ['relatorios'];if(nivel==='GERENCIAR')return MENUS.map(m=>m[0]);const l=menusCfg()[String(cod||'').toLowerCase()];return Array.isArray(l)&&l.length?l:MENUS.map(m=>m[0])}
+function aplicaMenus(){const p=(window.FC_INFO||{}).pessoa||{};if(!p.codigo)return;const ok=new Set(menusDe(p.codigo,p.nivel));$$('.tabs a').forEach(a=>{a.style.display=ok.has(a.dataset.v)&&(a.dataset.v!=='relatorios'||relPode()||relCancVer())?'':'none'});
   const v=location.hash.slice(1)||'painel';if(MENUS.some(m=>m[0]===v)&&!ok.has(v)){const f=MENUS.find(m=>ok.has(m[0]));location.hash=f?f[0]:'painel'}}
 function dlgMenus(a,i){const atual=new Set(menusDe(a.codigo,a.nivel));const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog" id="fmn"><h3>Menus de ${h(a.codigo)} ${h(a.nome||'')}</h3><p class="small muted">${a.nivel==='GERENCIAR'?'Quem gerencia vê todos os menus.':'Marque o que essa pessoa vê. Ver = só olha; Editar = também lança.'}</p>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${MENUS.map(([k,t])=>`<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-mn="${k}" ${atual.has(k)?'checked':''} ${a.nivel==='GERENCIAR'?'disabled':''} style="width:20px;height:20px">${t}</label>`).join('')}</div>
@@ -1914,10 +1932,299 @@ async function ffMudaNumero(p,novo){novo=parseInt(novo,10);if(!novo||novo===+p.n
   const x={...p,numero:novo};delete x.id;await grava('ff/'+novo,x);for(const d of ffDesp(p)){const y={...d,numero:novo};delete y.id;await grava('ffd/'+d.id,y)}await grava('ff/'+p.numero,null,'delete');
   if(S.admin&&(+cfg().ff_proximo||0)<=novo){try{await grava('cfg/geral',{...S.cfg,ff_proximo:novo+1})}catch{}}return true}
 
+/* ================= 1.5.0 (26/12/2026): relatórios de troco e fichas de banho (B2Click) ================= */
+const REL_TIPOS={PICHILAU:{rot:'Pichilau+',cor:'#13509B',pu:0.01},PAGA5:{rot:'Paga R$ 5,00 (empresa)',cor:'#E98300',pu:5},PAGO7:{rot:'Pago R$ 7,00 (avulso)',cor:'#1C8F4A',pu:7},OUTRA:{rot:'Outra',cor:'#5A6677',pu:0}};
+const tipoFicha=n=>{const t=NORM(n);return /PICHILAU/.test(t)?'PICHILAU':/5,00|R\$ ?5\b/.test(t)?'PAGA5':/7,00|R\$ ?7\b/.test(t)?'PAGO7':'OUTRA'};
+const isoBR=s=>{const m=/(\d{2})\/(\d{2})\/(\d{4})/.exec(String(s||''));return m?`${m[3]}-${m[2]}-${m[1]}`:null};
+const numBR=v=>typeof v==='number'?v:pBR(String(v||'').trim());
+S.rel=new Map();S.relLido=null;S.relV={aba:'troco',por:'op',de:null,ate:null};
+function relPode(){const p=(window.FC_INFO||{}).pessoa||{};return !!p.rel}
+/* ---------- leitura dos arquivos ---------- */
+function relDeLinhasXlsx(rows){const tit=NORM((rows[0]||[]).join(' '));let per=null;
+  for(const r of rows.slice(0,8)){const t=String((r||[]).join(' '));const m=/(\d{2}\/\d{2}\/\d{4}).{1,12}?(\d{2}\/\d{2}\/\d{4})/.exec(t);if(m){per=[isoBR(m[1]),isoBR(m[2])];break}
+    const a=/Data Inicial:\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t);if(a){per=[isoBR(a[1]),null]}const b=/Data Final:\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t);if(b&&per)per[1]=isoBR(b[1])}
+  const hi=rows.findIndex(r=>r&&String(r[0]||'').trim().toUpperCase()==='DATA');if(hi<0)return null;const H=rows[hi].map(x=>NORM(x).trim());const c=k=>H.findIndex(x=>x===k);
+  if(/TROCO/.test(tit)||H.includes('VALOR TROCO')){const iM=c('MODELO'),iS=c('SERIE'),iD=c('DOCUMENTO'),iV=c('VENDA'),iC=c('CAIXA'),iP=c('VALOR PAGO'),iR=c('VALOR RECEBIDO'),iT=c('VALOR TROCO'),iTp=c('TIPO TROCO');
+    const L=[];for(const r of rows.slice(hi+1)){const d=isoBR(r&&r[0]);if(!d)continue;L.push({data:d,modelo:+r[iM]||0,serie:+r[iS]||0,doc:+r[iD]||0,venda:+r[iV]||0,caixa:+r[iC]||0,pago:r2(numBR(r[iP])),rec:r2(numBR(r[iR])),troco:r2(numBR(r[iT])),tipo:String(r[iTp]||'').trim()})}
+    return {tipo:'troco',per,linhas:L}}
+  if(/OPNF/.test(tit)||H.includes('NOME AGENTE')){const iN=c('NOME'),iCx=c('CAIXA'),iTu=c('TURNO'),iVa=c('VALOR'),iVc=c('VL.CANC'),iAg=c('COD.AGENTE'),iAn=c('NOME AGENTE'),iCa=c('CANCELADO'),iDe=c('DESCRICAO');
+    const L=[];for(const r of rows.slice(hi+1)){const d=isoBR(r&&r[0]);if(!d||!r[iN])continue;const ag=+r[iAg]||0;
+      L.push({data:d,t:tipoFicha(r[iN]),nome:String(r[iN]).trim(),cx:+r[iCx]||0,turno:+r[iTu]||0,valor:r2(numBR(r[iVa])),vcanc:r2(numBR(r[iVc])),ag,agNome:ag?String(r[iAn]||'').trim():'',canc:NORM(r[iCa]).trim()==='SIM',desc:String(r[iDe]??'').trim(),venda:0,banco:0})}
+    return {tipo:'opnf',per,linhas:L}}
+  return null}
+function relDeLinhasPdf(ls){const txt=ls.join('\n');const tit=NORM(txt).replace(/\s+/g,' ');let per=null;
+  let m=/De\s+(\d{2}\/\d{2}\/\d{4})\s+[àa]\s+(\d{2}\/\d{2}\/\d{4})/i.exec(txt);if(m)per=[isoBR(m[1]),isoBR(m[2])];
+  const a=/Data Inicial:\s*(\d{2}\/\d{2}\/\d{4})/i.exec(txt),b=/Data Final:\s*(\d{2}\/\d{2}\/\d{4})/i.exec(txt);if(a&&b)per=[isoBR(a[1]),isoBR(b[1])];
+  if(/RELATORIO DE TROCO/.test(tit)){const L=[];const re=/^(\d{2}\/\d{2}\/\d{4})\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+,\d{2})\s+([\d.]+,\d{2})\s+([\d.]+,\d{2})\s*(.*)$/;
+    for(const l0 of ls){const l=l0.replace(/\s+/g,' ').trim();const x=re.exec(l);if(!x)continue;L.push({data:isoBR(x[1]),modelo:+x[2],serie:+x[3],doc:+x[4],venda:+x[5],caixa:+x[6],pago:r2(pBR(x[7])),rec:r2(pBR(x[8])),troco:r2(pBR(x[9])),tipo:x[10].trim()})}
+    return {tipo:'troco',per,linhas:L}}
+  if(/RELATORIO DE OPNF/.test(tit)){const L=[];let dia=null,cur=null;const reF=/^(FICHA DE BANHO.*?)\s+16(?:\s+(SIM))?(?:\s+(.*))?$/;const reL=/^(\d+)\s+(.+?)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+,\d{2})$/;
+    for(const l0 of ls){const l=l0.replace(/\s+/g,' ').trim();if(/^Resumo de OPNF/i.test(l))break;let x=/Data da Venda:\s*(\d{2}\/\d{2}\/\d{4})/.exec(l);if(x){dia=isoBR(x[1]);continue}
+      x=reF.exec(l);if(x){cur={nome:x[1].trim(),canc:!!x[2],desc:(x[3]||'').trim()};continue}
+      x=reL.exec(l);if(x&&cur&&dia){const ag=+x[1]||0;const v=r2(pBR(x[7]));L.push({data:dia,t:tipoFicha(cur.nome),nome:cur.nome,cx:+x[5]||0,turno:+x[6]||0,valor:cur.canc?0:v,vcanc:cur.canc?v:0,ag,agNome:ag?x[2].trim():'',canc:cur.canc,desc:cur.desc,venda:+x[3]||0,banco:+x[4]||0})}}
+    const g=new Map();L.forEach(x=>{if(!x.venda)return;const k=x.data+'|'+x.banco+'|'+x.venda+'|'+x.t+'|'+(x.canc?1:0);(g.get(k)||g.set(k,[]).get(k)).push(x)});
+    for(const l of g.values()){if(l.length<2)continue;const v=l[0].canc?l[0].vcanc:l[0].valor;if(!l.every(x=>(x.canc?x.vcanc:x.valor)===v))continue;const each=r2(v/l.length);l.forEach(x=>{if(x.canc)x.vcanc=each;else x.valor=each})}
+    return {tipo:'opnf',per,linhas:L}}
+  return null}
+async function relLerArquivos(fs){const out=[];for(const f of fs){const n=f.name.toLowerCase();let R=null;
+    try{if(/\.(xlsx|xls|csv)$/.test(n)){const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});R=relCancXlsx(rows)||relDeLinhasXlsx(rows)}
+      else if(/\.pdf$/.test(n)||f.type==='application/pdf'){for(const ls of await relPdfLinhas(f)){const x=relCancPdf(ls)||relDeLinhasPdf(ls);if(x&&x.linhas.length&&(!R||x.linhas.length>R.linhas.length))R=x}}}catch(e){console.error(e)}
+    out.push(R?{...R,arquivo:f.name}:{erro:true,arquivo:f.name})}return out}
+/* PDF do B2Click: alguns vêm com a página girada (texto em colunas). Monta as linhas nas duas orientações e fica com a que o leitor entende. */
+async function relPdfLinhas(f){const lib=await carregaPdf();const doc=await lib.getDocument({data:await f.arrayBuffer()}).promise;const A=[],B=[];
+  for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();const it=tc.items.filter(i=>i.str&&i.str.trim());
+    const rot=it.filter(i=>Math.abs(i.transform[1])>Math.abs(i.transform[0])).length>it.length/2;
+    const agrupa=(kf,of,inv,ordInv)=>{const m=new Map();for(const i of it){const k=Math.round(kf(i)/3);if(!m.has(k))m.set(k,[]);m.get(k).push(i)}
+      return [...m.entries()].sort((a,b)=>inv?b[0]-a[0]:a[0]-b[0]).map(([,l])=>l.sort((a,b)=>ordInv?of(b)-of(a):of(a)-of(b)).map(i=>i.str).join(' '))};
+    if(rot){A.push(...agrupa(i=>i.transform[4],i=>i.transform[5],false,true));B.push(...agrupa(i=>i.transform[4],i=>i.transform[5],true,false))}
+    else{const l=agrupa(i=>i.transform[5],i=>i.transform[4],true,false);A.push(...l);B.push(...l)}}
+  return [A,B]}
+/* ---------- gravação (um registro por tipo e dia) ---------- */
+const relPack={troco:x=>[x.modelo,x.serie,x.doc,x.venda,x.caixa,x.pago,x.rec,x.troco],opnf:x=>[x.t,x.cx,x.turno,x.valor,x.vcanc,x.ag,x.agNome,x.canc?1:0,x.desc,x.venda,x.banco,x.nome]};
+const relUnpack={troco:(d,a)=>({data:d,modelo:a[0],serie:a[1],doc:a[2],venda:a[3],caixa:a[4],pago:a[5],rec:a[6],troco:a[7]}),opnf:(d,a)=>({data:d,t:a[0],cx:a[1],turno:a[2],valor:a[3],vcanc:a[4],ag:a[5],agNome:a[6],canc:!!a[7],desc:a[8],venda:a[9],banco:a[10],nome:a[11]})};
+async function relGravar(R){const dias=new Map();for(const x of R.linhas){(dias.get(x.data)||dias.set(x.data,[]).get(x.data)).push(relPack[R.tipo](x))}
+  const ini=R.per&&R.per[0]||[...dias.keys()].sort()[0],fim=R.per&&R.per[1]||[...dias.keys()].sort().at(-1);const em=new Date().toISOString();const por=((window.FC_INFO||{}).pessoa||{}).nome||'';const ops=[];
+  for(let d=ini;d<=fim;d=addD(d,1))ops.push({path:`rel/${R.tipo}-${d}`,data:{tipo:R.tipo,data:d,linhas:dias.get(d)||[],arquivo:R.arquivo,gravado_em:em,por}});
+  ops.push({path:`rel/arq-${R.tipo}-${ini}-${uid()}`,data:{tipo:'arq',rel:R.tipo,de:ini,ate:fim,nome:R.arquivo,linhas:R.linhas.length,gravado_em:em,por}});
+  for(let i=0;i<ops.length;i+=40){const b=S.db.batch?S.db.batch():null;if(b){for(const o of ops.slice(i,i+40))b.set(S.db.doc(o.path),o.data);await b.commit()}else for(const o of ops.slice(i,i+40))await grava(o.path,o.data)}
+  return ops.length-1}
+function relLinhas(tipo,de,ate){const L=[];for(const x of S.rel.values()){if(x.tipo!==tipo||x.data<de||x.data>ate)continue;for(const a of (x.linhas||[]))L.push(relUnpack[tipo](x.data,a))}return L.sort((a,b)=>a.data.localeCompare(b.data))}
+/* ---------- nomes: abertura do caixa e turno → operador (pelos prints lançados no app) ---------- */
+function relMapas(){const porCod=new Map(),porTurno=new Map();for(const m of S.mov.values()){if(m.tipo!=='CAIXA')continue;if(m.cod)porCod.set(+m.cod,m.nome||'');if(m.turno)porTurno.set(m.data+'|'+(+m.turno),{nome:m.nome||'',cod:m.cod})}return {porCod,porTurno}}
+const nomeCurto=n=>String(n||'').trim().split(/\s+/).slice(0,2).join(' ');
+/* ---------- tela ---------- */
+function relPeriodo(){const d=S.dia_sel;if(!S.relV.de){const ds=[...S.rel.values()].filter(x=>x.tipo!=='arq'&&(x.linhas||[]).length).map(x=>x.data).sort();S.relV.ate=ds.at(-1)||d;S.relV.de=(S.relV.ate).slice(0,8)+'01'}return [S.relV.de,S.relV.ate]}
+function barrasDia(dias,series,fmt,lab=dDM){const W=1000,H=200,P={l:56,r:10,t:10,b:24};const n=dias.length;if(!n)return '';const tot=dias.map(d=>series.reduce((s,se)=>s+(se.v(d)||0),0));const mx=Math.max(1,...tot);const bw=(W-P.l-P.r)/n;
+  let g='';dias.forEach((d,i)=>{let y=H-P.b;series.forEach(se=>{const v=se.v(d)||0;const hh=v/mx*(H-P.t-P.b);if(hh>0){g+=`<rect x="${(P.l+i*bw+bw*.15).toFixed(1)}" y="${(y-hh).toFixed(1)}" width="${(bw*.7).toFixed(1)}" height="${hh.toFixed(1)}" fill="${se.cor}"><title>${lab(d)} · ${se.rot}: ${fmt(v)}</title></rect>`;y-=hh}})});
+  const step=Math.ceil(n/12);const lx=dias.map((d,i)=>i%step?'':`<text x="${P.l+i*bw+bw/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${lab(d)}</text>`).join('');
+  const ty=[.5,1].map(f=>`<line x1="${P.l}" x2="${W-P.r}" y1="${H-P.b-f*(H-P.t-P.b)}" y2="${H-P.b-f*(H-P.t-P.b)}" stroke="currentColor" opacity=".12"/><text x="${P.l-6}" y="${H-P.b-f*(H-P.t-P.b)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${fmt(mx*f)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="dash">${ty}${g}${lx}</svg>`}
+const fK=v=>v>=1000?(v/1000).toFixed(1).replace('.',',')+' mil':fN(v).replace(/,00$/,'');
+function relTroco(de,ate){const L=relLinhas('troco',de,ate);const M=relMapas();const c=cfg();const lim=+c.rel_troco_alto||1000,lim2=+c.rel_troco_medio||500;
+  if(!L.length)return '<div class="vazio">Sem relatório de troco no período. Suba o "Relatório de troco" do B2Click (Excel ou PDF).</div>';
+  const tot=k=>r2(L.reduce((s,x)=>s+x[k],0));const altos=L.filter(x=>x.troco>=lim);const nm=x=>M.porCod.get(x.caixa)||'';
+  const G=new Map();for(const x of L){const k=S.relV.por==='op'?(nm(x)||'Caixa '+x.caixa):String(x.caixa);const g=G.get(k)||{k,nome:S.relV.por==='op'?(nm(x)||'(não lançado no app)'):(nm(x)||'(não lançado no app)'),cods:new Set(),dias:new Set(),n:0,pago:0,troco:0,max:0,a1:0,a2:0,nfe:0};
+    g.cods.add(x.caixa);g.dias.add(x.data);g.n++;g.pago+=x.pago;g.troco+=x.troco;g.max=Math.max(g.max,x.troco);if(x.troco>=lim2)g.a1++;if(x.troco>=lim)g.a2++;if(x.modelo===55)g.nfe++;G.set(k,g)}
+  const R=[...G.values()].sort((a,b)=>b.troco-a.troco);const dias=[];for(let d=de;d<=ate;d=addD(d,1))dias.push(d);const porDia=new Map();L.forEach(x=>porDia.set(x.data,(porDia.get(x.data)||0)+x.troco));
+  const F=[[0,10],[10,50],[50,100],[100,500],[500,1000],[1000,1e12]].map(([a,b])=>{const l=L.filter(x=>x.troco>=a&&x.troco<b);return {rot:b>1e11?`≥ ${fN(a).replace(',00','')}`:`${fN(a).replace(',00','')} a ${fN(b).replace(',00','')}`,n:l.length,s:r2(l.reduce((s,x)=>s+x.troco,0))}});
+  S.relX={tipo:'troco',R,altos,F,L,M,lim,lim2,de,ate};
+  return `<div class="ffk"><div><b>Vendas com troco</b><span>${L.length}</span></div><div><b>Total do troco</b><span>${fR(tot('troco'))}</span></div><div><b>Troco médio</b><span>${fR(tot('troco')/L.length)}</span></div><div><b>Troco ≥ ${fK(lim)}</b><span class="${altos.length?'neg':''}">${altos.length} · ${fR(r2(altos.reduce((s,x)=>s+x.troco,0)))}</span></div><div><b>Maior troco</b><span>${fR(Math.max(...L.map(x=>x.troco)))}</span></div></div>
+   <h3 style="margin:14px 0 4px">Troco por dia</h3>${barrasDia(dias,[{rot:'Troco',cor:'#E98300',v:d=>porDia.get(d)}],fK)}
+   <div class="row" style="margin:14px 0 6px"><h3 class="grow" style="margin:0">Ranking · ${S.relV.por==='op'?'por operador':'por abertura de caixa'}</h3><div class="seg" role="group"><button data-por="op" aria-pressed="${S.relV.por==='op'}">Operador</button><button data-por="cx" aria-pressed="${S.relV.por==='cx'}">Abertura</button></div></div>
+   <div class="scroll"><table class="rz"><thead><tr><th>#</th><th>${S.relV.por==='op'?'Operador':'Abertura · operador'}</th><th>Dias</th><th>Vendas c/ troco</th><th>Total pago</th><th>Total troco</th><th>Troco médio</th><th>Maior</th><th>≥ ${fK(lim2)}</th><th>≥ ${fK(lim)}</th><th>NF-e (55)</th></tr></thead><tbody>
+   ${R.map((g,i)=>`<tr><td>${i+1}º</td><td>${S.relV.por==='op'?h(g.nome)+(g.cods.size>1?` <span class="small muted">(${g.cods.size} aberturas)</span>`:''):h(g.k)+' · '+h(nomeCurto(g.nome))}</td><td>${g.dias.size}</td><td>${g.n}</td><td>${fN(g.pago)}</td><td><b>${fN(g.troco)}</b></td><td>${fN(g.troco/g.n)}</td><td>${fN(g.max)}</td><td>${g.a1||''}</td><td class="${g.a2?'neg':''}">${g.a2||''}</td><td>${g.nfe||''}</td></tr>`).join('')}</tbody></table></div>
+   <h3 style="margin:14px 0 6px">Faixas de troco</h3><div class="prevs">${F.map(f=>`<div><b>${f.rot}</b><span>${f.n}</span><i>${fR(f.s)}</i></div>`).join('')}</div>
+   <h3 style="margin:14px 0 6px">Trocos ≥ ${fR(lim)} (para conferir) · ${altos.length}</h3>
+   ${altos.length?`<div class="scroll"><table class="rz"><thead><tr><th>Data</th><th>Operador</th><th>Abertura</th><th>Nota</th><th>Venda</th><th>Pago</th><th>Recebido</th><th>Troco</th></tr></thead><tbody>${altos.sort((a,b)=>b.troco-a.troco).map(x=>`<tr><td>${dDM(x.data)}</td><td>${h(nomeCurto(nm(x))||'–')}</td><td>${x.caixa}</td><td>${x.modelo===55?'NF-e':'NFC-e'} ${x.doc}</td><td>${x.venda}</td><td>${fN(x.pago)}</td><td>${fN(x.rec)}</td><td><b>${fN(x.troco)}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">Nenhum.</p>'}`}
+function relFichas(de,ate){const L=relLinhas('opnf',de,ate);const M=relMapas();if(!L.length)return '<div class="vazio">Sem relatório de fichas de banho no período. Suba o "Relatório de OPNF" do B2Click (Excel ou PDF).</div>';
+  const ok=L.filter(x=>!x.canc),canc=L.filter(x=>x.canc);const qt=x=>{const pu=(REL_TIPOS[x.t]||{}).pu;return pu?Math.round(x.valor/pu):1};
+  const T=Object.keys(REL_TIPOS).map(k=>{const l=ok.filter(x=>x.t===k);return {k,...REL_TIPOS[k],q:l.reduce((s,x)=>s+qt(x),0),lin:l.length,v:r2(l.reduce((s,x)=>s+x.valor,0))}}).filter(x=>x.lin);
+  const dias=[];for(let d=de;d<=ate;d=addD(d,1))dias.push(d);const pd=new Map();ok.forEach(x=>{const k=x.data+'|'+x.t;pd.set(k,(pd.get(k)||0)+qt(x))});
+  const op=x=>{const o=M.porTurno.get(x.data+'|'+x.turno);return o&&o.nome?o.nome:'Turno '+x.turno+' (sem print no app)'};
+  const G=new Map();for(const x of L){const k=op(x);const g=G.get(k)||{k,dias:new Set(),PICHILAU:0,PAGA5:0,PAGO7:0,OUTRA:0,v:0,canc:0};g.dias.add(x.data);if(x.canc)g.canc++;else{g[x.t]+=qt(x);g.v+=x.valor}G.set(k,g)}
+  const R=[...G.values()].sort((a,b)=>(b.PICHILAU+b.PAGA5+b.PAGO7)-(a.PICHILAU+a.PAGA5+a.PAGO7));
+  const E=new Map();ok.filter(x=>x.t==='PAGA5').forEach(x=>{const k=x.agNome||'(sem empresa)';const e=E.get(k)||{k,q:0,v:0,dias:new Set()};e.q+=qt(x);e.v+=x.valor;e.dias.add(x.data);E.set(k,e)});const ER=[...E.values()].sort((a,b)=>b.q-a.q);
+  const V=new Map();ok.filter(x=>x.venda&&x.t==='PICHILAU').forEach(x=>{const k=x.data+'|'+x.banco+'|'+x.venda;const e=V.get(k)||{x,n:0};e.n++;V.set(k,e)});const VR=[...V.values()].filter(e=>e.n>=5).sort((a,b)=>b.n-a.n).slice(0,15);
+  S.relX={tipo:'opnf',R,ER,T,canc,L,de,ate};
+  return `<div class="ffk">${T.map(t=>`<div><b style="color:${t.cor}">${h(t.rot)}</b><span>${t.q}</span><i class="small muted" style="font-style:normal">${fR(t.v)}${t.k==='PICHILAU'?` · ${t.lin} códigos`:''}</i></div>`).join('')}<div><b>Total</b><span>${T.reduce((s,t)=>s+t.q,0)}</span><i class="small muted" style="font-style:normal">${fR(T.reduce((s,t)=>s+t.v,0))}</i></div><div><b>Cancelados</b><span class="${canc.length?'neg':''}">${canc.length}</span></div></div>
+   <p class="small muted" style="margin:6px 0 0">Quantidade = valor ÷ preço da ficha (igual ao "Resumo de OPNF" do B2Click). Pichilau+ mostra também quantos códigos foram informados.</p>
+   <h3 style="margin:14px 0 4px">Fichas por dia</h3><div class="dleg small">${T.map(t=>`<span><i style="background:${t.cor}"></i>${h(t.rot)}</span>`).join('')}</div>${barrasDia(dias,T.map(t=>({rot:t.rot,cor:t.cor,v:d=>pd.get(d+'|'+t.k)})),v=>String(Math.round(v)))}
+   <h3 style="margin:14px 0 6px">Ranking por operador (turno do print lançado no app)</h3>
+   <div class="scroll"><table class="rz"><thead><tr><th>#</th><th>Operador</th><th>Dias</th><th>Pichilau+</th><th>Paga R$ 5</th><th>Pago R$ 7</th><th>Total fichas</th><th>Valor</th><th>Cancelados</th></tr></thead><tbody>
+   ${R.map((g,i)=>`<tr><td>${i+1}º</td><td>${h(g.k)}</td><td>${g.dias.size}</td><td>${g.PICHILAU||''}</td><td>${g.PAGA5||''}</td><td>${g.PAGO7||''}</td><td><b>${g.PICHILAU+g.PAGA5+g.PAGO7}</b></td><td>${fN(g.v)}</td><td class="${g.canc?'neg':''}">${g.canc||''}</td></tr>`).join('')}</tbody></table></div>
+   <h3 style="margin:14px 0 6px">Empresas · fichas pagas R$ 5,00 (top ${Math.min(15,ER.length)} de ${ER.length})</h3>
+   <div class="scroll"><table class="rz"><thead><tr><th>#</th><th>Empresa</th><th>Dias</th><th>Fichas</th><th>Valor</th></tr></thead><tbody>${ER.slice(0,15).map((e,i)=>`<tr><td>${i+1}º</td><td>${h(e.k)}</td><td>${e.dias.size}</td><td><b>${e.q}</b></td><td>${fN(e.v)}</td></tr>`).join('')}</tbody></table></div>
+   ${VR.length?`<h3 style="margin:14px 0 6px">Vendas com 5 ou mais códigos Pichilau+ (para conferir)</h3><div class="scroll"><table class="rz"><thead><tr><th>Data</th><th>Operador</th><th>Venda</th><th>Códigos</th></tr></thead><tbody>${VR.map(e=>`<tr><td>${dDM(e.x.data)}</td><td>${h(nomeCurto(op(e.x)))}</td><td>${e.x.venda}</td><td><b>${e.n}</b></td></tr>`).join('')}</tbody></table></div>`:''}
+   <h3 style="margin:14px 0 6px">Cancelados · ${canc.length}</h3>${canc.length?`<div class="scroll"><table class="rz"><thead><tr><th>Data</th><th>Operador</th><th>Ficha</th><th>Empresa/código</th><th>Valor cancelado</th></tr></thead><tbody>${canc.map(x=>`<tr><td>${dDM(x.data)}</td><td>${h(nomeCurto(op(x)))}</td><td>${h((REL_TIPOS[x.t]||{}).rot||x.t)}</td><td>${h(x.agNome||x.desc||'')}</td><td>${fN(x.vcanc)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">Nenhum.</p>'}${relPode()?relBanhoHtml(de,ate,L):''}`}
+function rRelatorios(){const box=$('#relBox');if(!relPode()&&!relCancVer()){box.innerHTML='<div class="aviso">Os relatórios financeiros são só para o gerente e quem foi liberado.</div>';$('#relUp').style.display='none';return}
+  const so=relSoCanc();if(so&&!['canc','comp'].includes(S.relV.aba))S.relV.aba='canc';$('#relUp').style.display=S.podeGravar&&relPode()?'':'none';$('#relArqsCard').style.display=relPode()?'':'none';
+  const [de,ate]=relPeriodo();$('#relDe').value=de;$('#relAte').value=ate;$('#relDatas').style.display=S.relV.aba==='comp'?'none':'';
+  $$('#relAbas [data-ab]').forEach(b=>{b.style.display=so&&!['canc','comp'].includes(b.dataset.ab)?'none':'';b.setAttribute('aria-pressed',b.dataset.ab===S.relV.aba);b.onclick=()=>{S.relV.aba=b.dataset.ab;rRelatorios()}});
+  box.innerHTML=({troco:relTroco,fichas:relFichas,canc:relCanc,comp:relComp})[S.relV.aba](de,ate);
+  $$('#relBox [data-por]').forEach(b=>b.onclick=()=>{S.relV.por=b.dataset.por;rRelatorios()});
+  $$('#relBox [data-grp]').forEach(b=>b.onclick=()=>{S.relV.grupo=b.dataset.grp;rRelatorios()});
+  $$('#relBox [data-cpor]').forEach(b=>b.onclick=()=>{S.relV.cpor=b.dataset.cpor;rRelatorios()});
+  const cr=$('#cpRel');if(cr)cr.onchange=()=>{S.relV.crel=cr.value;S.relV.cmed=null;rRelatorios()};const cm=$('#cpMed');if(cm)cm.onchange=()=>{S.relV.cmed=cm.value;rRelatorios()};
+  const bb=$('#relBanhoBt');if(bb)bb.onclick=()=>relBanhoBuscar(de,ate);
+  const A=[...S.rel.values()].filter(x=>x.tipo==='arq').sort((a,b)=>String(b.gravado_em).localeCompare(String(a.gravado_em)));
+  $('#relArqs').innerHTML=A.length?A.slice(0,20).map(a=>`<div class="anx"><span class="pill ${(REL_PILL[a.rel]||REL_PILL.opnf)[0]}">${(REL_PILL[a.rel]||REL_PILL.opnf)[1]}</span><span class="grow small">${h(a.nome)} · ${dBR(a.de)} a ${dBR(a.ate)} · ${a.linhas} linhas</span><span class="small muted">${h(new Date(a.gravado_em).toLocaleString('pt-BR'))}${a.por?' · '+h(nomeCurto(a.por)):''}</span></div>`).join(''):'<p class="small muted">Nenhum arquivo enviado ainda.</p>';
+  rRelLido()}
+const REL_PILL={troco:['warn','Troco'],opnf:['info','Fichas de banho'],canc:['bad','Vendas canceladas']};
+function rRelLido(){const box=$('#relLido');const L=S.relLido;if(!L){box.innerHTML='';return}
+  box.innerHTML=L.map((R,i)=>R.erro?`<div class="aviso bad">${h(R.arquivo)}: não reconheci como Relatório de troco, de OPNF ou de Vendas Canceladas do B2Click.</div>`:
+    `<div class="anx"><span class="pill ${REL_PILL[R.tipo][0]}">${REL_PILL[R.tipo][1]}</span><span class="grow small"><b>${h(R.arquivo)}</b> · ${R.per?dBR(R.per[0])+' a '+dBR(R.per[1]):''} · ${R.linhas.length} linhas${R.tipo==='troco'?` · troco ${fR(R.linhas.reduce((s,x)=>s+x.troco,0))}`:R.tipo==='canc'?` · ${fR(R.linhas.reduce((s,x)=>s+x.liq,0))} cancelados`:` · ${fR(R.linhas.reduce((s,x)=>s+x.valor,0))}`}</span></div>`).join('')
+   +(L.some(R=>!R.erro)?`<p class="small muted">Gravar substitui os dias desse período que já estavam no app.</p><div class="row"><button class="btn" id="relGrava">Gravar</button><button class="btn alt" id="relDesc">Descartar</button></div>`:'');
+  const g=$('#relGrava');if(g)g.onclick=async()=>{g.disabled=true;g.textContent='Gravando…';try{let n=0;for(const R of L.filter(R=>!R.erro))n+=await relGravar(R);const R0=L.find(R=>!R.erro);if(R0&&R0.per){S.relV.de=R0.per[0];S.relV.ate=R0.per[1];S.relV.aba=R0.tipo==='troco'?'troco':R0.tipo==='canc'?'canc':'fichas'}S.relLido=null;toast(`Gravado: ${n} dia(s)`);rRelatorios()}catch(e){toast(errDb(e));g.disabled=false;g.textContent='Gravar'}};
+  const dz=$('#relDesc');if(dz)dz.onclick=()=>{S.relLido=null;rRelLido()}}
+function relExcel(){const X=S.relX;if(!X){toast('Abra um relatório primeiro');return}comExcel(async E=>{const wb=new E.Workbook();wb.creator='App Fechamento de Caixa';
+  const aba=(nome,cab,linhas,larg)=>{const ws=wb.addWorksheet(nome,{views:[{state:'frozen',ySplit:1}]});ws.columns=larg.map(w=>({width:w}));xCab(ws,cab,1);linhas.forEach((l,i)=>{const r=ws.getRow(i+2);r.values=l;r.font={size:9};for(let c=1;c<=cab.length;c++){r.getCell(c).border=XBORDA;if(typeof l[c-1]==='number'&&!Number.isInteger(l[c-1]))r.getCell(c).numFmt=XFMT}})};
+  const n2=relExcel2(E,wb,aba);if(n2){await salvaExcel(n2,wb);return}
+  if(X.tipo==='troco'){aba('RANKING TROCO',['#','Operador/abertura','Aberturas','Dias','Vendas c/ troco','Total pago','Total troco','Troco médio','Maior troco',`≥ ${X.lim2}`,`≥ ${X.lim}`,'NF-e'],X.R.map((g,i)=>[i+1,S.relV.por==='op'?g.nome:g.k+' '+g.nome,[...g.cods].join(', '),g.dias.size,g.n,r2(g.pago),r2(g.troco),r2(g.troco/g.n),g.max,g.a1,g.a2,g.nfe]),[4,30,16,6,10,14,14,12,12,8,8,6]);
+    aba('TROCOS ALTOS',['Data','Operador','Abertura','Modelo','Documento','Venda','Pago','Recebido','Troco'],X.altos.map(x=>[dBR(x.data),X.M.porCod.get(x.caixa)||'',x.caixa,x.modelo===55?'NF-e':'NFC-e',x.doc,x.venda,x.pago,x.rec,x.troco]),[11,26,9,8,11,10,12,12,12]);
+    aba('TODAS AS VENDAS',['Data','Abertura','Operador','Modelo','Série','Documento','Venda','Pago','Recebido','Troco'],X.L.map(x=>[dBR(x.data),x.caixa,X.M.porCod.get(x.caixa)||'',x.modelo,x.serie,x.doc,x.venda,x.pago,x.rec,x.troco]),[11,9,26,7,6,11,10,12,12,12])}
+  else{aba('FICHAS POR OPERADOR',['#','Operador','Dias','Pichilau+','Paga R$ 5','Pago R$ 7','Total','Valor','Cancelados'],X.R.map((g,i)=>[i+1,g.k,g.dias.size,g.PICHILAU,g.PAGA5,g.PAGO7,g.PICHILAU+g.PAGA5+g.PAGO7,r2(g.v),g.canc]),[4,34,6,10,10,10,8,12,10]);
+    aba('EMPRESAS R$ 5',['#','Empresa','Dias','Fichas','Valor'],X.ER.map((e,i)=>[i+1,e.k,e.dias.size,e.q,r2(e.v)]),[4,40,6,8,12]);
+    aba('CANCELADOS',['Data','Turno','Ficha','Empresa/código','Valor cancelado'],X.canc.map(x=>[dBR(x.data),x.turno,(REL_TIPOS[x.t]||{}).rot||x.t,x.agNome||x.desc,x.vcanc]),[11,7,22,36,14])}
+  await salvaExcel(`${X.tipo==='troco'?'RELATORIO TROCO':'FICHAS DE BANHO'} ${X.de.slice(8)}.${X.de.slice(5,7)} a ${X.ate.slice(8)}.${X.ate.slice(5,7)}.${X.ate.slice(0,4)} - ESCADA BR.xlsx`,wb)})}
+function ligarRel(){$('#relArq').addEventListener('change',async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;$('#relLido').innerHTML='<div class="aviso">Lendo…</div>';S.relLido=await relLerArquivos(fs);rRelLido()});
+  $('#relDe').onchange=e=>{if(e.target.value){S.relV.de=e.target.value;rRelatorios()}};$('#relAte').onchange=e=>{if(e.target.value){S.relV.ate=e.target.value;rRelatorios()}};
+  $('#relMes').onclick=()=>{const d=S.relV.ate||S.dia_sel;S.relV.de=d.slice(0,8)+'01';rRelatorios()};$('#relXls').onclick=relExcel;$('#relImp').onclick=()=>imprimir($('#relBox'),true)}
+function relCfgHtml(){const p=(window.FC_INFO||{}).pessoa||{};if(!p.gerente&&!p.admin&&!p.ehGerente)return '';const c=cfg();
+  return `<h3 style="margin-top:18px">Relatórios financeiros (troco, fichas de banho e vendas canceladas)</h3><p class="small muted">Só o gerente, quem gerencia o app e os códigos abaixo veem e sobem esses relatórios. O servidor confere: quem não está liberado não recebe os dados.</p>
+   <div class="g2"><label class="f">Códigos liberados para ver (separe por vírgula)<input id="relCod" value="${h(((window.FC_INFO||{}).relCodigos||[]).join(', '))}" placeholder="ex.: 1234, 5678"></label><label class="f">Troco alto (R$)<input id="relLim" inputmode="decimal" value="${fN(+c.rel_troco_alto||1000)}"></label><label class="f">Troco médio (R$)<input id="relLim2" inputmode="decimal" value="${fN(+c.rel_troco_medio||500)}"></label></div>
+   <button class="btn alt" id="relCfgOk">Salvar relatórios</button>${relCancCfgHtml()}`}
+function ligarRelCfg(){ligarRelCancCfg();const b=$('#relCfgOk');if(!b)return;b.onclick=async()=>{try{const j=await FC_API('relAcessos',{codigos:$('#relCod').value});if(window.FC_INFO)FC_INFO.relCodigos=j.codigos;await grava('cfg/geral',{...S.cfg,rel_troco_alto:r2(pBR($('#relLim').value))||1000,rel_troco_medio:r2(pBR($('#relLim2').value))||500});toast('Relatórios: acesso e limites salvos')}catch(e){toast(e.message||'Não consegui salvar')}}}
+function relAba(){const a=$('.tabs a[data-v="relatorios"]');if(a)a.style.display=relPode()||relCancVer()?'':'none'}
+
+/* ================= 1.5.0 (parte 2, 26/12/2026): vendas canceladas, comparativo entre anos e conferência com o app do Banho ================= */
+const CANC_T={1:'Cancelada no sistema e no fiscal',2:'Cancelada só no sistema (nota segue no fiscal)'};
+const GRUPOS={caixa:'Caixas',lider:'Líderes',frentista:'Frentistas',trocador:'Trocadores','?':'Sem cadastro'};
+function relCancVer(){const p=(window.FC_INFO||{}).pessoa||{};return p.rel?'todos':(p.relCanc||'')}
+function relSoCanc(){return !relPode()&&!!relCancVer()}
+/* ---------- leitura: Relatório de Vendas Canceladas (B2Click) ---------- */
+function relCancXlsx(rows){const hi=rows.findIndex(r=>r&&r.some(x=>NORM(x).trim()==='TIPO_CANC'));if(hi<0)return null;const H=rows[hi].map(x=>NORM(x).trim());const c=k=>H.indexOf(k);
+  let per=null;for(const r of rows.slice(0,hi)){const m=/(\d{2}\/\d{2}\/\d{4})\s*a\s*(\d{2}\/\d{2}\/\d{4})/.exec(String((r||[]).join(' ')));if(m){per=[isoBR(m[1]),isoBR(m[2])];break}}
+  const iT=c('TIPO_CANC'),iV=c('COD. VENDA'),iM=c('TIPO'),iC=c('CUPOM'),iD=c('DATA'),iH=c('HORA'),iA=c('AGENTE'),iTo=c('TOTAL'),iDe=c('DESCONTOS')>=0?c('DESCONTOS'):c('DESCONTO'),iL=c('LIQUIDO');
+  const L=[];for(const r of rows.slice(hi+1)){const d=isoBR(r&&r[iD]);if(!d)continue;L.push({data:d,tc:/TIPO 2/i.test(NORM(r[iT]))?2:1,venda:+r[iV]||0,modelo:String(r[iM]||'').trim(),cupom:+r[iC]||0,hora:String(r[iH]||'').slice(0,5),ag:String(r[iA]||'').replace(/\s+/g,' ').trim(),total:r2(numBR(r[iTo])),desc:r2(numBR(r[iDe])),liq:r2(numBR(r[iL]))})}
+  return {tipo:'canc',per,linhas:L}}
+function relCancPdf(ls){const txt=ls.join('\n');if(!/RELATORIO DE VENDAS CANCELADAS/.test(NORM(txt).replace(/\s+/g,' ')))return null;let per=null;const m=/De\s+(\d{2}\/\d{2}\/\d{4})\s+a\s+(\d{2}\/\d{2}\/\d{4})/i.exec(txt);if(m)per=[isoBR(m[1]),isoBR(m[2])];
+  const re=/^(\d+)\s+(\d+)\s+(NFC-e|NF-e)\s+(\d+)\s+(\d{2}\/\d{2}\/\d{4})\s+(\d{2}:\d{2}):\d{2}\s+(?:SIM|NAO|NÃO)\s+\d+\s+(.*?)\s*(-?[\d.]+,\d{2})\s+(-?[\d.]+,\d{2})\s+(-?[\d.]+,\d{2})$/i;let tc=1;const L=[];
+  for(const l0 of ls){const l=l0.replace(/\s+/g,' ').trim();if(/Tipo 2 - Cancelada/i.test(l)){tc=2;continue}if(/Tipo 1 - Cancelada/i.test(l)){tc=1;continue}const x=re.exec(l);if(!x)continue;
+    L.push({data:isoBR(x[5]),tc,venda:+x[2],modelo:x[3],cupom:+x[4],hora:x[6],ag:x[7].trim(),total:r2(pBR(x[8])),desc:r2(pBR(x[9])),liq:r2(pBR(x[10]))})}
+  return {tipo:'canc',per,linhas:L}}
+relPack.canc=x=>[x.tc,x.venda,x.modelo,x.cupom,x.hora,x.ag,x.total,x.desc,x.liq];
+relUnpack.canc=(d,a)=>({data:d,tc:a[0],venda:a[1],modelo:a[2],cupom:a[3],hora:a[4],ag:a[5],total:a[6],desc:a[7],liq:a[8]});
+/* ---------- nomes: o PDF corta o nome do agente; completa pelo cadastro do Parciais e pelos nomes inteiros já gravados ---------- */
+const nomeN=s=>NORM(s).replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim();
+const mesmoNome=(a,b)=>{a=nomeN(a);b=nomeN(b);if(!a||!b)return false;if(a===b)return true;const c=a.length<b.length?a:b,l=a.length<b.length?b:a;return c.split(' ').length>=2&&(l+' ').startsWith(c+' ')};
+function relNomes(){const colabs=(window.FC_INFO||{}).colabs||[];const cheios=new Set();for(const x of S.rel.values())if(x.tipo==='canc')for(const a of x.linhas||[])if(a[5])cheios.add(String(a[5]).trim());
+  const cache=new Map();const nome=n=>{n=String(n||'').trim();if(!n)return '(sem agente)';if(cache.has(n))return cache.get(n);const nn=nomeN(n);
+    let r=[...cheios].filter(x=>nomeN(x)!==nn&&mesmoNome(x,n)&&nomeN(x).length>nn.length);r=r.length===1?r[0]:n;cache.set(n,r);return r};
+  const grupo=n=>{const c=colabs.find(k=>mesmoNome(k.nome,n));return c?c.grupo:'?'};return {nome,grupo}}
+/* ---------- tela: vendas canceladas ---------- */
+function relCanc(de,ate){const L0=relLinhas('canc',de,ate);if(!L0.length)return '<div class="vazio">Sem relatório de vendas canceladas no período. Suba o "Relatório de Vendas Canceladas" do B2Click (Excel ou PDF).</div>';
+  const N=relNomes();const cv=relCancVer();const L=L0.map(x=>{const nome=N.nome(x.ag);return {...x,nome,grupo:N.grupo(nome)}});const g=S.relV.grupo||'todos';const F=g==='todos'?L:L.filter(x=>x.grupo===g);
+  const soma=l=>r2(l.reduce((s,x)=>s+x.liq,0));const t1=F.filter(x=>x.tc===1),t2=F.filter(x=>x.tc===2);const lim=+cfg().rel_canc_alto||1000;
+  const span=(new Date(ate)-new Date(de))/864e5;const porMes=span>62;const chaves=[];if(porMes){for(let d=de.slice(0,7);d<=ate.slice(0,7);d=addM(d))chaves.push(d)}else for(let d=de;d<=ate;d=addD(d,1))chaves.push(d);
+  const pk=new Map();F.forEach(x=>{const k=(porMes?x.data.slice(0,7):x.data)+'|'+x.tc;pk.set(k,(pk.get(k)||0)+x.liq)});
+  const seq=[];const ord=[...F].sort((a,b)=>(a.nome+a.data+a.hora).localeCompare(b.nome+b.data+b.hora));for(let i=1;i<ord.length;i++){const a=ord[i-1],b=ord[i];if(a.nome===b.nome&&a.data===b.data&&Math.abs(a.liq-b.liq)<0.01&&minDe(b.hora)-minDe(a.hora)<=15)seq.push([a,b])}
+  const rk=new Map();F.forEach(x=>{const o=rk.get(x.nome)||rk.set(x.nome,{nome:x.nome,grupo:x.grupo,n:0,v:0,n2:0,v2:0,max:0,alto:0,nfe:0,seq:0,dias:new Set()}).get(x.nome);o.n++;o.v+=x.liq;if(x.tc===2){o.n2++;o.v2+=x.liq}o.max=Math.max(o.max,x.liq);if(x.liq>=lim)o.alto++;if(x.modelo==='NF-e')o.nfe++;o.dias.add(x.data)});
+  seq.forEach(([a])=>{const o=rk.get(a.nome);if(o)o.seq++});const R=[...rk.values()].sort((a,b)=>b.v-a.v||b.n-a.n);const vt=soma(F)||1;
+  const faixas=[[0,6,'00h–06h'],[6,12,'06h–12h'],[12,18,'12h–18h'],[18,24,'18h–24h']].map(([a,b,r])=>{const l=F.filter(x=>{const h=+String(x.hora).slice(0,2);return h>=a&&h<b});return {r,n:l.length,v:soma(l)}});
+  const gruposVis=Object.keys(GRUPOS).filter(k=>L.some(x=>x.grupo===k));
+  S.relX={tipo:'canc',de,ate,F,R,seq,t2,lim};
+  return `${cv==='proprio'?'<div class="aviso">Você vê só as vendas canceladas no seu nome.</div>':''}
+   ${cv==='todos'&&gruposVis.length>1?`<div class="seg" role="group" style="margin:4px 0 10px">${['todos',...gruposVis].map(k=>`<button data-grp="${k}" aria-pressed="${g===k}">${k==='todos'?'Todos':GRUPOS[k]}</button>`).join('')}</div>`:''}
+   <div class="kpis"><div><span>Vendas canceladas</span><b>${F.length}</b><small>${fR(soma(F))}</small></div>
+    <div><span>${CANC_T[1]}</span><b>${t1.length}</b><small>${fR(soma(t1))}</small></div>
+    <div><span class="neg">${CANC_T[2]}</span><b class="neg">${t2.length}</b><small>${fR(soma(t2))}</small></div>
+    <div><span>Notas NF-e canceladas</span><b>${F.filter(x=>x.modelo==='NF-e').length}</b><small>${fR(soma(F.filter(x=>x.modelo==='NF-e')))}</small></div>
+    <div><span>≥ ${fR(lim)}</span><b>${F.filter(x=>x.liq>=lim).length}</b><small>maior ${fR(Math.max(0,...F.map(x=>x.liq)))}</small></div></div>
+   <h3 style="margin:14px 0 6px">Valor cancelado por ${porMes?'mês':'dia'}</h3><div class="legenda small"><span><i style="background:#13509B"></i>Tipo 1 · sistema e fiscal</span><span><i style="background:#C62828"></i>Tipo 2 · só no sistema</span></div>
+   ${barrasDia(chaves,[{rot:'Tipo 1',cor:'#13509B',v:k=>pk.get(k+'|1')},{rot:'Tipo 2',cor:'#C62828',v:k=>pk.get(k+'|2')}],fK,porMes?mesCurto:dDM)}
+   <h3 style="margin:14px 0 6px">Ranking por operador${cv==='proprio'?'':` <span class="small muted">(caixa, líder ou frentista pelo cadastro do Parciais)</span>`}</h3>
+   <div class="scroll"><table class="rz"><thead><tr><th>#</th><th>Operador</th><th>Grupo</th><th>Dias</th><th>Canceladas</th><th>Valor</th><th>% do total</th><th>Só no sistema</th><th>Média</th><th>Maior</th><th>≥ ${fK(lim)}</th><th>NF-e</th><th>Em sequência</th></tr></thead><tbody>
+   ${R.map((o,i)=>`<tr><td>${i+1}º</td><td>${h(o.nome)}</td><td>${h(GRUPOS[o.grupo]||o.grupo)}</td><td>${o.dias.size}</td><td><b>${o.n}</b></td><td><b>${fN(o.v)}</b></td><td>${(o.v/vt*100).toFixed(1).replace('.',',')}%</td><td class="${o.n2?'neg':''}">${o.n2?o.n2+' · '+fN(o.v2):''}</td><td>${fN(o.v/o.n)}</td><td>${fN(o.max)}</td><td>${o.alto||''}</td><td>${o.nfe||''}</td><td>${o.seq||''}</td></tr>`).join('')}</tbody></table></div>
+   <h3 style="margin:14px 0 6px">Por horário</h3><div class="faixas">${faixas.map(f=>`<div><span>${f.r}</span><b>${f.n}</b><small>${fR(f.v)}</small></div>`).join('')}</div>
+   <h3 style="margin:14px 0 6px" class="neg">Canceladas só no sistema · ${t2.length} <span class="small muted">(a nota continua valendo no fiscal: conferir)</span></h3>
+   ${t2.length?`<div class="scroll"><table class="rz"><thead><tr><th>Data</th><th>Hora</th><th>Operador</th><th>Modelo</th><th>Cupom</th><th>Venda</th><th>Total</th><th>Desconto</th><th>Líquido</th></tr></thead><tbody>${t2.map(x=>`<tr><td>${dDM(x.data)}/${x.data.slice(2,4)}</td><td>${h(x.hora)}</td><td>${h(nomeCurto(x.nome))}</td><td>${h(x.modelo)}</td><td>${x.cupom}</td><td>${x.venda}</td><td>${fN(x.total)}</td><td>${x.desc?fN(x.desc):''}</td><td><b>${fN(x.liq)}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">Nenhuma.</p>'}
+   <h3 style="margin:14px 0 6px">Canceladas em sequência · ${seq.length} <span class="small muted">(mesmo operador e mesmo valor em até 15 min: venda refeita?)</span></h3>
+   ${seq.length?`<div class="scroll"><table class="rz"><thead><tr><th>Data</th><th>Operador</th><th>Horários</th><th>Cupons</th><th>Valor</th></tr></thead><tbody>${seq.map(([a,b])=>`<tr><td>${dDM(a.data)}/${a.data.slice(2,4)}</td><td>${h(nomeCurto(a.nome))}</td><td>${h(a.hora)} e ${h(b.hora)}</td><td>${a.cupom} e ${b.cupom}</td><td><b>${fN(a.liq)}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">Nenhuma.</p>'}
+   <h3 style="margin:14px 0 6px">Maiores cancelamentos</h3>
+   <div class="scroll"><table class="rz"><thead><tr><th>Data</th><th>Hora</th><th>Operador</th><th>Tipo</th><th>Modelo</th><th>Cupom</th><th>Líquido</th></tr></thead><tbody>${[...F].sort((a,b)=>b.liq-a.liq).slice(0,20).map(x=>`<tr><td>${dDM(x.data)}/${x.data.slice(2,4)}</td><td>${h(x.hora)}</td><td>${h(nomeCurto(x.nome))}</td><td class="${x.tc===2?'neg':''}">${x.tc}</td><td>${h(x.modelo)}</td><td>${x.cupom}</td><td><b>${fN(x.liq)}</b></td></tr>`).join('')}</tbody></table></div>`}
+const minDe=hm=>{const m=/(\d{1,2}):(\d{2})/.exec(String(hm||''));return m?+m[1]*60+ +m[2]:0};
+const addM=ym=>{let [y,m]=ym.split('-').map(Number);m++;if(m>12){m=1;y++}return `${y}-${String(m).padStart(2,'0')}`};
+const MES3=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const mesCurto=ym=>MES3[+ym.slice(5,7)-1]+'/'+ym.slice(2,4);
+/* ---------- comparativo entre anos: dia, semana, mês, ano ---------- */
+const COMP_MED={troco:[['troco','Valor do troco',1],['n','Vendas com troco',0]],opnf:[['fichas','Fichas de banho (todas)',0],['PICHILAU','Pichilau+',0],['PAGA5','Pagas R$ 5,00',0],['PAGO7','Pagas R$ 7,00',0],['valor','Valor das fichas',1]],canc:[['liq','Valor cancelado',1],['n','Vendas canceladas',0],['n2','Canceladas só no sistema',0]]};
+function semISO(d){const t=new Date(d+'T12:00:00Z');const dia=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-dia+3);const a=t.getUTCFullYear();const f=new Date(Date.UTC(a,0,4));return [a,1+Math.round(((t-f)/864e5-3+((f.getUTCDay()+6)%7))/7)]}
+function compSerie(rel,med){const m=new Map();const add=(d,v)=>m.set(d,(m.get(d)||0)+v);const tipos=rel==='opnf'?REL_TIPOS:null;
+  for(const x of relLinhas(rel,'0000-01-01','9999-12-31')){if(rel==='troco'){add(x.data,med==='n'?1:x.troco)}
+    else if(rel==='canc'){add(x.data,med==='n'?1:med==='n2'?(x.tc===2?1:0):x.liq)}
+    else{if(x.canc)continue;const pu=(tipos[x.t]||{}).pu;const q=pu?Math.round(x.valor/pu):1;if(med==='valor')add(x.data,x.valor);else if(med==='fichas'){if(x.t!=='OUTRA')add(x.data,q)}else if(x.t===med)add(x.data,q)}}
+  return m}
+function relComp(de,ate){const cv=S.relV;cv.crel=cv.crel||(relPode()?'troco':'canc');if(!relPode())cv.crel='canc';const meds=COMP_MED[cv.crel];if(!meds.some(m=>m[0]===cv.cmed))cv.cmed=meds[0][0];cv.cpor=cv.cpor||'mes';
+  const ehR=meds.find(m=>m[0]===cv.cmed)[2];const fmt=v=>ehR?fN(v):String(Math.round(v));const ser=compSerie(cv.crel,cv.cmed);const dias=[...ser.keys()].sort();
+  const sel=`<div class="exf" style="margin-bottom:8px">${relPode()?`<label>Relatório<select id="cpRel">${[['troco','Troco'],['opnf','Fichas de banho'],['canc','Vendas canceladas']].map(([k,t])=>`<option value="${k}" ${cv.crel===k?'selected':''}>${t}</option>`).join('')}</select></label>`:''}
+    <label>Medida<select id="cpMed">${meds.map(([k,t])=>`<option value="${k}" ${cv.cmed===k?'selected':''}>${t}</option>`).join('')}</select></label>
+    <div class="seg" role="group">${[['dia','Dia'],['semana','Semana'],['mes','Mês'],['ano','Ano']].map(([k,t])=>`<button data-cpor="${k}" aria-pressed="${cv.cpor===k}">${t}</button>`).join('')}</div></div>`;
+  if(!dias.length)return sel+'<div class="vazio">Sem dados desse relatório ainda.</div>';
+  const anos=[...new Set(dias.map(d=>+d.slice(0,4)))].sort();const ref=ate;const ry=+ref.slice(0,4),rmd=ref.slice(5);const val=(f)=>{let s=0;for(const [d,v] of ser)if(f(d))s+=v;return s};
+  const tem=(f)=>dias.some(f);let linhas=[],tit='',cab='',refLin=null,cardTit='',card=[];
+  if(cv.cpor==='dia'){const m=ref.slice(5,7);tit=`Dia a dia de ${MES3[+m-1]} (mesmo dia em cada ano)`;cab='Dia';const nd=31;for(let i=1;i<=nd;i++){const dd=String(i).padStart(2,'0');linhas.push({rot:`${dd}/${m}`,k:dd,v:anos.map(a=>{const d=`${a}-${m}-${dd}`;return tem(x=>x===d)?val(x=>x===d):null})})}refLin=ref.slice(8);
+    cardTit=`Dia ${dBR(ref).slice(0,5)}`;card=anos.map(a=>{const d=`${a}-${rmd}`;return {a,v:tem(x=>x===d)?val(x=>x===d):null,obs:new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short'})}})}
+  else if(cv.cpor==='semana'){tit='Semana a semana (semana do ano)';cab='Semana';const [,rw]=semISO(ref);for(let w=1;w<=53;w++){const v=anos.map(a=>{const f=d=>{const [y,ww]=semISO(d);return y===a&&ww===w};return tem(f)?val(f):null});if(v.some(x=>x!=null))linhas.push({rot:`Sem ${w}`,k:w,v})}refLin=rw;
+    cardTit=`Semana ${rw} do ano`;card=anos.map(a=>{const f=d=>{const [y,ww]=semISO(d);return y===a&&ww===rw};return {a,v:tem(f)?val(f):null}})}
+  else if(cv.cpor==='mes'){tit='Mês a mês';cab='Mês';for(let i=1;i<=12;i++){const mm=String(i).padStart(2,'0');linhas.push({rot:MES3[i-1],k:mm,v:anos.map(a=>{const f=d=>d.slice(0,7)===`${a}-${mm}`;return tem(f)?val(f):null})})}refLin=ref.slice(5,7);
+    cardTit=`${MES3[+ref.slice(5,7)-1]} até o dia ${ref.slice(8)}`;card=anos.map(a=>{const f=d=>d.slice(0,7)===`${a}-${ref.slice(5,7)}`&&d.slice(8)<=ref.slice(8);return {a,v:tem(f)?val(f):null}})}
+  else{tit='Ano a ano';cab='Ano';linhas=anos.map(a=>({rot:String(a),k:a,v:[val(d=>+d.slice(0,4)===a)],acum:val(d=>+d.slice(0,4)===a&&d.slice(5)<=rmd)}));refLin=ry;
+    cardTit=`Acumulado 01/01 a ${dBR(ref).slice(0,5)}`;card=anos.map(a=>({a,v:val(d=>+d.slice(0,4)===a&&d.slice(5)<=rmd)}))}
+  const vr=(a,b)=>a==null||b==null||!b?'':`<span class="${a>=b?'':'neg'}">${a>=b?'▲':'▼'} ${Math.abs((a-b)/b*100).toFixed(1).replace('.',',')}%</span>`;
+  const cards=`<div class="kpis">${card.map((c,i)=>`<div><span>${c.a}${c.obs?' · '+c.obs:''}</span><b>${c.v==null?'–':fmt(c.v)}</b><small>${i?vr(c.v,card[i-1].v)||'&nbsp;':'&nbsp;'}</small></div>`).join('')}</div>`;
+  const cols=cv.cpor==='ano'?['Ano inteiro',`Até ${dBR(ref).slice(0,5)}`,'Variação']:[...anos.map(String),...(anos.length>1?[`${anos.at(-1)} × ${anos.at(-2)}`]:[])];
+  const corpo=linhas.map(l=>{const cl=String(l.k)===String(refLin)?' style="background:var(--azul-claro,#e6eefb);font-weight:700"':'';
+    if(cv.cpor==='ano'){const i=anos.indexOf(l.k);const ant=i>0?linhas[i-1]:null;return `<tr${cl}><td>${l.rot}</td><td>${fmt(l.v[0])}</td><td>${fmt(l.acum)}</td><td>${ant?vr(l.acum,ant.acum):''}</td></tr>`}
+    return `<tr${cl}><td>${l.rot}</td>${l.v.map(v=>`<td>${v==null?'':fmt(v)}</td>`).join('')}${anos.length>1?`<td>${vr(l.v.at(-1),l.v.at(-2))}</td>`:''}</tr>`}).join('');
+  const CORES=['#9AA5B1','#E98300','#1C8F4A','#13509B'];const ult=anos.slice(-4);const bars=linhas.filter(l=>l.v.some(x=>x!=null));
+  const graf=cv.cpor==='ano'?barrasDia(bars.map(l=>String(l.k)),[{rot:'Ano',cor:'#13509B',v:k=>(bars.find(l=>String(l.k)===k)||{v:[0]}).v[0]}],ehR?fK:v=>String(Math.round(v)),k=>k):barrasGrupo(bars.map(l=>l.rot),ult.map((a,j)=>({rot:String(a),cor:CORES[(4-ult.length)+j],v:bars.map(l=>l.v[anos.indexOf(a)]||0)})),ehR?fK:v=>String(Math.round(v)));
+  S.relX={tipo:'comp',de,ate,tit,cab,cols,linhas,anos,ehR,rel:cv.crel,med:meds.find(m=>m[0]===cv.cmed)[1]};
+  return `${sel}<h3 style="margin:4px 0 6px">${cardTit} <span class="small muted">(referência: data "Até")</span></h3>${cards}
+   ${anos.length<2?`<p class="aviso">Só tem ${anos[0]} gravado. Suba os relatórios dos anos anteriores (mesmo relatório do B2Click, período antigo) para comparar.</p>`:''}
+   <h3 style="margin:14px 0 6px">${tit}</h3>${graf}<div class="legenda small">${cv.cpor==='ano'?'':ult.map((a,j)=>`<span><i style="background:${CORES[(4-ult.length)+j]}"></i>${a}</span>`).join('')}</div>
+   <div class="scroll"><table class="rz"><thead><tr><th>${cab}</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${corpo}</tbody></table></div>`}
+function barrasGrupo(rots,series,fmt){const W=1000,H=200,P={l:56,r:10,t:10,b:24};const n=rots.length;if(!n)return '';const mx=Math.max(1,...series.flatMap(s=>s.v));const bw=(W-P.l-P.r)/n;const sw=bw*.8/Math.max(1,series.length);let g='';
+  rots.forEach((r,i)=>series.forEach((s,j)=>{const v=s.v[i]||0;const hh=v/mx*(H-P.t-P.b);if(hh>0)g+=`<rect x="${(P.l+i*bw+bw*.1+j*sw).toFixed(1)}" y="${(H-P.b-hh).toFixed(1)}" width="${(sw*.92).toFixed(1)}" height="${hh.toFixed(1)}" fill="${s.cor}"><title>${r} · ${s.rot}: ${fmt(v)}</title></rect>`}));
+  const step=Math.ceil(n/14);const lx=rots.map((r,i)=>i%step?'':`<text x="${P.l+i*bw+bw/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${r}</text>`).join('');
+  const ty=[.5,1].map(f=>`<line x1="${P.l}" x2="${W-P.r}" y1="${H-P.b-f*(H-P.t-P.b)}" y2="${H-P.b-f*(H-P.t-P.b)}" stroke="currentColor" opacity=".12"/><text x="${P.l-6}" y="${H-P.b-f*(H-P.t-P.b)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${fmt(mx*f)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="dash">${ty}${g}${lx}</svg>`}
+/* ---------- conferência das fichas com o app do Banho (lido pelo Parciais com a sua sessão) ---------- */
+S.relBanho=null;
+async function relBanhoBuscar(de,ate){S.relBanho={de,ate,carregando:true};rRelatorios();
+  try{const j=await FC_API('banhoComparar',{posto:String(((window.FC_INFO||{}).pessoa||{}).posto||'16'),de,ate});if(j&&j.ok===false)throw new Error(j.msg||j.erro);S.relBanho={de,ate,j}}catch(e){S.relBanho={de,ate,erro:e.message||'Não consegui ler o app do Banho.'}}rRelatorios()}
+function relBanhoHtml(de,ate,L){const B=S.relBanho;const bt=`<button class="btn sm alt" id="relBanhoBt">🛁 ${B&&B.j?'Atualizar':'Comparar com o app do Banho'}</button>`;
+  const cab=`<h3 style="margin:16px 0 6px">Conferência com o app do Banho</h3><p class="small muted" style="margin:0 0 6px">Fichas do B2Click (OPNF) × resgates registrados no app do Banho, por dia. O app do Banho é lido pelo Parciais com o seu login (só gerente, auditoria ou administrador).</p>`;
+  if(!B||B.de!==de||B.ate!==ate)return cab+bt;if(B.carregando)return cab+'<div class="aviso">Lendo o app do Banho…</div>';if(B.erro)return cab+`<div class="aviso bad">${h(B.erro)}</div>`+bt;
+  const E=B.j.banhoEconomia||{},O=B.j.banhoOpnf||{};if(E.erro&&O.erro)return cab+`<div class="aviso bad">${h(E.erro)}</div>`+bt;
+  const pu=k=>(REL_TIPOS[k]||{}).pu;const qt=x=>pu(x.t)?Math.round(x.valor/pu(x.t)):1;const b2=new Map();L.filter(x=>!x.canc).forEach(x=>{const o=b2.get(x.data)||b2.set(x.data,{p:0,pg:0}).get(x.data);if(x.t==='PICHILAU')o.p+=qt(x);else if(x.t==='PAGA5'||x.t==='PAGO7')o.pg+=qt(x)});
+  const bn=new Map();(E.linhas||[]).forEach(l=>{const o=bn.get(l.d)||bn.set(l.d,{app:0,ext:0,pagas:0}).get(l.d);o.app+=l.app||0;o.ext+=l.ext||0;o.pagas+=l.pagas||0});
+  const ds=[];for(let d=de;d<=ate;d=addD(d,1))if(b2.has(d)||bn.has(d))ds.push(d);const T={p:0,pg:0,app:0,ext:0,pagas:0};
+  const df=v=>v?`<b class="${v<0?'neg':''}">${v>0?'+':''}${v}</b>`:'<span class="muted">0</span>';
+  const linhas=ds.map(d=>{const a=b2.get(d)||{p:0,pg:0},b=bn.get(d)||{app:0,ext:0,pagas:0};T.p+=a.p;T.pg+=a.pg;T.app+=b.app;T.ext+=b.ext;T.pagas+=b.pagas;
+    return `<tr><td>${dDM(d)}</td><td>${a.p}</td><td>${b.app}</td><td>${b.ext||''}</td><td>${df(a.p-b.app-b.ext)}</td><td>${a.pg}</td><td>${b.pagas}</td><td>${df(a.pg-b.pagas)}</td></tr>`}).join('');
+  let opnf='';const vendas=new Set(L.filter(x=>x.venda).map(x=>String(x.venda)));const OL=(O.opnf||[]);
+  if(vendas.size&&OL.length){const ach=OL.filter(o=>vendas.has(String(o.opnf)));if(ach.length>=OL.length*.3){const falta=OL.filter(o=>!vendas.has(String(o.opnf)));
+    opnf=`<h3 style="margin:14px 0 6px">OPNF do Banho que não estão no B2Click · ${falta.length}</h3>${falta.length?`<div class="scroll"><table class="rz"><thead><tr><th>Data</th><th>OPNF</th><th>Caixa</th><th>Tipo</th><th>Fichas</th></tr></thead><tbody>${falta.map(o=>`<tr><td>${dDM(o.d)}</td><td>${h(o.opnf)}</td><td>${h(nomeCurto(o.nome||o.op))}</td><td>${o.paga?'Paga':'Resgate'}</td><td>${o.qtd}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">Todas as OPNF do Banho estão no relatório do B2Click.</p>'}`}
+    else opnf=`<p class="small muted">Os números de OPNF do Banho não batem com o número da venda do relatório do B2Click; a conferência ficou só por quantidade.</p>`}
+  else if(!vendas.size)opnf='<p class="small muted">Para conferir OPNF por OPNF, suba o relatório de OPNF em PDF (o Excel do B2Click não traz o número).</p>';
+  return cab+(E.erro?`<div class="aviso bad">Resumo por dia: ${h(E.erro)}</div>`:`<div class="kpis"><div><span>Pichilau+ no B2Click</span><b>${T.p}</b><small>no Banho: ${T.app} pelo app${T.ext?' + '+T.ext+' fora do app':''}</small></div>
+    <div><span>Diferença Pichilau+</span><b class="${T.p-T.app-T.ext?'neg':''}">${T.p-T.app-T.ext}</b><small>B2Click − Banho</small></div>
+    <div><span>Fichas pagas no B2Click</span><b>${T.pg}</b><small>no Banho: ${T.pagas}</small></div><div><span>Diferença pagas</span><b class="${T.pg-T.pagas?'neg':''}">${T.pg-T.pagas}</b><small>B2Click − Banho</small></div></div>
+   <div class="scroll"><table class="rz"><thead><tr><th>Dia</th><th>Pichilau+ B2Click</th><th>Banho app</th><th>Banho fora do app</th><th>Dif.</th><th>Pagas B2Click</th><th>Pagas Banho</th><th>Dif.</th></tr></thead><tbody>${linhas}</tbody></table></div>
+   <p class="small muted">Diferença no dia pode ser OPNF feita depois da meia-noite; confira o total do período.</p>`)+opnf+`<div class="row" style="margin-top:6px">${bt}<span class="small muted">lido em ${h(E.geradoEm||O.geradoEm||'')}</span></div>`}
+/* ---------- Excel das telas novas ---------- */
+function relExcel2(E,wb,aba){const X=S.relX;
+  if(X.tipo==='canc'){aba('RANKING CANCELADAS',['#','Operador','Grupo','Dias','Canceladas','Valor','Só no sistema (qtd)','Só no sistema (R$)','Média','Maior',`≥ ${X.lim}`,'NF-e','Em sequência'],X.R.map((o,i)=>[i+1,o.nome,GRUPOS[o.grupo]||o.grupo,o.dias.size,o.n,r2(o.v),o.n2,r2(o.v2),r2(o.v/o.n),o.max,o.alto,o.nfe,o.seq]),[4,32,12,6,10,12,10,12,10,10,8,6,10]);
+    aba('SO NO SISTEMA',['Data','Hora','Operador','Modelo','Cupom','Venda','Total','Desconto','Líquido'],X.t2.map(x=>[dBR(x.data),x.hora,x.nome,x.modelo,x.cupom,x.venda,x.total,x.desc,x.liq]),[11,7,30,8,9,9,12,10,12]);
+    aba('EM SEQUENCIA',['Data','Operador','Hora 1','Hora 2','Cupom 1','Cupom 2','Valor'],X.seq.map(([a,b])=>[dBR(a.data),a.nome,a.hora,b.hora,a.cupom,b.cupom,a.liq]),[11,30,8,8,10,10,12]);
+    aba('TODAS',['Data','Hora','Tipo','Operador','Grupo','Modelo','Cupom','Venda','Total','Desconto','Líquido'],X.F.map(x=>[dBR(x.data),x.hora,x.tc,x.nome,GRUPOS[x.grupo]||x.grupo,x.modelo,x.cupom,x.venda,x.total,x.desc,x.liq]),[11,7,5,30,12,8,9,9,12,10,12]);
+    return `VENDAS CANCELADAS ${X.de.slice(8)}.${X.de.slice(5,7)}.${X.de.slice(0,4)} a ${X.ate.slice(8)}.${X.ate.slice(5,7)}.${X.ate.slice(0,4)} - ESCADA BR.xlsx`}
+  if(X.tipo==='comp'){aba('COMPARATIVO',[X.cab,...X.cols],X.linhas.map(l=>X.cab==='Ano'?[l.rot,r2(l.v[0]),r2(l.acum)]:[l.rot,...l.v.map(v=>v==null?'':r2(v))]),[12,...X.cols.map(()=>14)]);
+    return `COMPARATIVO ${X.med.toUpperCase()} POR ${X.cab.toUpperCase()} - ESCADA BR.xlsx`}
+  return null}
+/* ---------- quem vê as vendas canceladas (⚙) ---------- */
+function relCancCfgHtml(){const vis=(window.FC_INFO||{}).relCancVis;if(!vis)return '';const c=cfg();
+  return `<h3 style="margin-top:18px">Relatório de vendas canceladas · quem vê</h3><p class="small muted">Você e o gerente sempre veem. Para os outros, escolha por grupo (o grupo vem da função no cadastro do Parciais). "Só o seu" mostra a cada um apenas as vendas canceladas no próprio nome. Quem é liberado aqui entra no app só para ver esse relatório.</p>
+   <div class="scroll"><table class="rz"><thead><tr><th>Grupo</th><th>Não vê</th><th>Só o seu</th><th>Vê todos</th></tr></thead><tbody>${['caixa','lider','frentista','trocador'].map(g=>`<tr><td>${GRUPOS[g]}</td>${['nao','proprio','todos'].map(v=>`<td><input type="radio" name="rcv-${g}" value="${v}" ${vis[g]===v?'checked':''} style="width:20px;height:20px"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+   <label class="f" style="max-width:220px">Cancelamento alto (R$)<input id="relCancLim" inputmode="decimal" value="${fN(+c.rel_canc_alto||1000)}"></label>
+   <button class="btn alt" id="relCancOk">Salvar quem vê</button>`}
+function ligarRelCancCfg(){const b=$('#relCancOk');if(!b)return;b.onclick=async()=>{const vis={};['caixa','lider','frentista','trocador'].forEach(g=>{const r=$(`input[name="rcv-${g}"]:checked`);vis[g]=r?r.value:'nao'});
+  try{const j=await FC_API('relCancVis',{vis});if(j&&j.ok===false)throw new Error(j.msg||j.erro);if(window.FC_INFO)FC_INFO.relCancVis=j.vis;await grava('cfg/geral',{...S.cfg,rel_canc_alto:r2(pBR($('#relCancLim').value))||1000});toast('Vendas canceladas: quem vê foi salvo')}catch(e){toast(e.message||'Não consegui salvar')}}}
+
 /* ================= início ================= */
 const ontem=addD(isoL(new Date()),-1);const salvo=lsGet('dia');S.dia_sel=(salvo&&/^\d{4}-\d{2}-\d{2}$/.test(salvo))?salvo:ontem;$('#dSel').value=S.dia_sel;
-$('#bApps').onclick=()=>LU.menuApps();$('#bCfg').onclick=()=>{location.hash='config'};
-window.addEventListener('fc-info',()=>{try{aplicaMenus()}catch{}const p=(window.FC_INFO||{}).pessoa;if(p){S.admin=!!(p.gerente||p.admin);S.podeGravar=p.edita!==false;}if(S.view==='envio'||S.view==='painel')agendaRender()});
+ligarRel();$('#bApps').onclick=()=>LU.menuApps();$('#bCfg').onclick=()=>{location.hash='config'};
+window.addEventListener('fc-info',()=>{try{aplicaMenus();relAba()}catch{}const p=(window.FC_INFO||{}).pessoa;if(p){S.admin=!!(p.gerente||p.admin);S.podeGravar=p.edita!==false;}if(S.view==='envio'||S.view==='painel')agendaRender()});
 window.addEventListener('fc-offline',()=>toast('Sem conexão com o servidor. Tentando de novo…'));
 (async()=>{rota();$('#carga').innerHTML='<div class="aviso">Entrando…</div>';
   try{if(!(await FC_INICIAR())){$('#carga').innerHTML='<div class="aviso">Entre com o seu código para usar o app.</div>';return}}
