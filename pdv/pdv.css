@@ -95,3 +95,5 @@ dialog{background-image:var(--mk)}dialog img.gr{opacity:.94}
 .ffl{max-height:46vh;overflow-y:auto;margin-top:10px}.ffl b{font-size:16px!important}
 
 .esq{border:2px solid #E88400}.esq .btn+.btn{margin-top:8px}
+
+.imps h4{margin:14px 0 6px;font-size:15px}.imps .btn.larga{margin-bottom:8px}.imps [aria-pressed=true]{border-width:3px;font-weight:700}
