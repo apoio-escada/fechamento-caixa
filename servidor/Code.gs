@@ -1,6 +1,6 @@
 /* =====================================================================
  * Fechamento de Caixa – Servidor (Google Apps Script) – Postos Pichilau
- * Versão 1.1.0 – 19/12/2026 (fila do Forms e robô do Forms no DP002)
+ * Versão 1.2.0 – 26/12/2026 (relatórios de troco e fichas de banho: aba Relatorios, só gerente/quem gerencia/liberados)
  * Planilha "Fechamento de Caixa – Controle" (conta apoio.escadabr): uma aba por tipo de registro.
  * Cada linha guarda um registro do app em JSON (coluna Dados), com versão, data/hora e quem gravou.
  * Fichas (PDF/fotos) ficam na pasta do Drive "Fechamento de Caixa – Fichas".
@@ -9,9 +9,9 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.1.0';
+var VERSAO = '1.2.0';
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
-  razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila' };
+  razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios' };
 var CAB = ['Id', 'Data', 'Dados', 'Versao', 'AtualizadoEm', 'Por'];
 var ABA_APAGADOS = 'Apagados', CAB_APAGADOS = ['Colecao', 'Id', 'ApagadoEm', 'Por', 'DadosAntes'];
 var ABA_LOG = 'Log';
@@ -62,8 +62,40 @@ function nivel_(p) {
   if (!p) return '';
   if (p.admin) return 'GERENCIAR';
   var c = String(p.codigo).toLowerCase(), a = lerAcessos_().filter(function (x) { return x.codigo.toLowerCase() === c; })[0];
-  return a ? a.nivel : '';
+  if (a) return a.nivel;
+  if (ehGerente_(p)) return 'VER';
+  return relCancVer_(p) ? 'CANC' : '';   // 1.2.0: sem acesso ao app, mas liberado para ver o relatório de vendas canceladas
 }
+/* 1.2.0: gerente (Parciais) vê o app; relatórios financeiros só para gerente, quem gerencia e códigos liberados (propriedade REL_CODIGOS) */
+function ehGerente_(p) { return !!p && (p.papel === 'gerente' || (p.perfis && p.perfis.comanda === 'GERENTE')); }
+function relCodigos_() { return String(PropertiesService.getScriptProperties().getProperty('REL_CODIGOS') || '').split(/[,;\s]+/).filter(String); }
+function relPode_(p, nv) { if (!p) return false; if (p.admin || nv === 'GERENCIAR' || ehGerente_(p)) return true; var c = String(p.codigo).toLowerCase(); return relCodigos_().some(function (x) { return x.toLowerCase() === c; }); }
+function relAcessos_(b, quem) {
+  var pr = PropertiesService.getScriptProperties();
+  if (b.codigos != null) { var l = String(b.codigos).split(/[,;\s]+/).filter(String).map(function (x) { return x.trim(); }); pr.setProperty('REL_CODIGOS', l.join(',')); log_(quem, 'relAcessos', l.join(',')); }
+  return { ok: true, codigos: relCodigos_() };
+}
+/* 1.2.0: vendas canceladas – o gerente/admin define, por grupo (caixa, líder, frentista, trocador), se vê: nao | proprio | todos */
+var REL_GRUPOS = ['caixa', 'lider', 'frentista', 'trocador'];
+function grupoDe_(p) { var pf = (p && p.perfis) || {}; if (pf.comanda === 'LIDER') return 'lider'; if (pf.comanda === 'CAIXA') return 'caixa'; if (pf.troca === 'TROCADOR') return 'trocador'; return 'frentista'; }
+function relCancCfg_() { var o = {}; try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty('REL_CANC_VIS') || '{}') || {}; } catch (e) { } var r = {}; REL_GRUPOS.forEach(function (g) { r[g] = /^(proprio|todos)$/.test(o[g]) ? o[g] : 'nao'; }); return r; }
+function relCancVer_(p) { if (!p || p.admin || ehGerente_(p)) return ''; var v = relCancCfg_()[grupoDe_(p)]; return v === 'nao' ? '' : v; }
+function relCancSalvar_(b, quem) { var o = relCancCfg_(); REL_GRUPOS.forEach(function (g) { if (b.vis && /^(nao|proprio|todos)$/.test(b.vis[g])) o[g] = b.vis[g]; });
+  PropertiesService.getScriptProperties().setProperty('REL_CANC_VIS', JSON.stringify(o)); log_(quem, 'relCancVis', JSON.stringify(o)); return { ok: true, vis: o }; }
+function nomeN_(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function mesmoNome_(a, b) { a = nomeN_(a); b = nomeN_(b); if (!a || !b) return false; if (a === b) return true; var c = a.length < b.length ? a : b, l = a.length < b.length ? b : a; return c.split(' ').length >= 2 && (l + ' ').indexOf(c + ' ') === 0; }
+/** colaboradores do posto (nome e grupo), para separar caixas, líderes e frentistas nos relatórios */
+function colabsRel_(p) { try { var cf = luCfgs_(), l = [], vistos = {}; Object.keys(cf).forEach(function (po) { if (p.posto && p.posto !== '*' && String(po) !== String(p.posto)) return;
+  cf[po].colaboradores.forEach(function (k) { if (!k.nome || vistos[k.cod]) return; vistos[k.cod] = 1; l.push({ nome: k.nome, grupo: grupoDe_({ perfis: luPerfis_('', k.funcao) }), funcao: k.funcao, ativo: k.ativo }); }); });
+  luUsuariosParciais_().forEach(function (u) { if (u.ativo && u.codigo && !vistos[u.codigo] && u.papel === 'lider') { vistos[u.codigo] = 1; l.push({ nome: u.nome, grupo: 'lider', funcao: 'Líder', ativo: true }); } }); return l; } catch (e) { return []; } }
+/* 1.2.0: conferência das fichas de banho com o app do Banho – lê pelo Parciais com a sessão do próprio usuário (sem chave nova) */
+function parciaisUrl_() { var u = PropertiesService.getScriptProperties().getProperty('PARCIAIS_URL'); if (u) return u;
+  try { var js = UrlFetchApp.fetch('https://apoio-escada.github.io/parciais-venda/config.js', { muteHttpExceptions: true }).getContentText(); var m = /(https:\/\/script\.google\.com\/macros\/s\/[^'"\s]+\/exec)/.exec(js); if (m) return m[1]; } catch (e) { } return ''; }
+function banhoComparar_(b) { var u = parciaisUrl_(); if (!u) return { ok: false, erro: 'Não achei o endereço do Parciais.' }; var out = { ok: true };
+  ['banhoEconomia', 'banhoOpnf'].forEach(function (ac) { try { var r = UrlFetchApp.fetch(u, { method: 'post', contentType: 'text/plain', payload: JSON.stringify({ action: ac, tok: b.tok, posto: String(b.posto || '16'), de: String(b.de || ''), ate: String(b.ate || '') }), muteHttpExceptions: true, followRedirects: true });
+    var j = JSON.parse(r.getContentText()); if (j && j.r && typeof j.r === 'object' && !('erro' in j)) j = j.r; if (j && j.erro) out[ac] = { erro: j.msg || j.erro }; else out[ac] = j; } catch (e) { out[ac] = { erro: 'O Parciais não respondeu.' }; } });
+  return out; }
+function codigosGerentes_() { try { return luUsuariosParciais_().filter(function (u) { return u.ativo && u.papel === 'gerente' && u.codigo; }).map(function (u) { return u.codigo; }); } catch (e) { return []; } }
 function acessosListar_() { return { ok: true, lista: lerAcessos_() }; }
 /** lista: [{codigo, nivel}] (lista completa; o nome vem do cadastro do Parciais). */
 function acessosSalvar_(lista, quem) {
@@ -90,7 +122,7 @@ function acessosSalvar_(lista, quem) {
 /* ---------- web ---------- */
 function doGet(e) {
   var a = (e && e.parameter && e.parameter.acao) || '';
-  if (a === 'acessos') return json_({ ok: true, codigos: lerAcessos_().map(function (x) { return x.codigo; }) });   // só os códigos (menu Apps)
+  if (a === 'acessos') return json_({ ok: true, codigos: lerAcessos_().map(function (x) { return x.codigo; }).concat(codigosGerentes_()) });   // só os códigos (menu Apps)
   return json_({ ok: true, app: 'Fechamento de Caixa', versao: VERSAO, hora: agora_() });
 }
 
@@ -103,12 +135,16 @@ function doPost(e) {
     if (!p) return json_({ ok: false, erro: 'SESSAO', msg: 'Sua sessão terminou. Entre de novo.' });
     var nv = nivel_(p);
     if (!nv) return json_({ ok: false, erro: 'SEM_ACESSO', msg: 'Você ainda não tem acesso ao Fechamento de Caixa. Peça ao gerente para liberar o seu código.' });
-    var quem = p.nome + ' (' + p.codigo + ')', grava = nv !== 'VER', gerencia = nv === 'GERENCIAR';
+    var quem = p.nome + ' (' + p.codigo + ')', grava = nv !== 'VER' && nv !== 'CANC', gerencia = nv === 'GERENCIAR';
+    if (nv === 'CANC' && b.action !== 'carregar') return json_({ ok: false, erro: 'SO_LEITURA', msg: 'Seu acesso é só para ver o relatório de vendas canceladas.' });
     var negado = { ok: false, erro: 'SO_LEITURA', msg: 'Seu acesso é só para ver. Peça ao gerente para liberar a edição.' };
     var soGerente = { ok: false, erro: 'SO_GERENTE', msg: 'Só quem gerencia o app pode fazer isso.' };
     switch (b.action) {
       case 'carregar': return json_(carregar_(b.desde, p, nv));
-      case 'salvar': return json_(grava ? salvar_(b.ops, quem, gerencia) : negado);
+      case 'relCancVis': return json_(gerencia || ehGerente_(p) ? relCancSalvar_(b, quem) : soGerente);
+      case 'banhoComparar': return json_(relPode_(p, nv) ? banhoComparar_(b) : soGerente);
+      case 'salvar': return json_(grava ? salvar_(b.ops, quem, gerencia, relPode_(p, nv)) : negado);
+      case 'relAcessos': return json_(gerencia || ehGerente_(p) ? relAcessos_(b, quem) : soGerente);
       case 'arquivoEnviar': return json_(grava ? arquivoEnviar_(b, quem) : negado);
       case 'arquivoBaixar': return json_(arquivoBaixar_(b.id));
       case 'arquivoApagar': return json_(grava ? arquivoApagar_(b.id, quem) : negado);
@@ -131,13 +167,17 @@ function lerAba_(col) {
   return sh.getRange(2, 1, n - 1, CAB.length).getValues();
 }
 function carregar_(desde, p, nv) {
-  var docs = {}, max = desde || '';
+  var docs = {}, max = desde || '', rel = relPode_(p, nv), cv = rel ? 'todos' : relCancVer_(p);
   Object.keys(COLS).forEach(function (c) {
     docs[c] = [];
+    if (nv === 'CANC' && c !== 'rel' && c !== 'cfg') return;   // só vê o relatório de canceladas
+    if (c === 'rel' && !rel && !cv) return;
     lerAba_(c).forEach(function (r) {
       var em = String(r[4] || ''); if (!r[0]) return;
       if (desde && em <= desde) return;
+      if (c === 'rel' && !rel && String(r[0]).indexOf('canc-') !== 0) return;
       var d = null; try { d = JSON.parse(r[2]); } catch (e) { return; }
+      if (c === 'rel' && !rel && cv === 'proprio') d.linhas = (d.linhas || []).filter(function (x) { return mesmoNome_(x[5], p.nome); });
       docs[c].push({ id: String(r[0]), data: d, v: Number(r[3]) || 1 });
       if (em > max) max = em;
     });
@@ -149,12 +189,15 @@ function carregar_(desde, p, nv) {
   }
   var pr = PropertiesService.getScriptProperties();
   return { ok: true, versao: VERSAO, ate: max || agora_(), completo: !desde, docs: docs, apagados: apagados,
-    pessoa: { codigo: p.codigo, nome: p.nome, nivel: nv, gerente: nv === 'GERENCIAR', admin: !!p.admin, edita: nv !== 'VER' },
+    pessoa: { codigo: p.codigo, nome: p.nome, nivel: nv, gerente: nv === 'GERENCIAR', admin: !!p.admin, edita: nv !== 'VER' && nv !== 'CANC', rel: rel, relCanc: cv || '', grupo: grupoDe_(p), ehGerente: ehGerente_(p) },
+    relCodigos: (nv === 'GERENCIAR' || ehGerente_(p)) ? relCodigos_() : [],
+    relCancVis: (nv === 'GERENCIAR' || ehGerente_(p)) ? relCancCfg_() : null,
+    colabs: rel ? colabsRel_(p) : [],
     teams: { grupo: !!pr.getProperty('TEAMS_GRUPO'), eu: !!pr.getProperty('TEAMS_EU') },
     robo: { visto: pr.getProperty('ROBO_VISTO') || '', versao: pr.getProperty('ROBO_VERSAO') || '', chave: !!pr.getProperty('ROBO_CHAVE_H') } };
 }
 /** ops: [{col, id, data}] (data null = apagar). Grava tudo de uma vez, com trava. */
-function salvar_(ops, quem, gerencia) {
+function salvar_(ops, quem, gerencia, rel) {
   if (!ops || !ops.length) return { ok: true, n: 0 };
   if (ops.length > 500) return { ok: false, erro: 'Muitos registros de uma vez (máx. 500).' };
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
@@ -162,6 +205,7 @@ function salvar_(ops, quem, gerencia) {
     var porCol = {}, em = carimbo_(), res = [];
     ops.forEach(function (o) {
       if (!COLS[o.col]) throw new Error('Coleção inválida: ' + o.col);
+      if (o.col === 'rel' && !rel) throw new Error('Os relatórios financeiros são só para o gerente e quem foi liberado.');
       if (!o.id || String(o.id).length > 120) throw new Error('Id inválido.');
       (porCol[o.col] = porCol[o.col] || []).push(o);
     });
