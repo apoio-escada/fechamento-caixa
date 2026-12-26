@@ -1,6 +1,6 @@
 // Service worker do PDV Fechamento. Ao publicar uma versão nova, trocar o nome do CACHE.
-const CACHE = 'pdv-fechamento-v3';
-const ARQUIVOS = ['./', './index.html', './pdv.css?v=1.2.0', './pdv.js?v=1.2.0', './leitor.js?v=1.2.0', './arquivos.js?v=1.2.0', './foguete.js?v=1.2.0', './imprime.js?v=1.2.0', './subir.html', './subir.js?v=1.2.0', '../config.js?v=1.7.0', '../../parciais-venda/login-unico.js?v=1.1.3', './manifest.webmanifest', './icon-192.png'];
+const CACHE = 'pdv-fechamento-v4';
+const ARQUIVOS = ['./', './index.html', './pdv.css?v=1.2.1', './pdv.js?v=1.2.1', './leitor.js?v=1.2.1', './arquivos.js?v=1.2.1', './foguete.js?v=1.2.1', './imprime.js?v=1.2.1', './subir.html', './subir.js?v=1.2.1', '../config.js?v=1.7.1', '../../parciais-venda/login-unico.js?v=1.1.4', './manifest.webmanifest', './icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('pdv-fechamento-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
