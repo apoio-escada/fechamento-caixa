@@ -30,5 +30,6 @@ async function escolhe(dlg, h) {
     dlg.querySelectorAll('[data-t]').forEach(b => b.onclick = async () => { b.disabled = true; try { if (b.dataset.t === 'bt') await conecta(true); P.tipo = b.dataset.t; if (b.dataset.t !== 'bt') P.imp = b.dataset.n || ''; guarda(); feito = true; dlg.close(); } catch (e) { b.disabled = false; if (e.name !== 'NotFoundError') b.textContent = e.message; } }); dlg.showModal(); });
 }
 async function imprime(L) { if (P.tipo === 'bt') await bt(L); else if (P.tipo === 'rawbt') rawbt(L); else await agente(L); }
-window.CUPOM = { imprime, escolhe, lr, meio, linha: '-'.repeat(COL), pronta: () => !!P.tipo, nome: () => P.tipo === 'rawbt' ? 'RawBT' : P.imp, escpos };
+window.CUPOM = { imprime, escolhe, lr, meio, linha: '-'.repeat(COL), /* no computador, sem escolha feita, já usa a térmica do agente */
+  pronta: async () => { if (P.tipo) return true; const ag = await ARQ.agente(); if (!ag) return false; const l = (ag.impressoras || []).map(i => typeof i === 'string' ? i : i.nome || i.Name).filter(Boolean), t = l.find(n => /t[ée]rmic|thermal|epson.*tm|tm-?t|bematech|elgin|daruma|sweda|mp-?\d{4}|pos-?\d{2}|80 ?mm|58 ?mm|receipt|cupom|tanca|diebold|gertec|jetway|control ?id/i.test(n)); if (!t) return false; P.tipo = 'agente'; P.imp = t; guarda(); return true; }, nome: () => P.tipo === 'rawbt' ? 'RawBT' : P.imp, escpos };
 })();

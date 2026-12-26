@@ -1,4 +1,4 @@
-/* PDV Fechamento 1.1.0 (26/12/2026) – conferência do caixa pelo operador
+/* PDV Fechamento 1.2.0 (26/12/2026) – conferência do caixa pelo operador
  * Foto da fita → valores; bobina por forma de pagamento; sangrias, despesas, cheques, ajustes; envio para o Fechamento de Caixa. */
 (() => {
 const C = self.APP_CONFIG || {};
@@ -43,7 +43,18 @@ async function apagaRasc(d) { clearTimeout(ts); await op('rasc', 'readwrite', s 
 const QS = new URLSearchParams(location.search), SOMAR = QS.has('somar'); let DOBANHO = '';
 if (QS.get('de') === 'banho') try { DOBANHO = (JSON.parse(localStorage.getItem('banho_lu') || '{}')).tok || ''; } catch (e) { }
 const sess = () => DOBANHO ? { tok: DOBANHO } : LU.sessao();
+/* modo local (?local=1): calculadora pré-fechamento do Banho sem o app Fechamento de Caixa. Nada vai para servidor: fica neste computador, separado por posto e usuário */
+const LOCAL = SOMAR && QS.has('local'); let EU = {}; if (LOCAL) try { EU = JSON.parse(localStorage.getItem('banho_calc') || '{}'); } catch (e) { }
+function apiLocal(acao, b) {
+  const K0 = `pdv-local-${EU.posto || ''}-${EU.u || ''}`, ag = new Date().toLocaleString('sv-SE').replace(' ', 'T'), lim = new Date(Date.now() - 3 * 86400000).toLocaleString('sv-SE').replace(' ', 'T'); let F = []; try { F = JSON.parse(localStorage.getItem(K0) || '[]'); } catch (e) { }
+  F = F.map(f => ({ ...f, lotes: f.lotes.filter(l => l.em > lim), antes: f.antes.filter(l => l.em > lim) })).filter(f => f.lotes.length || f.antes.length);
+  if (acao === 'pdvSoma') { let f = F.find(x => mesmaF(x, b)); if (!f) { f = { cod: b.cod || null, nome: b.nome, lotes: [], antes: [] }; F.push(f); } if (!f.lotes.some(l => l.id === b.id)) { if (b.modo === 'troca') { f.antes = b.antes || []; f.lotes = b.itens.length ? [{ id: b.id, em: ag, itens: b.itens }] : []; } else f.lotes.push({ id: b.id, em: ag, itens: b.itens }); } }
+  if (acao === 'pdvLimpa') F = [];
+  F = F.filter(f => f.lotes.length || f.antes.length); try { localStorage.setItem(K0, JSON.stringify(F)); } catch (e) { throw new Error('Este computador está sem espaço para guardar a soma.'); }
+  return { ok: true, somas: F, lista: [], pessoa: { codigo: `${EU.posto || ''}-${EU.u || ''}`, nome: EU.nome || EU.u || '' }, cfg: { def: {}, formas: {} } };
+}
 async function api(acao, dados) {
+  if (LOCAL) return apiLocal(acao, dados || {});
   const s = sess(); if (!s) throw new Error('Entre com o seu código.'); let r, j;
   try { r = await fetch(C.API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action: acao, tok: s.tok }, dados || {})) }); } catch (e) { const x = new Error('Sem internet agora. O que você fez está guardado no aparelho.'); x.off = true; throw x; }
   try { j = await r.json(); } catch (e) { throw new Error('O servidor não respondeu direito. Tente de novo.'); }
@@ -228,16 +239,24 @@ let NASOMA = false; const AND = () => 'pdv-soma-and-' + (PESSOA.codigo || ''), m
 const andam = () => { try { const x = JSON.parse(localStorage.getItem(AND()) || 'null'); return x && x.itens && x.itens.length ? x : null; } catch (e) { return null; } }, guardaAnd = () => { if (!K || !K.pre) return; try { localStorage.setItem(AND(), JSON.stringify({ ...K.f, em: Date.now() })); } catch (e) { } }, limpaAnd = () => { try { localStorage.removeItem(AND()); } catch (e) { } };
 function telaSomas() {
   NASOMA = true; const a = andam(), S = SOMAS.filter(s => s.lotes.length || (s.antes || []).length);
-  $('#tela').innerHTML = `<h2>Adiantar soma</h2><p class="lead">Some os papéis durante o turno e salve em cada forma. No fechamento o app junta tudo e você só completa o que faltar.</p>
+  $('#tela').innerHTML = `<h2>Adiantar soma</h2><p class="lead">Some os papéis durante o turno e salve em cada forma. ${LOCAL ? 'Somas da mesma forma se juntam. Fica guardado neste computador.' : 'No fechamento o app junta tudo e você só completa o que faltar.'}</p>
    ${a ? `<div class="card chegou"><b>Você tem uma soma sem salvar</b><div class="small muted">${a.nome ? h(a.nome) + ' · ' : ''}${a.itens.length} valor(es), ${fR(soma(a))}</div><div class="row" style="margin-top:10px"><button class="btn orange grow" id="sAnd">Continuar</button><button class="btn alt" id="sAx">Descartar</button></div></div>` : ''}
    <button class="btn orange larga" id="sNova" style="min-height:60px;font-size:19px;margin-bottom:16px">🧮 Nova soma</button>
    ${S.length ? `<div class="card"><h3>Já somado</h3>${S.map((s, i) => { const L = todosL(s), u = s.lotes[s.lotes.length - 1]; return `<button class="forma" data-sm="${i}"><span><b>${h(s.nome)}</b><span class="d">${L.length} valor(es)${u ? ' · última às ' + h(hm(u.em)) + (u.em.slice(0, 10) !== new Date(agoraSrv()).toLocaleDateString('sv-SE') ? ' de ' + dBR(u.em).slice(0, 5) : '') : ' · reiniciada'}</span></span><span><span class="v">${fN(r2(L.reduce((t, x) => t + x, 0)))}</span><div class="st">Abrir</div></span></button>`; }).join('')}</div>` : ''}
+   ${S.some(s => s.lotes.length) ? `<div class="row" style="margin-bottom:14px">${FL('imprimirSoma') ? '<button class="btn alt grow" id="sRes">🖨 Imprimir resumo</button>' : ''}${LOCAL ? '<button class="btn alt grow" id="sFim">Terminar turno e limpar</button>' : ''}</div>` : ''}
+   ${histLe().length ? `<details class="outras" id="sHist"><summary>Histórico de somas</summary>${histLe().slice(0, 80).map((x, i) => `<div class="li"><div class="grow"><b>${h(x.nome)}</b> <span class="vv">${fR(x.itens.reduce((t, v) => r2(t + v), 0))}</span><div class="small muted">${dBR(x.em).slice(0, 5)} ${h(hm(x.em))} · ${x.itens.length} valor(es): ${x.itens.slice(0, 6).map(fN).join(' + ')}${x.itens.length > 6 ? ' …' : ''}</div></div>${FL('imprimirSoma') ? `<button class="btn sm alt" data-hi="${i}" aria-label="Imprimir de novo">🖨</button>` : ''}</div>`).join('')}</details>` : ''}
    ${SOMAR ? '' : '<button class="btn alt larga" id="sVolta">Voltar</button>'}`;
+  if ($('#sRes')) $('#sRes').onclick = () => { const L = S.filter(s => s.lotes.length).map(s => [s.nome, r2(todosL(s).reduce((t, v) => t + v, 0)), todosL(s).length]); cupom('RESUMO DAS SOMAS', [...L.map(x => CUPOM.lr(`${x[0].slice(0, 17)} (${x[2]})`, fN(x[1]))), CUPOM.linha, { t: CUPOM.lr('TOTAL', fN(r2(L.reduce((t, x) => t + x[1], 0)))), b: 1, g: 1 }]); };
+  if ($('#sFim')) $('#sFim').onclick = async e => { if (!e.target.dataset.c) { e.target.dataset.c = 1; e.target.textContent = 'Limpar mesmo (fica no histórico)'; return; } SOMAS = (await api('pdvLimpa')).somas; telaSomas(); };
+  $$('[data-hi]').forEach(b => b.onclick = () => { const x = histLe()[+b.dataset.hi]; cupom('SOMA DO CAIXA', corpoSoma(x.nome, x.itens), x.em); });
   $('#sNova').onclick = () => abreSoma({ cod: null, nome: '', itens: [], antes: [] }); if ($('#sVolta')) $('#sVolta').onclick = () => { NASOMA = false; telaInicio(); moldura(); };
   if (a) { $('#sAnd').onclick = () => abreSoma(a); $('#sAx').onclick = e => { if (!e.target.dataset.c) { e.target.dataset.c = 1; e.target.textContent = 'Descartar mesmo'; return; } limpaAnd(); telaSomas(); }; }
   $$('[data-sm]').forEach(b => b.onclick = () => { const s = S[+b.dataset.sm]; abreSoma({ cod: s.cod, nome: s.nome, itens: todosL(s), base: todosL(s), antes: s.antes || [] }); });
 }
 function abreSoma(f) { calculadora({ papel: false, total: null, ok: true, ...f }, true); }
+/* histórico das somas salvas: fica no aparelho, só de quem somou, por 40 dias */
+const HK = () => 'pdv-hist-' + (PESSOA.codigo || ''), histLe = () => { try { return JSON.parse(localStorage.getItem(HK()) || '[]'); } catch (e) { return []; } };
+function histGuarda(nome, itens) { if (!itens.length) return; const lim = new Date(Date.now() - 40 * 86400000).toLocaleString('sv-SE').replace(' ', 'T'); try { localStorage.setItem(HK(), JSON.stringify([{ em: new Date(agoraSrv()).toLocaleString('sv-SE').replace(' ', 'T'), nome, itens }, ...histLe()].filter(x => x.em > lim).slice(0, 300))); } catch (e) { } }
 let GRAVA = false;
 async function salvaSoma() {
   if (GRAVA || (K.t && !soma1())) return; const f = K.f; if (!f.itens.length && !f.base) { limpaAnd(); saiCalc(); return; }
@@ -245,7 +264,7 @@ async function salvaSoma() {
   /* só acrescentou no fim? manda só o novo; mexeu no que já estava, reiniciou ou apagou: troca tudo */
   const B = f.base || [], junta = !f.mexeu && B.every((v, i) => f.itens[i] === v); if (junta && f.itens.length === B.length) { limpaAnd(); saiCalc(); return; }
   f.lote = f.lote || uid(); GRAVA = true; const b = $('#kF'); if (b) { b.disabled = true; b.textContent = 'Salvando…'; }
-  try { const j = await api('pdvSoma', { modo: junta ? 'lote' : 'troca', id: f.lote, cod: f.cod, nome: f.nome, itens: junta ? f.itens.slice(B.length) : f.itens, antes: f.antes || [] }); SOMAS = j.somas; limpaAnd(); saiCalc(); toast(`Soma salva em ${f.nome}`); } catch (e) { toast(e.off ? 'Sem internet. A soma ficou guardada aqui: salve de novo quando voltar.' : e.message); if (b) { b.disabled = false; b.textContent = 'Salvar soma'; } } GRAVA = false;
+  try { const j = await api('pdvSoma', { modo: junta ? 'lote' : 'troca', id: f.lote, cod: f.cod, nome: f.nome, itens: junta ? f.itens.slice(B.length) : f.itens, antes: f.antes || [] }); SOMAS = j.somas; histGuarda(f.nome, junta ? f.itens.slice(B.length) : f.itens); limpaAnd(); saiCalc(); toast(`Soma salva em ${f.nome}`); } catch (e) { toast(e.off ? 'Sem internet. A soma ficou guardada aqui: salve de novo quando voltar.' : e.message); if (b) { b.disabled = false; b.textContent = 'Salvar soma'; } } GRAVA = false;
 }
 function escolheForma() {
   const d = $('#dlg'), us = SOMAS.map(s => [s.cod, s.nome]), T = [...us, ...LEITOR.FORMAS.filter(x => !us.some(u => mesmaF({ cod: u[0], nome: u[1] }, { cod: x[0], nome: x[1] })))].filter(x => NORM(x[1]) !== 'DINHEIRO');
@@ -268,11 +287,13 @@ function saiCalc() { $('#calc').hidden = true; document.body.style.overflow = ''
 /* reiniciar: o que foi somado vai para cima do tracejado, escondido, e não conta mais */
 function reinicia() { const f = K.f; if (!f.itens.length) return; f.antes = [...(f.antes || []), { em: new Date(agoraSrv()).toLocaleString('sv-SE').replace(' ', 'T'), itens: f.itens }].slice(-10); f.itens = []; f.papel = false; f.mexeu = true; f.pre = {}; K.ed = -1; K.t = ''; K.ve = false; salva(); guardaAnd(); desenhaCalc(); }
 function volta1(i) { const f = K.f, g = f.antes.splice(i, 1)[0]; f.itens = [...g.itens, ...f.itens]; f.mexeu = true; salva(); guardaAnd(); desenhaCalc(); }
-async function imprimeSoma(troca) {
-  const f = K.f, U = CUPOM; if (!f.itens.length) { toast('Ainda não tem valor somado'); return; } if ((troca || !U.pronta()) && !await U.escolhe($('#dlg'), h)) return;
-  const a = new Date(agoraSrv()), s = soma(f), L = [{ t: U.meio('SOMA DO CAIXA'), b: 1 }, U.meio(f.nome || 'Sem forma'), U.linha, U.lr((PESSOA.nome || '').split(' ').slice(0, 2).join(' '), `${pad(a.getDate())}/${pad(a.getMonth() + 1)} ${pad(a.getHours())}:${pad(a.getMinutes())}`), ...(D && D.cod ? ['Turno ' + D.cod] : []), U.linha, ...f.itens.map((v, i) => U.lr(String(i + 1).padStart(3), fN(v) + ' +')), U.linha, { t: U.lr('TOTAL', fN(s)), b: 1, g: 1 }, ...(f.total != null ? [U.lr('Fita', fN(f.total)), U.lr(Math.abs(s - f.total) < (CFG.tol || 1) ? 'Bateu' : s < f.total ? 'Falta' : 'Sobra', fN(Math.abs(r2(s - f.total))))] : [])];
-  try { await U.imprime(L); toast('Enviado para ' + (U.nome() || 'a impressora')); } catch (e) { toast(e.name === 'NotFoundError' ? 'Nenhuma impressora escolhida' : e.message || 'Não imprimiu'); }
+const corpoSoma = (nome, itens) => [CUPOM.meio(nome || 'Sem forma'), CUPOM.linha, ...itens.map((v, i) => CUPOM.lr(String(i + 1).padStart(3), fN(v) + ' +')), CUPOM.linha, { t: CUPOM.lr('TOTAL', fN(r2(itens.reduce((t, v) => t + v, 0)))), b: 1, g: 1 }];
+async function cupom(titulo, corpo, quando, troca) {
+  const U = CUPOM, a = quando ? new Date(quando) : new Date(agoraSrv()); try { if (troca || !await U.pronta()) if (!await U.escolhe($('#dlg'), h)) return;
+    await U.imprime([{ t: U.meio(titulo), b: 1 }, ...(EU.posto ? [U.meio(EU.posto)] : []), U.lr((PESSOA.nome || '').split(' ').slice(0, 2).join(' '), `${pad(a.getDate())}/${pad(a.getMonth() + 1)} ${pad(a.getHours())}:${pad(a.getMinutes())}`), ...(D && D.cod ? ['Turno ' + D.cod] : []), U.linha, ...corpo]); toast('Enviado para ' + (U.nome() || 'a impressora')); } catch (e) { toast(e.name === 'NotFoundError' ? 'Nenhuma impressora escolhida' : e.message || 'Não imprimiu'); }
 }
+function imprimeSoma(troca) { const f = K.f, s = soma(f); if (!f.itens.length) { toast('Ainda não tem valor somado'); return; }
+  cupom('SOMA DO CAIXA', [...corpoSoma(f.nome, f.itens), ...(f.total != null ? [CUPOM.lr('Fita', fN(f.total)), CUPOM.lr(Math.abs(s - f.total) < (CFG.tol || 1) ? 'Bateu' : s < f.total ? 'Falta' : 'Sobra', fN(Math.abs(r2(s - f.total))))] : [])], null, troca); }
 function fechaCalc() { if (K && K.pre) return salvaSoma(); if (K && K.t && !soma1()) return; $('#calc').hidden = true; document.body.style.overflow = ''; K = null; pinta(); }
 function dica(f) { const s = soma(f), d = r2(s - f.total); if (!f.itens.length || Math.abs(d) < CFG.tol) return '';
   if (d > 0) { const x = f.itens.find((v, i) => Math.abs(v - d) < 0.005 && f.itens.indexOf(v) !== i) || f.itens.find(v => Math.abs(v - d) < 0.005); if (x) return `A diferença é igual à venda de ${fN(x)}. Veja se ela foi somada duas vezes ou é de outra forma.`; }
@@ -426,9 +447,9 @@ function protege() { if (!FL('antiPrint')) return;
 async function atualiza() { const j = await api('pdvLista'); OFF = ''; if (j.agora) ATRASO = em(j.agora) - Date.now(); ENVIADOS = j.lista || []; PESSOA = { ...PESSOA, ...(j.pessoa || {}) }; if (j.cfg) { LEITOR.aprender(Object.entries(j.cfg.formas || {})); RECS = j.recados || []; SOMAS = j.somas || []; CFG = { ...j.cfg, def: j.cfg.def || {}, formas: j.cfg.formas || {}, tol: j.cfg.tol > 0 ? +j.cfg.tol : 1 }; LEITOR.aprender(Object.keys(CFG.def).filter(n => CFG.def[n].m !== 'igual')); try { localStorage.setItem('pdv-cfg', JSON.stringify(CFG)); } catch (e) { } } }
 (async () => {
   $('#bApps').onclick = () => LU.menuApps(); LU.config({ app: 'pdvfechamento', nome: 'PDV Fechamento', servidor: C.API_URL, aoSair: () => { }, aoMudar: () => location.reload() });
-  const s = sess() || await LU.entrar(); if (!s) { $('#tela').innerHTML = '<div class="aviso">Entre com o seu código para usar o app.</div>'; return; } PESSOA = (LU.sessao() || s).pessoa || {};
+  const s = LOCAL ? { pessoa: {} } : sess() || await LU.entrar(); if (!s) { $('#tela').innerHTML = '<div class="aviso">Entre com o seu código para usar o app.</div>'; return; } PESSOA = (LU.sessao() || s).pessoa || {};
   try { const c = JSON.parse(localStorage.getItem('pdv-cfg') || 'null'); if (c && c.def) { CFG = c; LEITOR.aprender(Object.entries(c.formas || {})); LEITOR.aprender(Object.keys(c.def).filter(n => c.def[n].m !== 'igual')); } } catch (e) { }
-  if (SOMAR) { $('#bApps').hidden = true; $('h1').firstChild.textContent = 'Somas do caixa '; protege(); $('#tela').innerHTML = '<p class="muted">Carregando…</p>'; try { await atualiza(); $('#sub').textContent = PESSOA.nome || ''; telaSomas(); } catch (e) { $('#tela').innerHTML = `<div class="aviso bad">${h(e.message)}</div><button class="btn alt" onclick="location.reload()">Tentar de novo</button>`; } return; }
+  if (SOMAR) { $('#bApps').hidden = true; $('h1').firstChild.textContent = 'Calculadora pré-fechamento '; $('#tela').innerHTML = '<p class="muted">Carregando…</p>'; try { await atualiza(); protege(); $('#sub').textContent = PESSOA.nome || ''; if (!FL('somar')) { $('#tela').innerHTML = '<div class="aviso">As somas adiantadas estão desligadas no Fechamento de Caixa. Fale com o gerente.</div>'; return; } telaSomas(); } catch (e) { $('#tela').innerHTML = `<div class="aviso bad">${h(e.message)}</div><button class="btn alt" onclick="location.reload()">Tentar de novo</button>`; } return; }
   await lerRasc(); protege(); telaInicio(); moldura();
   try { await atualiza(); await lerRasc(); if (!D) telaInicio(); vaiMeta(); setInterval(() => { if (!document.hidden && !D && !$('#dlg').open) vaiMeta(); }, 120000); } catch (e) { if (e.cod === 'SEM_ACESSO') { $('#tela').innerHTML = `<div class="aviso bad">${h(e.message)}</div><button class="btn alt" onclick="LU.menuApps()">Outros apps</button>`; return; } OFF = e.message; if (!D) telaInicio(); }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
