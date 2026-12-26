@@ -1,5 +1,5 @@
 /* =====================================================================
- * Fechamento de Caixa – Servidor (Google Apps Script) – Postos Pichilau
+ * Conferência de Caixas (antes "Fechamento de Caixa") – Servidor (Google Apps Script) – Postos Pichilau
  * Versão 1.5.0 – 26/12/2026 (PDV: meta do dia e do mês lidas do Parciais, recados do gerente, senha no envio, recursos ligados em cfg/pdv.fl)
  * 1.4.0 (PDV: PDF do computador do caixa entregue ao dono do turno, operador só consulta depois de 10 min, ajuste até 08:00)
  * 1.3.0 (PDV Fechamento: app dos operadores de caixa, aba PdvFechamentos, ações pdv*)
@@ -12,7 +12,7 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.5.0';
+var VERSAO = '1.5.1';
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
   razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos', rec: 'Recados', som: 'Somas' };
 var PDV_DIAS = 45;   // o app do gerente recebe os fechamentos dos operadores dos últimos 45 dias (e os que ainda não foram conferidos)
@@ -140,7 +140,7 @@ function doGet(e) {
   var a = (e && e.parameter && e.parameter.acao) || '';
   if (a === 'acessos') return json_({ ok: true, codigos: lerAcessos_().map(function (x) { return x.codigo; }).concat(codigosGerentes_()) });   // só os códigos (menu Apps)
   if (a === 'recursos') { var fc = pdvCfg_(); return json_({ ok: true, banhoPergunta: pdvFl_(fc, 'banhoPergunta'), fogBanho: pdvFl_(fc, 'fogBanho'), somar: pdvFl_(fc, 'somar') && pdvFl_(fc, 'banhoSomar') }); }   // o Banho só pergunta o que está ligado
-  return json_({ ok: true, app: 'Fechamento de Caixa', versao: VERSAO, hora: agora_() });
+  return json_({ ok: true, app: 'Conferência de Caixas', versao: VERSAO, hora: agora_() });
 }
 
 function doPost(e) {
@@ -152,7 +152,7 @@ function doPost(e) {
     if (!p) return json_({ ok: false, erro: 'SESSAO', msg: 'Sua sessão terminou. Entre de novo.' });
     if (String(b.action || '').indexOf('pdv') === 0) return json_(pdvAcao_(b, p));   // 1.3.0: app dos operadores
     var nv = nivel_(p);
-    if (!nv) return json_({ ok: false, erro: 'SEM_ACESSO', msg: 'Você ainda não tem acesso ao Fechamento de Caixa. Peça ao gerente para liberar o seu código.' });
+    if (!nv) return json_({ ok: false, erro: 'SEM_ACESSO', msg: 'Você ainda não tem acesso ao app Conferência de Caixas. Peça ao gerente para liberar o seu código.' });
     var quem = p.nome + ' (' + p.codigo + ')', grava = nv !== 'VER' && nv !== 'CANC' && nv !== 'REL', gerencia = nv === 'GERENCIAR';
     if (nv === 'CANC' && b.action !== 'carregar') return json_({ ok: false, erro: 'SO_LEITURA', msg: 'Seu acesso é só para ver o relatório de vendas canceladas.' });
     if (nv === 'REL' && ['carregar', 'salvar', 'banhoComparar'].indexOf(b.action) < 0 && b.action !== 'relTarefa') return json_({ ok: false, erro: 'SO_RELATORIOS', msg: 'Seu acesso é só para os relatórios do B2Click.' });
