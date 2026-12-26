@@ -1,6 +1,7 @@
 /* =====================================================================
  * Fechamento de Caixa – Servidor (Google Apps Script) – Postos Pichilau
- * Versão 1.2.0 – 26/12/2026 (relatórios de troco e fichas de banho: aba Relatorios, só gerente/quem gerencia/liberados)
+ * Versão 1.3.0 – 26/12/2026 (PDV Fechamento: app dos operadores de caixa, aba PdvFechamentos, ações pdv*)
+ * 1.2.0 (relatórios de troco e fichas de banho: aba Relatorios, só gerente/quem gerencia/liberados)
  * Planilha "Fechamento de Caixa – Controle" (conta apoio.escadabr): uma aba por tipo de registro.
  * Cada linha guarda um registro do app em JSON (coluna Dados), com versão, data/hora e quem gravou.
  * Fichas (PDF/fotos) ficam na pasta do Drive "Fechamento de Caixa – Fichas".
@@ -9,9 +10,10 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.2.0';
+var VERSAO = '1.3.0';
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
-  razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios' };
+  razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos' };
+var PDV_DIAS = 45;   // o app do gerente recebe os fechamentos dos operadores dos últimos 45 dias (e os que ainda não foram conferidos)
 var CAB = ['Id', 'Data', 'Dados', 'Versao', 'AtualizadoEm', 'Por'];
 var ABA_APAGADOS = 'Apagados', CAB_APAGADOS = ['Colecao', 'Id', 'ApagadoEm', 'Por', 'DadosAntes'];
 var ABA_LOG = 'Log';
@@ -64,12 +66,24 @@ function nivel_(p) {
   var c = String(p.codigo).toLowerCase(), a = lerAcessos_().filter(function (x) { return x.codigo.toLowerCase() === c; })[0];
   if (a) return a.nivel;
   if (ehGerente_(p)) return 'VER';
+  if (ehLiderCaixa_(p)) return 'REL';   // 1.3.0: líder de caixa entra só na tela Relatórios, para anexar os relatórios do B2Click
   return relCancVer_(p) ? 'CANC' : '';   // 1.2.0: sem acesso ao app, mas liberado para ver o relatório de vendas canceladas
+}
+/** Líder de caixa: função do Parciais com "líder" e "caixa" (ex.: Líder de Caixa). Líder de pista não entra. */
+function ehLiderCaixa_(p) { if (!p) return false; var f = luNorm_(p.funcao); return /lider|chefe|supervisor|encarregad/.test(f) && /caixa/.test(f); }
+/** Situação dos anexos do B2Click (lembrete do líder de caixa no Parciais): o que falta, de quando até quando. */
+function relTarefa_(p) {
+  var hoje = new Date(), dia = function (d) { return Utilities.formatDate(d, 'America/Recife', 'yyyy-MM-dd'); }, ontem = dia(new Date(hoje.getTime() - 86400000)), ok = {}, cad = 1;
+  lerAba_('rel').forEach(function (r) { var m = /^(troco|opnf|canc|forma)-(\d{4}-\d{2}-\d{2})$/.exec(String(r[0])); if (m && String(r[4]).slice(0, 10) > m[2]) (ok[m[1]] = ok[m[1]] || {})[m[2]] = 1; });
+  lerAba_('cfg').forEach(function (r) { if (String(r[0]) === 'geral') { try { cad = Number(JSON.parse(r[2]).rel_tarefa) || 1; } catch (e) { } } });
+  var l = ['troco', 'opnf', 'canc', 'forma'].map(function (t) { var o = ok[t] || {}, ini = Object.keys(o).sort()[0]; if (!ini) return { rel: t, n: 99, de: ontem.slice(0, 8) + '01', ate: ontem };
+    var n = 0, de = ''; for (var i = 1; i <= 31; i++) { var d = dia(new Date(hoje.getTime() - i * 86400000)); if (d < ini) break; if (!o[d]) { n++; de = d; } } return { rel: t, n: n, de: de, ate: ontem }; });
+  return { ok: true, liderCaixa: ehLiderCaixa_(p), falta: l.filter(function (x) { return x.n >= cad; }) };
 }
 /* 1.2.0: gerente (Parciais) vê o app; relatórios financeiros só para gerente, quem gerencia e códigos liberados (propriedade REL_CODIGOS) */
 function ehGerente_(p) { return !!p && (p.papel === 'gerente' || (p.perfis && p.perfis.comanda === 'GERENTE')); }
 function relCodigos_() { return String(PropertiesService.getScriptProperties().getProperty('REL_CODIGOS') || '').split(/[,;\s]+/).filter(String); }
-function relPode_(p, nv) { if (!p) return false; if (p.admin || nv === 'GERENCIAR' || ehGerente_(p)) return true; var c = String(p.codigo).toLowerCase(); return relCodigos_().some(function (x) { return x.toLowerCase() === c; }); }
+function relPode_(p, nv) { if (!p) return false; if (p.admin || nv === 'GERENCIAR' || ehGerente_(p) || ehLiderCaixa_(p)) return true; var c = String(p.codigo).toLowerCase(); return relCodigos_().some(function (x) { return x.toLowerCase() === c; }); }
 function relAcessos_(b, quem) {
   var pr = PropertiesService.getScriptProperties();
   if (b.codigos != null) { var l = String(b.codigos).split(/[,;\s]+/).filter(String).map(function (x) { return x.trim(); }); pr.setProperty('REL_CODIGOS', l.join(',')); log_(quem, 'relAcessos', l.join(',')); }
@@ -133,17 +147,23 @@ function doPost(e) {
     var lu = luAcao_(b, 'fechamento'); if (lu) return json_(lu);
     var p = luSessao_(b.tok);
     if (!p) return json_({ ok: false, erro: 'SESSAO', msg: 'Sua sessão terminou. Entre de novo.' });
+    if (String(b.action || '').indexOf('pdv') === 0) return json_(pdvAcao_(b, p));   // 1.3.0: app dos operadores
     var nv = nivel_(p);
     if (!nv) return json_({ ok: false, erro: 'SEM_ACESSO', msg: 'Você ainda não tem acesso ao Fechamento de Caixa. Peça ao gerente para liberar o seu código.' });
-    var quem = p.nome + ' (' + p.codigo + ')', grava = nv !== 'VER' && nv !== 'CANC', gerencia = nv === 'GERENCIAR';
+    var quem = p.nome + ' (' + p.codigo + ')', grava = nv !== 'VER' && nv !== 'CANC' && nv !== 'REL', gerencia = nv === 'GERENCIAR';
     if (nv === 'CANC' && b.action !== 'carregar') return json_({ ok: false, erro: 'SO_LEITURA', msg: 'Seu acesso é só para ver o relatório de vendas canceladas.' });
+    if (nv === 'REL' && ['carregar', 'salvar', 'banhoComparar'].indexOf(b.action) < 0 && b.action !== 'relTarefa') return json_({ ok: false, erro: 'SO_RELATORIOS', msg: 'Seu acesso é só para os relatórios do B2Click.' });
     var negado = { ok: false, erro: 'SO_LEITURA', msg: 'Seu acesso é só para ver. Peça ao gerente para liberar a edição.' };
     var soGerente = { ok: false, erro: 'SO_GERENTE', msg: 'Só quem gerencia o app pode fazer isso.' };
     switch (b.action) {
       case 'carregar': return json_(carregar_(b.desde, p, nv));
       case 'relCancVis': return json_(gerencia || ehGerente_(p) ? relCancSalvar_(b, quem) : soGerente);
+      case 'relTarefa': return json_(relPode_(p, nv) ? relTarefa_(p) : soGerente);
       case 'banhoComparar': return json_(relPode_(p, nv) ? banhoComparar_(b) : soGerente);
-      case 'salvar': return json_(grava ? salvar_(b.ops, quem, gerencia, relPode_(p, nv)) : negado);
+      case 'salvar': {
+        var soRel = !grava && relPode_(p, nv) && Array.isArray(b.ops) && b.ops.every(function (o) { return o && o.col === 'rel' && o.data != null; });   // líder de caixa e gerente anexam relatórios, sem apagar
+        return json_(grava || soRel ? salvar_(b.ops, quem, gerencia, relPode_(p, nv)) : negado);
+      }
       case 'relAcessos': return json_(gerencia || ehGerente_(p) ? relAcessos_(b, quem) : soGerente);
       case 'arquivoEnviar': return json_(grava ? arquivoEnviar_(b, quem) : negado);
       case 'arquivoBaixar': return json_(arquivoBaixar_(b.id));
@@ -168,16 +188,22 @@ function lerAba_(col) {
 }
 function carregar_(desde, p, nv) {
   var docs = {}, max = desde || '', rel = relPode_(p, nv), cv = rel ? 'todos' : relCancVer_(p);
+  var corte = Utilities.formatDate(new Date(Date.now() - PDV_DIAS * 86400000), 'America/Recife', 'yyyy-MM-dd');
   Object.keys(COLS).forEach(function (c) {
     docs[c] = [];
     if (nv === 'CANC' && c !== 'rel' && c !== 'cfg') return;   // só vê o relatório de canceladas
+    if (nv === 'REL' && c !== 'rel' && c !== 'cfg' && c !== 'mov') return;
     if (c === 'rel' && !rel && !cv) return;
     lerAba_(c).forEach(function (r) {
       var em = String(r[4] || ''); if (!r[0]) return;
       if (desde && em <= desde) return;
       if (c === 'rel' && !rel && String(r[0]).indexOf('canc-') !== 0) return;
       var d = null; try { d = JSON.parse(r[2]); } catch (e) { return; }
+      if (c === 'pdv' && !desde && d.status === 'CONFERIDO' && String(d.data) < corte) return;
       if (c === 'rel' && !rel && cv === 'proprio') d.linhas = (d.linhas || []).filter(function (x) { return mesmoNome_(x[5], p.nome); });
+      if (nv === 'REL' && c === 'mov') { if (d.tipo !== 'CAIXA') return; d = { data: d.data, tipo: d.tipo, cod: d.cod, turno: d.turno, nome: d.nome }; }   // só o nome do operador de cada abertura
+      if (nv === 'REL' && c === 'cfg' && String(r[0]) !== 'geral') return;
+      if (nv === 'REL' && c === 'cfg') d = { unidade: d.unidade, rel_troco_alto: d.rel_troco_alto, rel_troco_medio: d.rel_troco_medio, rel_canc_alto: d.rel_canc_alto, rel_tarefa: d.rel_tarefa };
       docs[c].push({ id: String(r[0]), data: d, v: Number(r[3]) || 1 });
       if (em > max) max = em;
     });
@@ -189,7 +215,7 @@ function carregar_(desde, p, nv) {
   }
   var pr = PropertiesService.getScriptProperties();
   return { ok: true, versao: VERSAO, ate: max || agora_(), completo: !desde, docs: docs, apagados: apagados,
-    pessoa: { codigo: p.codigo, nome: p.nome, nivel: nv, gerente: nv === 'GERENCIAR', admin: !!p.admin, edita: nv !== 'VER' && nv !== 'CANC', rel: rel, relCanc: cv || '', grupo: grupoDe_(p), ehGerente: ehGerente_(p) },
+    pessoa: { codigo: p.codigo, nome: p.nome, nivel: nv, gerente: nv === 'GERENCIAR', admin: !!p.admin, edita: nv !== 'VER' && nv !== 'CANC' && nv !== 'REL', rel: rel, liderCaixa: ehLiderCaixa_(p), relCanc: cv || '', grupo: grupoDe_(p), ehGerente: ehGerente_(p) },
     relCodigos: (nv === 'GERENCIAR' || ehGerente_(p)) ? relCodigos_() : [],
     relCancVis: (nv === 'GERENCIAR' || ehGerente_(p)) ? relCancCfg_() : null,
     colabs: rel ? colabsRel_(p) : [],
@@ -228,6 +254,7 @@ function salvar_(ops, quem, gerencia, rel) {
       if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, CAB.length).setValues(novas);
       apagar.sort(function (a, b) { return b - a; }).forEach(function (l) { sh.deleteRow(l); });
     });
+    pdvFormas_(ops);
     return { ok: true, em: em, res: res };
   } finally { lock.releaseLock(); }
 }
@@ -237,6 +264,81 @@ function carimbo_() {
   var pr = PropertiesService.getScriptProperties(), ult = pr.getProperty('ULT_EM') || '', em = agora_();
   if (em <= ult) em = ult + '1';   // mesma hora da gravação anterior: um sufixo mantém a ordem
   pr.setProperty('ULT_EM', em); return em;
+}
+
+/* ---------- 1.3.0: PDV Fechamento (app dos operadores: /fechamento-caixa/pdv/) ----------
+ * Quem entra: caixa e líder do posto (função no Parciais), gerente/admin, quem já tem acesso ao Fechamento e códigos liberados (cfg/pdv).
+ * O operador só lista, abre arquivos e corrige o que ele mesmo enviou. Não recebe nenhum outro dado do Fechamento. */
+function pdvCfg_() { var o = {}; lerAba_('cfg').forEach(function (r) { if (String(r[0]) === 'pdv') { try { o = JSON.parse(r[2]) || {}; } catch (e) { } } }); return o; }
+/** Nomes e códigos das formas de pagamento, aprendidos do relatório por forma (ajuda o leitor da fita). */
+function pdvFormas_(ops) {
+  try { var l = (ops || []).filter(function (o) { return o.col === 'rel' && String(o.id).indexOf('forma-') === 0 && o.data; }); var pr = PropertiesService.getScriptProperties(), m = JSON.parse(pr.getProperty('PDV_FORMAS') || '{}'), mud = false;
+    l.forEach(function (o) { (o.data.linhas || []).forEach(function (x) { var c = Number(x[0]), n = String(x[1] || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (c && n && m[c] !== n) { m[c] = n; mud = true; } }); });
+    if (mud) { var s = JSON.stringify(m); if (s.length < 8500) pr.setProperty('PDV_FORMAS', s); } return m; } catch (e) { return {}; }
+}
+function pdvPode_(p, c) {
+  if (p.admin || ehGerente_(p)) return true;
+  var cod = String(p.codigo).toLowerCase();
+  if ((c.codigos || []).some(function (x) { return String(x).toLowerCase() === cod; })) return true;
+  if (lerAcessos_().some(function (x) { return x.codigo.toLowerCase() === cod; })) return true;
+  if (p.posto && p.posto !== '*' && String(p.posto) !== String(c.posto || '16')) return false;
+  return (Array.isArray(c.grupos) ? c.grupos : ['caixa', 'lider']).indexOf(grupoDe_(p)) >= 0;
+}
+function pdvMeus_(p) {
+  var l = []; lerAba_('pdv').forEach(function (r) { try { var d = JSON.parse(r[2]); if (d.operador && String(d.operador.codigo) === String(p.codigo)) { d.id = String(r[0]); l.push(d); } } catch (e) { } });
+  return l.sort(function (a, b) { return String(b.enviado_em).localeCompare(String(a.enviado_em)); });
+}
+function pdvArqs_(d) { var o = {}, add = function (l) { (l || []).forEach(function (f) { if (f && f.asset) o[f.asset] = 1; }); };
+  add(d.fotos); (d.despesas || []).forEach(function (x) { add(x.fotos); }); (d.cheques || []).forEach(function (x) { add(x.fotos); }); (d.ajustes || []).forEach(function (x) { add(x.fotos); add([x.audio]); }); return o; }
+function pdvAcao_(b, p) {
+  var c = pdvCfg_(); if (!pdvPode_(p, c)) return { ok: false, erro: 'SEM_ACESSO', msg: 'O PDV Fechamento é para os operadores de caixa. Peça ao gerente para liberar o seu código.' };
+  var quem = p.nome + ' (' + p.codigo + ')';
+  if (b.action === 'pdvLista') return { ok: true, versao: VERSAO, pessoa: { codigo: p.codigo, nome: p.nome }, cfg: { def: c.def || {}, formas: pdvFormas_([]), tol: c.tol || 1 }, lista: pdvMeus_(p).slice(0, 12) };
+  if (b.action === 'pdvArquivo') return pdvArquivo_(b, quem);
+  if (b.action === 'pdvBaixar') { var id = String(b.id || ''); return pdvMeus_(p).some(function (d) { return pdvArqs_(d)[id]; }) ? arquivoBaixar_(id) : { ok: false, erro: 'Arquivo não encontrado nos seus fechamentos.' }; }
+  if (b.action === 'pdvEnviar') return pdvEnviar_(b, p, quem);
+  return { ok: false, erro: 'Ação desconhecida: ' + b.action };
+}
+function pdvArquivo_(b, quem) {
+  var mime = String(b.mime || '').split(';')[0]; if (!/^(image\/(jpeg|png|webp)|audio\/(webm|mp4|ogg|mpeg|aac|x-m4a))$/.test(mime)) return { ok: false, erro: 'Tipo de arquivo não aceito (' + mime + ').' };
+  if (!b.b64) return { ok: false, erro: 'Arquivo vazio.' };
+  var by = Utilities.base64Decode(b.b64); if (by.length > 12 * 1024 * 1024) return { ok: false, erro: 'Arquivo maior que 12 MB.' };
+  var ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3' }[mime] || 'm4a';
+  var f = pasta_().createFile(Utilities.newBlob(by, mime, String(b.nome || 'PDV').replace(/[\\\/:*?"<>|]/g, '-').slice(0, 120) + '.' + ext)); f.setDescription('PDV Fechamento: enviado por ' + quem + ' em ' + agora_());
+  return { ok: true, id: f.getId() };
+}
+/** Grava o fechamento do operador e já deixa o caixa pré-lançado (origem PDV) no Fechamento de Caixa. */
+function pdvEnviar_(b, p, quem) {
+  var d = b.doc || {}, v = d.val || {}, num = ['suprimento', 'dinheiro', 'trocos', 'sangrias', 'retiradas', 'liquido', 'informado', 'sf'];
+  if (!/^20\d{2}-\d{2}-\d{2}$/.test(String(d.data || ''))) return { ok: false, erro: 'Confira a data de abertura do turno.' };
+  var dif = (new Date(d.data + 'T12:00:00Z').getTime() - Date.now()) / 86400000; if (dif > 1.5 || dif < -40) return { ok: false, erro: 'A data ' + d.data.split('-').reverse().join('/') + ' parece errada. Confira na fita.' };
+  if (!/^\d{3,6}$/.test(String(d.cod || ''))) return { ok: false, erro: 'Confira o número do turno.' };
+  for (var i = 0; i < num.length; i++) { if (typeof v[num[i]] !== 'number' || !isFinite(v[num[i]]) || Math.abs(v[num[i]]) > 9999999) return { ok: false, erro: 'Confira os valores do movimento em dinheiro.' }; }
+  var lock = LockService.getScriptLock(); lock.waitLock(25000); var todos, movs;
+  try { todos = lerAba_('pdv').map(function (r) { try { var x = JSON.parse(r[2]); x.id = String(r[0]); return x; } catch (e) { return {}; } });
+    movs = lerAba_('mov').map(function (r) { try { var x = JSON.parse(r[2]); x.id = String(r[0]); return x; } catch (e) { return {}; } }); } finally { lock.releaseLock(); }
+  var ant = b.corrige ? todos.filter(function (x) { return x.id === String(b.corrige); })[0] : null;
+  if (b.corrige && (!ant || String(ant.operador.codigo) !== String(p.codigo))) return { ok: false, erro: 'Não achei o fechamento para corrigir.' };
+  var outro = todos.filter(function (x) { return x.id && x.data === d.data && Number(x.cod) === Number(d.cod) && (!ant || x.id !== ant.id); })[0];
+  if (outro) { if (String(outro.operador.codigo) !== String(p.codigo)) return { ok: false, erro: 'O turno ' + d.cod + ' já foi enviado por ' + outro.operador.nome + '. Confira o número na fita.' }; if (ant) return { ok: false, erro: 'Você já enviou o turno ' + d.cod + ' nesse dia.' }; ant = outro; }
+  if (ant && ant.status === 'CONFERIDO') return { ok: false, erro: 'O gerente já conferiu esse turno. Fale com ele para corrigir.' };
+  var id = ant ? ant.id : d.data + '-' + d.cod + '-' + Utilities.getUuid().slice(0, 6), em = agora_();
+  delete d.id; d.operador = { codigo: String(p.codigo), nome: p.nome }; d.status = 'ENVIADO'; d.enviado_em = em; d.vezes = ant ? (ant.vezes || 1) + 1 : 1; if (ant) d.primeiro_envio = ant.primeiro_envio || ant.enviado_em;
+  /* o que o gerente já tratou (despesa lançada, ajuste feito, cheque levado) continua tratado quando o operador corrige */
+  if (ant) ['despesas', 'cheques', 'ajustes'].forEach(function (k) { (d[k] || []).forEach(function (x) { delete x.feito; delete x.feito_em; var y = (ant[k] || []).filter(function (z) { return z.id === x.id; })[0]; if (y && y.feito) { x.feito = y.feito; x.feito_em = y.feito_em || ''; } }); });
+  else ['despesas', 'cheques', 'ajustes'].forEach(function (k) { (d[k] || []).forEach(function (x) { delete x.feito; delete x.feito_em; }); });
+  var ops = [], n2 = function (x) { return Math.round((Number(x) || 0) * 100) / 100; }, novo = { sangria: n2(v.sangrias), informado: n2(v.informado), suprimento: n2(v.suprimento), sf: n2(v.sf) };
+  var doDia = movs.filter(function (m) { return m.data === d.data && m.tipo === 'CAIXA'; }), igual = doDia.filter(function (m) { return Number(m.cod) === Number(d.cod) && m.origem !== 'RAPIDO'; })[0], meu = ant ? movs.filter(function (m) { return m.origem === 'PDV' && m.pdv_id === ant.id; })[0] : null;
+  var nomes = nomeN_(p.nome).split(' '), curto = nomes.slice(0, 2).join(' ');
+  if (meu && igual && igual.id !== meu.id) { ops.push({ col: 'mov', id: meu.id, data: null }); meu = null; }
+  if (meu || (igual && igual.origem === 'PDV')) { var m = meu || igual, x = JSON.parse(JSON.stringify(m)); delete x.id; ['sangria', 'informado', 'suprimento', 'sf'].forEach(function (k) { x[k] = n2(novo[k] + (Number(m[k]) || 0) - (m[k + '_pdv'] == null ? Number(m[k]) || 0 : Number(m[k + '_pdv']))); x[k + '_pdv'] = novo[k]; }); x.cod = Number(d.cod); x.data = d.data; x.turno = d.turno || null; x.inicio = d.abertura || ''; x.pdv_id = id; x.alterado_em = em; ops.push({ col: 'mov', id: m.id, data: x }); d.mov_id = m.id; }
+  else if (igual) { d.mov_id = igual.id; }   // o print do B2Click já foi lançado: não mexe
+  else { var mid = d.data + '-pdv' + d.cod, ord = Math.max.apply(null, [0].concat(movs.filter(function (m) { return m.data === d.data; }).map(function (m) { return Number(m.ordem) || 0; }))) + 1;
+    ops.push({ col: 'mov', id: mid, data: { data: d.data, ordem: ord, tipo: 'CAIXA', cod: Number(d.cod), turno: d.turno || null, inicio: d.abertura || '', nome: curto, transacao: 'Sangria/Deposito/VR. Infor.', sf: novo.sf, sangria: novo.sangria, informado: novo.informado, suprimento: novo.suprimento, sf_pdv: novo.sf, sangria_pdv: novo.sangria, informado_pdv: novo.informado, suprimento_pdv: novo.suprimento, origem: 'PDV', pdv_id: id, criado_em: em } }); d.mov_id = mid;
+    doDia.forEach(function (m) { if (m.origem === 'RAPIDO' && ((m.cod && Number(m.cod) === Number(d.cod)) || (!m.cod && nomeN_(m.nome).split(' ')[0] === nomes[0]))) ops.push({ col: 'mov', id: m.id, data: null }); }); }
+  ops.push({ col: 'pdv', id: id, data: d });
+  var g = salvar_(ops, quem, false, false); if (!g.ok) return g; log_(quem, 'pdvEnviar', d.data + ' turno ' + d.cod + ' sf ' + novo.sf + (ant ? ' (correção)' : ''));
+  return { ok: true, id: id };
 }
 
 /* ---------- arquivos (fichas, recibos, relatórios razão) ---------- */
