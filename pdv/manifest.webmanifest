@@ -1,0 +1,15 @@
+{
+  "name": "PDV Fechamento - Postos Pichilau",
+  "short_name": "PDV Fechamento",
+  "description": "Conferência do caixa pelo operador: foto da fita do B2Click, soma por forma de pagamento, sangrias, despesas, cheques e ajustes",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EEF1F5",
+  "theme_color": "#13509B",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
