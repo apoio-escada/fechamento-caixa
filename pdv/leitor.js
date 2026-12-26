@@ -123,8 +123,8 @@
     const full = L.map(l => l.t).join('\n'); let m;
     const linha = re => L.find(l => re.test(l.n));
     const lt = L.find(x => /MERO T\w*RNO|N\wMERO T/.test(x.n));
-    if (lt) { await soNum(); const u = lt.w.filter(z => /\d/.test(z.text)); const cds = []; const add = t => { const q = /^0{3,}(\d{3,6})$/.exec(String(t).replace(/\D/g, '')); if (q) cds.push(+q[1]); }; add(lt.t.replace(/^.*?RNO/i, ''));
-      if (u.length) for (const j of [0, 1, 2]) add(await reler({ b: u[0].bbox }, u[0].bbox.x0 - cw * 0.6, u[0].bbox.x0 + cw * 9.8, j, true)); const g = (exato ? cds[0] : cds.find(v => cds.filter(q => q === v).length >= 2)) || null; o.cab.cod = g; }
+    if (lt) { await soNum(); const u = lt.w.filter(z => /\d/.test(z.text)); const cds = []; const add = t => { const q = /^0{3,}([1-9]\d{2,5})$/.exec(String(t).replace(/\D/g, '')); if (q) cds.push(+q[1]); }; add(lt.t.replace(/^.*?RNO/i, ''));
+      if (u.length) for (const j of [0, 1, 2]) add(await reler({ b: u[0].bbox }, u[0].bbox.x0 - cw * 0.6, Math.max(u[0].bbox.x0 + cw * 9.8, u[0].bbox.x1 + cw * 0.7), j, true)); const g = (exato ? cds[0] : cds.find(v => cds.filter(q => q === v).length >= 2)) || null; o.cab.cod = g; }
     const dt = t => { const q = /(\d{2})\/(\d{2})\/(20\d{2})/.exec(t || ''); return q && +q[2] >= 1 && +q[2] <= 12 && +q[1] <= 31 ? `${q[3]}-${q[2]}-${q[1]}` : null; }, hr = t => { const q = /(\d{2}):\s?(\d{2}):\s?(\d{2})/.exec(t || ''); return q ? `${q[1]}:${q[2]}:${q[3]}` : ''; };
     let l = linha(/^\W*(ABERTURA|A\w{1,2} ?R?TURA|\w{0,2} ?\w{2,4}TURA)\b/); if (l) { o.cab.data = dt(l.t); o.cab.abertura = hr(l.t); if (!o.cab.abertura) { await soNum(':/'); const u = l.w.filter(z => /\d/.test(z.text)); if (u.length) for (const j of [0, 1, 2]) { const h0 = hr((await reler({ b: u[0].bbox }, u[0].bbox.x0 + cw * 13.4, u[0].bbox.x0 + cw * 22.6, j, true)).replace(/\s/g, '')); if (h0) { o.cab.abertura = h0; break; } } } }
     l = linha(/^\W*F\wCHAMENTO\b.*\d/); if (l) { if (!o.cab.data) o.cab.data = dt(l.t); o.cab.fechamento = hr(l.t); }

@@ -87,7 +87,10 @@ const rot = f => D.formas.filter(x => x.nome === f.nome).length > 1 && f.cod ? `
 const cara = sf => sf == null ? '' : sf >= 0 ? '😄' : '🤔';
 const quanto = sf => sf == null ? '' : sf > 0 ? 'Sobra' : sf < 0 ? 'Falta' : 'Certinho';
 const faltaCampo = () => { const f = []; if (!D.cod) f.push('número do turno'); if (!/^\d{4}-\d{2}-\d{2}$/.test(D.data || '')) f.push('data'); for (const [k, n] of vis()) if (D.val[k] == null) f.push(n.toLowerCase()); return f; };
-const passoOk = i => i === 0 ? !faltaCampo().length : i === 1 ? D.formas.length > 0 && D.formas.filter(precisa).every(f => estado(f).c === 'ok') : i === 2 ? D.sangrias.every(s => s.visto) && D.viu > 2 : i === 3 ? D.viu > 3 : false;
+/* número do turno com cara de errado: curto demais (pedaço do número) ou muito longe dos últimos turnos da própria pessoa */
+const turnoRuim = d => { if (!FL('turnoConf') || !d || !d.cod || d.turnoOk === d.cod) return ''; const t = String(d.cod); if (t.length < 4) return `O número do turno (${t}) parece incompleto. Olhe na fita e digite o número inteiro.`;
+  const u = Math.max(0, ...ENVIADOS.filter(e => e.id !== d.id && String(e.cod).length >= 4).map(e => +e.cod || 0)); return u && Math.abs(d.cod - u) > 400 ? `O número do turno (${t}) está muito longe do seu último, que foi ${u}. Confira na fita.` : ''; };
+const passoOk = i => i === 0 ? !faltaCampo().length && !turnoRuim(D) : i === 1 ? D.formas.length > 0 && D.formas.filter(precisa).every(f => estado(f).c === 'ok') : i === 2 ? D.sangrias.every(s => s.visto) && D.viu > 2 : i === 3 ? D.viu > 3 : false;
 
 function novo() { return { id: '', rid: uid(), dono: PESSOA.codigo, criado: new Date().toISOString(), passo: 0, viu: 0, data: '', cod: null, caixa: null, turno: null, abertura: '', fechamento: '', nomeFita: '', val: Object.fromEntries(VAL.map(([k]) => [k, null])), lido: {}, duvida: [], sangrias: [], opnf: [], formas: [], fotos: [], despesas: [], cheques: [], ajustes: [], obs: '' }; }
 
@@ -99,7 +102,7 @@ function moldura() {
   $('#passos').innerHTML = PASSOS.map((p, i) => `<li ${i === D.passo ? 'aria-current="step"' : ''} class="${passoOk(i) ? 'feito' : ''}"><button data-p="${i}">${p}</button></li>`).join('');
   $$('#passos button').forEach(b => b.onclick = () => ir(+b.dataset.p));
   $('#rodape').innerHTML = `<div><button class="btn alt" id="bVolta">${D.passo ? 'Voltar' : 'Sair'}</button>${D.passo < 4 ? `<button class="btn p" id="bVai">Continuar: ${D.passo === 2 ? 'ajustes' : PASSOS[D.passo + 1].toLowerCase()}</button>` : '<button class="btn orange p" id="bEnvia">Assinar e enviar</button>'}</div>`;
-  $('#bVolta').onclick = () => D.passo ? ir(D.passo - 1) : inicio(); if ($('#bVai')) $('#bVai').onclick = () => ir(D.passo + 1); if ($('#bEnvia')) $('#bEnvia').onclick = enviar;
+  $('#bVolta').onclick = () => D.passo ? ir(D.passo - 1) : inicio(); if ($('#bVai')) $('#bVai').onclick = () => { const tr = D.passo === 0 && (D.fotos.length || D.manual || (D.arquivos || []).length) ? turnoRuim(D) : ''; if (tr && !$('#tOk')) { pinta(); } if (tr) { const i = $('[data-c=cod]'); i.scrollIntoView({ block: 'center' }); i.focus(); i.select(); return toast('Confira o número do turno.'); } ir(D.passo + 1); }; if ($('#bEnvia')) $('#bEnvia').onclick = enviar;
 }
 function ir(p) { D.passo = p; if (p === 1) { juntaPre(); buscaPre(); } D.viu = Math.max(D.viu, p); salva(); pinta(); window.scrollTo(0, 0); }
 function pinta() { if (NASOMA) return telaSomas(); if (!D) return telaInicio(); clearInterval(tkV); VENDO = null; [pFita, pConferir, pSangrias, pOutros, pEnviar][D.passo](); moldura(); poeFotos(); }
@@ -181,20 +184,21 @@ function telaVer(e) {
 /* ---------- 1. fita ---------- */
 let LENDO = '', PARTES = [];
 function pFita() {
-  const f = faltaCampo(), v = D.val, ch = (D.arquivos || []).length, leu = D.fotos.length > 0 || D.manual || ch > 0, st = situ(D), fecha = st === 'ok';
+  const f = faltaCampo(), v = D.val, ch = (D.arquivos || []).length, leu = D.fotos.length > 0 || D.manual || ch > 0, st = situ(D), fecha = st === 'ok', tr = turnoRuim(D);
   $('#tela').innerHTML = `<h2>Fotografe a fita do fechamento</h2><p class="lead">Do "Fechamento turno" até a assinatura. Se for comprida, tire 2 ou 3 fotos seguidas, de perto, com boa luz e a fita esticada. Se tiver o PDF do B2Click, é só anexar.</p>
    ${ch ? `<div class="aviso ok">O arquivo do fechamento já chegou do computador (${ch}). Não precisa fotografar.</div>` : ''}
    <div class="card">${D.fotos.length ? `<div class="fotos">${D.fotos.map((x, i) => fig(x, `data-tf="${i}"`)).join('')}</div>` : ''}
    ${LENDO ? `<div class="aviso info lendo" id="lendo"><span>${h(LENDO)}</span></div>` : botoesFoto('fita', D.fotos.length ? 'Mais uma foto' : 'Fotografar a fita')}
    ${!leu && !LENDO ? '<button class="btn alt sm" id="bMao" style="margin-top:10px">Digitar sem foto</button>' : ''}</div>
    ${leu && !LENDO ? `${f.length ? `<div class="aviso bad">Não consegui ler: ${h(f.join(', '))}. Olhe na fita e digite.</div>` : fecha ? '<div class="aviso ok">A conta da fita fecha. Só confira se os números estão iguais ao papel.</div>' : st === 'bad' ? '<div class="aviso bad">A conta não fecha: algum valor abaixo pode estar diferente da fita. Confira um por um.</div>' : '<div class="aviso info">Confira se estes números estão iguais ao papel.</div>'}
-   <div class="card"><h3>Turno</h3><div class="g2"><label class="f ${D.cod ? '' : 'falta'}">Número do turno<input data-c="cod" inputmode="numeric" value="${h(D.cod ?? '')}" placeholder="ex.: 5185"></label><label class="f ${D.data ? '' : 'falta'}">Data de abertura<input type="date" data-c="data" value="${h(D.data)}"></label>
+   <div class="card"><h3>Turno</h3>${tr ? `<div class="aviso bad" id="tOk" style="margin:0 0 10px">⚠️ ${h(tr)}${String(D.cod).length > 2 ? '<br><button class="btn sm alt" id="bTok" style="margin-top:8px">O número está certo</button>' : ''}</div>` : ''}<div class="g2"><label class="f ${D.cod && !tr ? '' : 'falta'}">Número do turno<input data-c="cod" inputmode="numeric" value="${h(D.cod ?? '')}" placeholder="ex.: 5185"></label><label class="f ${D.data ? '' : 'falta'}">Data de abertura<input type="date" data-c="data" value="${h(D.data)}"></label>
      <label class="f">Caixa<input data-c="caixa" inputmode="numeric" value="${h(D.caixa ?? '')}"></label><label class="f">Turno<input data-c="turno" inputmode="numeric" value="${h(D.turno ?? '')}"></label></div></div>
    <div class="card"><h3>Movimento em dinheiro</h3><div class="g2">${vis().map(([k, n]) => `<label class="f ${v[k] == null ? 'falta' : D.duvida.includes(k) && !fecha ? 'duv' : ''}">${n}<input data-v="${k}" inputmode="${k === 'sf' ? 'text' : 'decimal'}" value="${v[k] == null ? '' : fN(v[k])}"></label>`).join('')}</div>
    <p class="small muted" style="margin:0">Falta vai com sinal de menos, assim: −12,50.</p></div>` : ''}`;
   if ($('#bMao')) $('#bMao').onclick = () => { D.manual = true; D.data = D.data || hoje(); salva(); pinta(); };
   ligaFotos('fita', $('#tela'), lerFita);
   $$('[data-tf]').forEach(b => b.onclick = () => { D.fotos.splice(+b.dataset.tf, 1); salva(); pinta(); });
+  if ($('#bTok')) $('#bTok').onclick = () => { D.turnoOk = D.cod; salva(); pinta(); };
   $$('[data-c]').forEach(i => i.onchange = () => { const k = i.dataset.c; D[k] = k === 'data' ? i.value : parseInt(i.value, 10) || null; salva(); pinta(); });
   $$('[data-v]').forEach(i => i.onchange = () => { const k = i.dataset.v; D.val[k] = pBR(i.value.replace(/[−–]/g, '-')); D.duvida = D.duvida.filter(x => x !== k); if (k === 'dinheiro') { const f0 = D.formas.find(x => x.nome === 'DINHEIRO'); if (f0 && D.val[k] != null) f0.total = D.val[k]; } salva(); pinta(); });
 }
@@ -449,7 +453,7 @@ async function enviaDepois(id, X, d) { if (ENVIANDO) return; ENVIANDO = true; co
 let ENVIANDO = false;
 const limpaF = f => ({ asset: f.asset, mime: f.mime, ...(f.nome ? { nome: f.nome } : {}), ...(f.seg ? { seg: f.seg } : {}) });
 async function sobe(lista, nome, diz) { const F = lista.filter(f => !f.asset); for (const [i, f] of F.entries()) { diz(`Enviando arquivo ${i + 1} de ${F.length}…`); const bl = await op('blob', 'readonly', s => s.get(f.k)); if (!bl) throw new Error('Um arquivo sumiu do aparelho. Anexe de novo antes de enviar.'); const j = await api('pdvArquivo', { nome: `${nome} ${f.k}`, mime: bl.type, b64: await ARQ.b64(bl) }); f.asset = j.id; f.mime = bl.type; if (D) salva(); } }
-function pendencias() { const p = []; const fc = faltaCampo(); if (fc.length) p.push([0, 'Falta preencher: ' + fc.join(', '), 1]); else if (situ(D) === 'bad') p.push([0, 'A conta do dinheiro não fecha com a fita']);
+function pendencias() { const p = []; const fc = faltaCampo(); if (fc.length) p.push([0, 'Falta preencher: ' + fc.join(', '), 1]); else if (situ(D) === 'bad') p.push([0, 'A conta do dinheiro não fecha com a fita']); if (turnoRuim(D)) p.push([0, turnoRuim(D)]);
   for (const f of D.formas) { const e = estado(f); if (e.c === 'bad') p.push([1, `${rot(f)}: ${e.t.toLowerCase().replace('r$', 'R$')}`]); else if (!e.c && precisa(f)) p.push([1, `${rot(f)}: ainda não somada`]); } for (const o of D.opnf) if (o.contei !== o.qtd) p.push([1, `${o.nome}: ${o.contei == null ? 'não contada' : `contou ${o.contei}, a fita mostra ${o.qtd}`}`]);
   if (talvezEsqueceu(D)) p.push([3, `Falta de ${fR(D.val.sf)} com valor informado 0,00: esqueceu a sangria ou o dinheiro?`]);
   const nv = D.sangrias.filter(s => !s.visto).length; if (nv) p.push([2, `${nv} sangria(s) sem marcar`]); const t = r2(D.sangrias.reduce((s, x) => s + (x.valor || 0), 0)); if (D.val.sangrias != null && Math.abs(t - D.val.sangrias) > 0.004) p.push([2, 'As sangrias não somam o total da fita']); return p; }
