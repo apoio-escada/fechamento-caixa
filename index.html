@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fechamento de Caixa – Escada BR</title>
+<title>Conferência de Caixas – Escada BR</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#13509B">
@@ -73,7 +73,7 @@ dialog::backdrop{background:rgba(10,16,24,.55)}
 </style>
 <header class="top">
   <div class="l1">
-    <h1 id="ttl">Fechamento de caixa<small id="sub">Escada BR · carregando…</small></h1>
+    <h1 id="ttl">Conferência de Caixas<small id="sub">Escada BR · carregando…</small></h1>
     <div class="dnav">
       <button id="dPrev" aria-label="Dia anterior">‹</button>
       <input type="date" id="dSel" aria-label="Dia do fechamento">
@@ -549,10 +549,10 @@ main{max-width:1560px}
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=1.7.0"></script>
-<script src="../parciais-venda/login-unico.js?v=1.1.3"></script>
-<script src="adaptador.js?v=1.7.0"></script>
-<script src="calc.js?v=1.7.0"></script>
+<script src="config.js?v=1.7.1"></script>
+<script src="../parciais-venda/login-unico.js?v=1.1.4"></script>
+<script src="adaptador.js?v=1.7.1"></script>
+<script src="calc.js?v=1.7.1"></script>
 <script src="pdv/leitor.js?v=1.1.0"></script>
 <script>
 {
@@ -1404,7 +1404,7 @@ function xNume(E,wb,de,ate){const ws=wb.addWorksheet('1 - NUMERÁRIO',{views:[{s
     if(!x.tem)for(let c=1;c<=11;c++)row.getCell(c).font={size:9,color:{argb:'FF808080'}};
     ln++}
   ws.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'4:4'}}
-$('#exXls').onclick=()=>comExcel(async E=>{const [de,ate]=exPeriodo();const wb=new E.Workbook();wb.creator='App Fechamento de Caixa';
+$('#exXls').onclick=()=>comExcel(async E=>{const [de,ate]=exPeriodo();const wb=new E.Workbook();wb.creator='App Conferência de Caixas';
   if(S.ex.tipo==='fluxo'){xFluxo(E,wb,de,ate);xNume(E,wb,de,ate)}else{xNume(E,wb,de,ate);xFluxo(E,wb,de,ate)}
   await salvaExcel(`EXTRATO ${de.slice(8)}.${de.slice(5,7)} a ${ate.slice(8)}.${ate.slice(5,7)}.${ate.slice(0,4)} - ESCADA BR.xlsx`,wb)});
 
@@ -1503,7 +1503,7 @@ $('#fd_add').onclick=async()=>{const p=ffAberta();if(!p)return;const v=r2(pBR($(
   const fs_=[...$('#fd_rec').files];const recs=S.ffPre?S.ffPre.fotos.slice():[];rec=recs[0]||null;if(fs_.length){const as=await claude.use('assets');if(as){try{for(const f of fs_)recs.push((await as.upload(f)).id);rec=recs[0]}catch(e){toast(e&&e.message||'Recibo não enviado');b.disabled=false;return}}}
   try{await grava('ffd/'+uid(),{numero:p.numero,data:$('#fd_data').value,categoria:$('#fd_cat').value,historico:$('#fd_hist').value.trim().toUpperCase(),valor:v,recibo:rec,recibos:recs,criado:new Date().toISOString()});$('#fd_val').value='';$('#fd_hist').value='';$('#fd_rec').value='';['fc_nf','fc_bico'].forEach(i=>{if($('#'+i))$('#'+i).value=''});toast('Despesa incluída');await pdvDespFeita()}catch{}b.disabled=false};
 function baixaFF_v130(p,D){comExcel(async E=>{const c=cfg();const K=ffCalc(p,D);const G=ffGrupos(D);const un=String(p.unidade||c.unidade||'').toUpperCase().replace(/^POSTO\s+(PICHILAU\s+)?/,'');
-  const wb=new E.Workbook();wb.creator='App Fechamento de Caixa';const ws=wb.addWorksheet('3 - FUNDO FIXO',{views:[{showGridLines:false}]});
+  const wb=new E.Workbook();wb.creator='App Conferência de Caixas';const ws=wb.addWorksheet('3 - FUNDO FIXO',{views:[{showGridLines:false}]});
   const W={A:1.6,B:1.1,C:30.9,D:30,E:8.6,F:18.4,G:18.1,H:0.7,I:2.3,J:15.9,K:16.3,L:11.3,M:13.9,N:3,O:52,P:15};for(const [k,v] of Object.entries(W))ws.getColumn(k).width=v;
   const F_=(a)=>ws.getCell(a);const st=(a,o)=>{const x=F_(a);if(o.v!==undefined)x.value=o.v;x.font={name:'Calibri',size:o.sz||10,bold:!!o.b,color:{argb:o.fc||'FF000000'}};if(o.fill)x.fill=xFill(o.fill);if(o.bd)x.border=o.bd;x.alignment={horizontal:o.h||undefined,vertical:o.va||'middle',wrapText:!!o.w};if(o.fmt)x.numFmt=o.fmt;return x};
   const mg=(r,o)=>{ws.mergeCells(r);const [a]=r.split(':');st(a,o);for(const row of rangeCells(r))row.border=o.bd||{}};
@@ -1545,7 +1545,7 @@ function baixaFF_v130(p,D){comExcel(async E=>{const c=cfg();const K=ffCalc(p,D);
 /* ---------- Excel do mês (Painel) ---------- */
 $('#bRapSg').onclick=()=>S.podeGravar?dlgRapido('sg'):toast('Seu acesso é só para ver.');$('#bRapSp').onclick=()=>S.podeGravar?dlgRapido('sp'):toast('Seu acesso é só para ver.');
 $('#btnExp').onclick=()=>comExcel(async E=>{const d=S.dia_sel;const ym=d.slice(0,7);const de=ym+'-01';const fimM=addD(isoL(new Date(+ym.slice(0,4),+ym.slice(5,7),0,12)),0);const ate=fimM<d?fimM:fimM;
-  const wb=new E.Workbook();wb.creator='App Fechamento de Caixa';xNume(E,wb,de,ate);xFluxo(E,wb,de,ate);
+  const wb=new E.Workbook();wb.creator='App Conferência de Caixas';xNume(E,wb,de,ate);xFluxo(E,wb,de,ate);
   const w2=wb.addWorksheet('RAZÃO POSTO');w2.columns=[{width:11},{width:16},{width:14},{width:13},{width:14},{width:14},{width:12},{width:14},{width:14},{width:15},{width:15},{width:16},{width:15},{width:18}];
   xCab(w2,['DATA','SALDO RAZÃO POSTO','SALDO APP','DIFERENÇA','DÉBITOS','CRÉDITOS','CAIXA (CÓD.)','SANGRIA RAZÃO','SANGRIA APP','INFORMADO RAZÃO','INFORMADO APP','SUPRIMENTO RAZÃO','SUPRIMENTO APP','LIDO EM'],1);
   let ln=2;for(const x of [...S.razao.values()].filter(x=>x.data.startsWith(ym)).sort((a,b)=>a.data.localeCompare(b.data))){const ap=saldoAte(x.data);w2.getRow(ln++).values=[dataX(x.data),x.saldo,ap,r2(ap-x.saldo),x.debitos,x.creditos,'','','','','','','',new Date(x.lido_em).toLocaleString('pt-BR')];
@@ -1696,7 +1696,7 @@ async function notasCompFC(box){const N=S.nt;box.innerHTML='<p class="small mute
   $$('[data-nv]',box).forEach(b=>b.onclick=()=>{N.fil=b.dataset.nv==='ajustes'?'ajustes':b.dataset.nv;notasCompFC(box)});
   $('#ncOk').onclick=async e=>{const t=$('#ncT').value.trim();if(!t)return toast('Escreva a anotação');if(kind==='app'&&!N.print)return toast('Espere o print da tela');const para=$('#ncPara').value;e.target.disabled=true;e.target.textContent='Publicando…';
     const agoraS=new Date().toISOString().replace('T',' ').slice(0,19);const quem=((window.FC_INFO||{}).pessoa||{}).nome||'';
-    try{await parcApi('regSalvar',{tipo:'nota',reg:{t,ref:'Fechamento de Caixa',kind,tela:kind==='app'?N.print.tela:telaFC(),...(para?{para,paraNome:'administrador'}:{}),...(kind==='app'?{st:'aberto',mini:N.print.mini,stHist:[{st:'aberto',em:agoraS,por:quem}]}:{})},arquivos:kind==='app'?[N.print.arq]:[]});
+    try{await parcApi('regSalvar',{tipo:'nota',reg:{t,ref:'Conferência de Caixas',kind,tela:kind==='app'?N.print.tela:telaFC(),...(para?{para,paraNome:'administrador'}:{}),...(kind==='app'?{st:'aberto',mini:N.print.mini,stHist:[{st:'aberto',em:agoraS,por:quem}]}:{})},arquivos:kind==='app'?[N.print.arq]:[]});
       toast('Publicado');N.print=null;if(kind==='app'){N.kind='anotacao';N.fil='ajustes'}notasCompFC(box)}catch(er){e.target.disabled=false;e.target.textContent='Publicar';toast(er.message)}};
   const responder=async(id,t,st)=>{await parcApi('regNotaResponder',{id,t,st});notasCompFC(box);avisoNotasFC()};
   $$('[data-ncr]',box).forEach(b=>{const inp=box.querySelector(`[data-ncrt="${CSS.escape(b.dataset.ncr)}"]`);const ir=async()=>{const t=inp.value.trim();if(!t)return;b.disabled=true;try{await responder(b.dataset.ncr,t,'')}catch(er){b.disabled=false;toast(er.message)}};b.onclick=ir;inp.onkeydown=e=>{if(e.key==='Enter')ir()}});
@@ -1857,7 +1857,7 @@ function ffFormHTML(p,D){const c=cfg();const K=ffCalc(p,D);const G=ffLinhas(ffGr
    <tr><td class="lin">------------------------------------</td><td class="lin">------------------------------------</td><td class="lin">------------------------------------</td></tr>
    <tr><td class="c b nb">${h(p.solicitante||'')}</td><td class="c b nb">${h(p.gestor||'')}</td><td class="c b nb">AUDITOR</td></tr></table></div></div>`}
 function baixaFF(p,D){comExcel(async E=>{const c=cfg();const K=ffCalc(p,D);const G=ffLinhas(ffGrupos(D));const un=String(p.unidade||c.unidade||'').toUpperCase().replace(/^POSTO\s+(PICHILAU\s+)?/,'');
-  const wb=new E.Workbook();wb.creator='App Fechamento de Caixa';const ws=wb.addWorksheet('3 - FUNDO FIXO',{views:[{showGridLines:false}]});
+  const wb=new E.Workbook();wb.creator='App Conferência de Caixas';const ws=wb.addWorksheet('3 - FUNDO FIXO',{views:[{showGridLines:false}]});
   const W={A:1.5,B:30,C:22,D:17,E:6.5,F:13.5,G:1.5};for(const [k,v] of Object.entries(W))ws.getColumn(k).width=v;
   const BD=XBORDA;const st=(a,o)=>{const x=ws.getCell(a);if(o.v!==undefined)x.value=o.v;x.font={name:'Calibri',size:o.sz||9,bold:!!o.b};if(o.fill)x.fill=xFill(o.fill);if(o.bd)x.border=o.bd;x.alignment={horizontal:o.h||undefined,vertical:'middle',wrapText:!!o.w};if(o.fmt)x.numFmt=o.fmt;return x};
   const mg=(r,o)=>{ws.mergeCells(r);st(r.split(':')[0],o);if(o.bd){const [a,b]=r.split(':');const ca=ws.getCell(a),cb=ws.getCell(b);for(let i=ca.row;i<=cb.row;i++)for(let j=ca.col;j<=cb.col;j++)ws.getRow(i).getCell(j).border=o.bd}};
@@ -1911,7 +1911,7 @@ function dlgMenus(a,i){const atual=new Set(menusDe(a.codigo,a.nivel));const dlg=
 let ULT_USO=Date.now(),BLOQ=false;
 function bloqueioMin(){return Math.max(5,+(cfg().bloqueio_min||60))}
 function bloquear(motivo){if(BLOQ)return;const s=window.LU&&LU.sessao();if(!s||!s.pessoa)return;BLOQ=true;const p=s.pessoa;const ov=document.createElement('div');ov.id='trava';
-  ov.innerHTML=`<div class="tvBg"></div><div class="mpArte" aria-hidden="true"><img class="mpLogo" src="logo-pichilau.png?v=1.6.0" alt=""><div class="mp"><i>Mais</i><b>Pichilau</b><span>POSTOS PICHILAU · AL · PE · PB</span></div></div><form id="ftr" autocomplete="off"><div style="font-size:34px">🔒</div><h3 style="margin:4px 0">Fechamento de Caixa</h3><p class="small muted" style="margin:0 0 10px">${h(motivo)}</p>
+  ov.innerHTML=`<div class="tvBg"></div><div class="mpArte" aria-hidden="true"><img class="mpLogo" src="logo-pichilau.png?v=1.6.0" alt=""><div class="mp"><i>Mais</i><b>Pichilau</b><span>POSTOS PICHILAU · AL · PE · PB</span></div></div><form id="ftr" autocomplete="off"><div style="font-size:34px">🔒</div><h3 style="margin:4px 0">Conferência de Caixas</h3><p class="small muted" style="margin:0 0 10px">${h(motivo)}</p>
    <label class="f">Código<input value="${h(p.codigo)} · ${h(p.nome||'')}" disabled></label><label class="f">${p.tipo==='pin'?'PIN':'Senha'}<input type="password" id="tr_s" inputmode="${p.tipo==='pin'?'numeric':'text'}" autocomplete="current-password" required></label>
    <p class="small neg" id="tr_e" style="min-height:18px;margin:0 0 6px"></p><button class="btn" style="width:100%">Entrar</button><button type="button" class="btn alt" id="tr_out" style="width:100%;margin-top:8px">Entrar com outro código</button></form>`;
   document.body.appendChild(ov);setTimeout(()=>{const i=$('#tr_s');i&&i.focus()},50);
@@ -2088,7 +2088,7 @@ function rRelLido(){const box=$('#relLido');const L=S.relLido;if(!L){box.innerHT
    +(L.some(R=>!R.erro)?`<p class="small muted">Gravar substitui os dias desse período que já estavam no app.</p><div class="row"><button class="btn" id="relGrava">Gravar</button><button class="btn alt" id="relDesc">Descartar</button></div>`:'');
   const g=$('#relGrava');if(g)g.onclick=async()=>{g.disabled=true;g.textContent='Gravando…';try{let n=0;for(const R of L.filter(R=>!R.erro))n+=await relGravar(R);const R0=L.find(R=>!R.erro);if(R0&&R0.per){S.relV.de=R0.per[0];S.relV.ate=R0.per[1];S.relV.aba=R0.tipo==='troco'?'troco':R0.tipo==='canc'?'canc':R0.tipo==='forma'?'forma':'fichas'}S.relLido=null;toast(`Gravado: ${n} dia(s)`);rRelatorios()}catch(e){toast(errDb(e));g.disabled=false;g.textContent='Gravar'}};
   const dz=$('#relDesc');if(dz)dz.onclick=()=>{S.relLido=null;rRelLido()}}
-function relExcel(){const X=S.relX;if(!X){toast('Abra um relatório primeiro');return}comExcel(async E=>{const wb=new E.Workbook();wb.creator='App Fechamento de Caixa';
+function relExcel(){const X=S.relX;if(!X){toast('Abra um relatório primeiro');return}comExcel(async E=>{const wb=new E.Workbook();wb.creator='App Conferência de Caixas';
   const aba=(nome,cab,linhas,larg)=>{const ws=wb.addWorksheet(nome,{views:[{state:'frozen',ySplit:1}]});ws.columns=larg.map(w=>({width:w}));xCab(ws,cab,1);linhas.forEach((l,i)=>{const r=ws.getRow(i+2);r.values=l;r.font={size:9};for(let c=1;c<=cab.length;c++){r.getCell(c).border=XBORDA;if(typeof l[c-1]==='number'&&!Number.isInteger(l[c-1]))r.getCell(c).numFmt=XFMT}})};
   const n2=relExcel2(E,wb,aba);if(n2){await salvaExcel(n2,wb);return}
   if(X.tipo==='troco'){aba('RANKING TROCO',['#','Operador/abertura','Aberturas','Dias','Vendas c/ troco','Total pago','Total troco','Troco médio','Maior troco',`≥ ${X.lim2}`,`≥ ${X.lim}`,'NF-e'],X.R.map((g,i)=>[i+1,S.relV.por==='op'?g.nome:g.k+' '+g.nome,[...g.cods].join(', '),g.dias.size,g.n,r2(g.pago),r2(g.troco),r2(g.troco/g.n),g.max,g.a1,g.a2,g.nfe]),[4,30,16,6,10,14,14,12,12,8,8,6]);

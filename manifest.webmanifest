@@ -1,7 +1,7 @@
 {
-  "name": "Fechamento de Caixa - Postos Pichilau",
-  "short_name": "Fechamento",
-  "description": "Fechamento de caixa do posto: turnos dos caixas, numerário, ajustes, conferência com o razão, fichas e fundo fixo",
+  "name": "Conferência de Caixas - Postos Pichilau",
+  "short_name": "Conferência",
+  "description": "Conferência dos caixas do posto: turnos dos caixas, numerário, ajustes, conferência com o razão, fichas e fundo fixo",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

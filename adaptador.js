@@ -144,7 +144,7 @@
 
   /* ---------- login e início ---------- */
   window.FC_INICIAR = async function () {
-    LU.config({ app: 'fechamento', nome: 'Fechamento de Caixa', servidor: C.API_URL, aoSair: () => { }, aoMudar: () => location.reload() });
+    LU.config({ app: 'fechamento', nome: 'Conferência de Caixas', servidor: C.API_URL, aoSair: () => { }, aoMudar: () => location.reload() });
     const s = LU.sessao() || await LU.entrar();
     if (!s) return false;
     await sync();
