@@ -513,10 +513,10 @@ main{max-width:1560px}
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=1.4.0"></script>
+<script src="config.js?v=1.4.1"></script>
 <script src="../parciais-venda/login-unico.js?v=1.1.2"></script>
-<script src="adaptador.js?v=1.4.0"></script>
-<script src="calc.js?v=1.4.0"></script>
+<script src="adaptador.js?v=1.4.1"></script>
+<script src="calc.js?v=1.4.1"></script>
 <script>
 {
 /* ================= utilidades ================= */
@@ -1429,11 +1429,11 @@ function rFundo(){const p=ffAberta();const c=cfg();const pode=S.podeGravar;
   if(!p){$('#ffCab').innerHTML=`<h3>Nenhuma prestação aberta</h3><p class="small muted">Próximo número: ${h(c.ff_proximo)} · fundo ${fR(c.ff_valor)} · solicitante ${h(c.ff_solicitante||'–')} · gestor ${h(c.ff_gestor||'–')}</p>${pode?'<button class="btn" id="ffAbrir">Abrir nova prestação</button>':''}`;$('#ffNova').style.display='none';$('#ffLista').innerHTML='<div class="vazio">—</div>';
     $('#ffForm').innerHTML=F.length?ffFormHTML(F[0],ffDesp(F[0])):'<div class="vazio">Abra uma prestação para ver o formulário.</div>';
     const b=$('#ffAbrir');if(b)b.onclick=async()=>{const n=parseInt(c.ff_proximo,10)||1;const hj=isoL(new Date());
-      try{await grava('ff/'+n,{numero:n,status:'ABERTA',aberta_em:hj,data:hj,mes_ref:hj.slice(0,7),valor_fundo:r2(c.ff_valor),solicitante:String(c.ff_solicitante||'').toUpperCase(),gestor:String(c.ff_gestor||'').toUpperCase(),unidade:String(c.unidade||'').toUpperCase()});
+      try{await grava('ff/'+n,{numero:n,status:'ABERTA',aberta_em:hj,data:hj,mes_ref:hj.slice(0,7),valor_fundo:r2(c.ff_valor),solicitante:String(c.ff_solicitante||'').toUpperCase(),gestor:String(c.ff_gestor||'').toUpperCase(),unidade:String(c.unidade||'').toUpperCase(),...(()=>{const u=ffUltFechada(n);return u&&u.saldo!=null&&!u.liberada_seguinte?{residual_ant:r2(u.saldo),ant_numero:u.numero,liberado:false}:{}})()});
       if(S.admin){await grava('cfg/geral',{...S.cfg,ff_proximo:n+1})}toast('Prestação nº '+n+' aberta')}catch{}}}
   else{const D=ffDesp(p);const K=ffCalc(p,D);
     $('#ffCab').innerHTML=`<div class="row"><h3 class="grow" style="margin:0">Prestação nº ${h(p.numero)} · ${h(ffTitulo(p))}</h3><span class="pill warn">aberta</span></div><p class="small muted">Data ${dBR(p.data||p.aberta_em)} · solicitante ${h(p.solicitante||'')} · gestor ${h(p.gestor||'')} · ${h(p.unidade||c.unidade)}</p>
-      <div class="tot"><div><b>Fundo fixo</b><span>${fN(K.fundo)}</span></div><div><b>Subtotal</b><span>${fN(K.sub)}</span></div><div><b>Saldo em fundo fixo</b><span class="${K.saldo<0?'neg':''}">${fN(K.saldo)}</span></div><div><b>Despesas</b><span>${D.length}</span></div></div>
+      <div class="tot"><div><b>Fundo fixo</b><span>${fN(K.fundo)}</span></div><div><b>Subtotal</b><span>${fN(K.sub)}</span></div><div><b>Saldo em fundo fixo${ffDisp(p,D).ag?' (depois de liberar)':''}</b><span class="${K.saldo<0?'neg':''}">${fN(K.saldo)}</span></div><div><b>Despesas</b><span>${D.length}</span></div></div>${ffLibHTML(p,D)}
       <div class="row" style="margin-top:10px">${pode?'<button class="btn alt" id="ffEdCab">Editar cabeçalho</button>':''}<button class="btn alt" id="ffXls">Baixar formulário P001.1 (.xlsx)</button><button class="btn alt" id="ffRec">📄 Recibos num PDF só</button><button class="btn alt" id="ffMail">✉️ E-mail de fechamento</button>${pode?'<button class="btn orange" id="ffFechar">Fechar prestação</button>':''}</div>`;
     $('#ffNova').style.display=pode?'':'none';
     $('#ffLista').innerHTML=D.length?D.map(x=>`<div class="ff"><div><b>${fN(x.valor)}</b> · ${h(x.categoria)}<div class="small muted">${dBR(x.data)} · ${h(x.historico||'')}${x.recibo?` · <a href="/_blob/${encodeURIComponent(x.recibo)}" target="_blank" rel="noopener">recibo</a>`:''}</div></div>${pode?`<button class="btn sm alt" data-fe="${h(x.id)}">Editar</button><button class="btn sm danger" data-fx="${h(x.id)}">Excluir</button>`:'<span></span><span></span>'}</div>`).join(''):'<div class="vazio">Sem despesas nesta prestação.</div>';
@@ -1441,7 +1441,7 @@ function rFundo(){const p=ffAberta();const c=cfg();const pode=S.podeGravar;
     $$('#ffLista [data-fe]').forEach(b=>b.onclick=()=>dlgFFD(S.ffd.get(b.dataset.fe)));
     $('#ffForm').innerHTML=ffFormHTML(p,D);
     $('#ffXls').onclick=()=>baixaFF(p,D);
-    const ec=$('#ffEdCab');if(ec)ec.onclick=()=>dlgFFCab(p);
+    const ec=$('#ffEdCab');if(ec)ec.onclick=()=>dlgFFCab(p);ffLibLigar(p,D);
     $('#ffMail').onclick=()=>ffEmailDlg(p,D);$('#ffRec').onclick=()=>ffRecibosPdf(p,D);
     const fb=$('#ffFechar');if(fb)fb.onclick=async()=>{if(!fb.dataset.c){fb.dataset.c=1;fb.textContent='Confirmar fechamento';return}const x={...p};delete x.id;x.status='FECHADA';x.fechada_em=isoL(new Date());x.subtotal=K.sub;x.saldo=K.saldo;try{await grava('ff/'+p.numero,x);toast('Prestação fechada')}catch{}}}
   $('#ffXls2').onclick=()=>{const q=p||F[0];if(q)baixaFF(q,ffDesp(q));else toast('Nenhuma prestação ainda')};
@@ -1450,13 +1450,13 @@ function rFundo(){const p=ffAberta();const c=cfg();const pode=S.podeGravar;
   $$('#ffHist [data-fh]').forEach(b=>b.onclick=()=>{const x=S.ff.get(b.dataset.fh);baixaFF(x,ffDesp(x))});
   $$('#ffHist [data-fv]').forEach(b=>b.onclick=()=>{const x=S.ff.get(b.dataset.fv);$('#ffForm').innerHTML=ffFormHTML(x,ffDesp(x));$('#ffForm').scrollIntoView({behavior:'smooth'})})}
 function dlgFFCab(p){const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog" id="fcab"><h3>Cabeçalho da prestação</h3><div class="g2">
-  <label class="f">Nº<input id="fc_n" inputmode="numeric" value="${h(p.numero)}" disabled></label><label class="f">Data<input type="date" id="fc_d" value="${h(p.data||p.aberta_em)}"></label>
+  <label class="f">Nº<input id="fc_n" inputmode="numeric" value="${h(p.numero)}"></label><label class="f">Data<input type="date" id="fc_d" value="${h(p.data||p.aberta_em)}"></label>
   <label class="f">Mês de referência<input type="month" id="fc_m" value="${h(ffMes(p))}"></label><label class="f">Valor fundo fixo<input id="fc_v" inputmode="decimal" value="${fN(p.valor_fundo)}"></label>
   <label class="f">Solicitante<input id="fc_s" value="${h(p.solicitante||'')}"></label><label class="f">Gestor<input id="fc_g" value="${h(p.gestor||'')}"></label>
   <label class="f">Unidade<input id="fc_u" value="${h(p.unidade||cfg().unidade)}"></label></div>
   <div class="row"><button class="btn" value="ok">Salvar</button><button class="btn alt" value="x">Cancelar</button></div></form>`;dlg.showModal();
   $('#fcab').onsubmit=async ev=>{if(ev.submitter&&ev.submitter.value!=='ok')return;ev.preventDefault();const x={...p};delete x.id;x.data=$('#fc_d').value||x.data;x.mes_ref=$('#fc_m').value||x.mes_ref;x.valor_fundo=r2(pBR($('#fc_v').value));
-    x.solicitante=$('#fc_s').value.trim().toUpperCase();x.gestor=$('#fc_g').value.trim().toUpperCase();x.unidade=$('#fc_u').value.trim().toUpperCase();try{await grava('ff/'+p.numero,x);dlg.close();toast('Cabeçalho salvo')}catch{}}}
+    x.solicitante=$('#fc_s').value.trim().toUpperCase();x.gestor=$('#fc_g').value.trim().toUpperCase();x.unidade=$('#fc_u').value.trim().toUpperCase();try{await grava('ff/'+p.numero,x);const nn=$('#fc_n').value.trim();if(nn&&+nn!==+p.numero){if(!(await ffMudaNumero({...x,id:p.id,numero:p.numero},nn)))return;toast('Prestação agora é a nº '+nn)}else toast('Cabeçalho salvo');dlg.close()}catch{}}}
 function dlgFFD(x){const dlg=$('#dlg');const cats=[...new Set([...FF_CATS,'APOIO SEGURANÇA',x.categoria])];dlg.innerHTML=`<form method="dialog" id="ffd"><h3>Editar despesa</h3><div class="g2">
   <label class="f">Despesa (grupo)<select id="fe_c">${cats.map(c=>`<option ${c===x.categoria?'selected':''}>${h(c)}</option>`).join('')}</select></label><label class="f">Data da compra<input type="date" id="fe_d" value="${h(x.data||'')}"></label>
   <label class="f">Valor (R$)<input id="fe_v" inputmode="decimal" value="${fN(x.valor)}"></label></div><label class="f">Histórico<input id="fe_h" value="${h(x.historico||'')}"></label>
@@ -1710,10 +1710,11 @@ function ffResumoPainel(){const p=ffAberta()||[...S.ff.values()].sort((a,b)=>b.n
   const falta=r2(prev.reduce((s,x)=>s+x.falta,0));return {p,K,prev,falta,saldoPrev:r2(K.saldo-falta),aberta:p.status==='ABERTA'}}
 function rFFPainel(){const box=$('#hFF');const R=ffResumoPainel();
   if(!R){box.innerHTML=`<div class="r muted" style="font:600 15px/1 var(--fd)">Fundo fixo</div><p class="small muted">Nenhuma prestação ainda. <a href="#fundo">Abrir no Fundo fixo</a></p>`;return}
-  const {p,K,prev,falta,saldoPrev}=R;
+  const {p,K,prev,falta}=R;const X=ffDisp(p,ffDesp(p));const saldoPrev=r2(K.saldo-falta);
   box.innerHTML=`<div class="row" style="gap:6px"><div class="r muted grow" style="font:600 15px/1 var(--fd)">Fundo fixo · nº ${h(p.numero)} · ${h(ffTitulo(p))}</div>${R.aberta?'<span class="pill warn">aberta</span>':'<span class="pill info">fechada</span>'}</div>
-   <div class="ffk"><div><b>Valor do mês</b><span>${fR(K.fundo)}</span></div><div><b>Gastos</b><span>${fR(K.sub)}</span></div><div><b>Saldo atual</b><span class="${K.saldo<0?'neg':'pos'}">${fR(K.saldo)}</span></div></div>
-   <div class="small" style="margin-top:8px"><b>Despesas previstas que faltam:</b> ${falta>0.004?fR(falta):'nenhuma'} · <b>saldo previsto</b> <span class="${saldoPrev<0?'neg':''}">${fR(saldoPrev)}</span></div>
+   <div class="ffk"><div><b>Valor do mês</b><span>${fR(K.fundo)}</span></div><div><b>Gastos</b><span>${fR(K.sub)}</span></div><div><b>${X.ag?'Disponível agora':'Saldo atual'}</b><span class="${X.disp<0?'neg':'pos'}">${fR(X.disp)}</span></div></div>
+   ${X.ag&&R.aberta?`<div class="small" style="margin-top:6px">⏳ <b>Aguardando liberação da nº ${h(X.ant)}:</b> despesas abatidas do saldo residual ${fR(X.res)} · liberação esperada ${fR(X.esperado)}</div>`:''}
+   <div class="small" style="margin-top:8px"><b>Despesas previstas que faltam:</b> ${falta>0.004?fR(falta):'nenhuma'} · <b>saldo previsto${X.ag?' (depois de liberar)':''}</b> <span class="${saldoPrev<0?'neg':''}">${fR(saldoPrev)}</span></div>
    ${prev.filter(x=>x.falta>0.004).length?`<div class="small muted" style="margin-top:4px">${prev.filter(x=>x.falta>0.004).map(x=>`${h(x.d.replace(/\s*\(.*\)\s*/,''))}: falta ${fR(x.falta)}`+(x.lanc>0.004?` (lançado ${fR(x.lanc)})`:'')).join(' · ')}</div>`:''}
    <div class="row" style="margin-top:8px"><a class="btn sm alt" href="#fundo">Abrir fundo fixo</a></div>`}
 S.dashDias=+(lsGet('dash')||30);
@@ -1794,13 +1795,13 @@ function notaDia(d){const n=nume(d);if(!n.tem)return null;const rz=S.razao.get(d
   return {n,of,base,df,txt:`Numerário informado: espécie ${fN(n.esp)} · moeda ${fN(n.moe)} · suprimento ${fN(n.sup)} · depositado ${fN(n.dep)} · total ${fN(n.total)} | ${of!=null?'razão do posto (conciliado)':'razão previsto'} ${fN(base)} | diferença ${Math.abs(df)<0.005?'BATENDO':fRs(df)+(df<0?' (falta)':' (sobra)')}`}}
 
 /* ---------- Fundo fixo: P001.1 só com a área usada + logo ---------- */
-let LOGO_B64=null;async function logoB64(){if(LOGO_B64)return LOGO_B64;const b=await (await fetch('logo-pichilau.png?v=1.4.0')).blob();LOGO_B64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});return LOGO_B64}
+let LOGO_B64=null;async function logoB64(){if(LOGO_B64)return LOGO_B64;const b=await (await fetch('logo-pichilau.png?v=1.4.1')).blob();LOGO_B64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});return LOGO_B64}
 function ffLinhas(G){const out=[];G.forEach((g,gi)=>{const it=g.itens.length?g.itens:[undefined];const extra=Math.max(0,(gi===0?2:gi===G.length-1?6:1));out.push({cat:g.cat,itens:[...it,...Array(extra).fill(undefined)]})});return out}
 function ffFormHTML(p,D){const c=cfg();const K=ffCalc(p,D);const G=ffLinhas(ffGrupos(D));const un=String(p.unidade||c.unidade||'').toUpperCase().replace(/^POSTO\s+(PICHILAU\s+)?/,'');
   let corpo='';G.forEach((g,gi)=>{g.itens.forEach((x,i)=>{corpo+=`<tr>${i===0?`<td class="cat" rowspan="${g.itens.length}">${h(g.cat)}</td>`:''}<td class="hist">${x?h(x.historico||''):''}</td><td class="rs">${x&&x.valor?'R$':''}</td><td class="num">${x&&x.valor?fN(x.valor):''}</td></tr>`});
     if(gi<G.length-1)corpo+=`<tr class="sep"><td colspan="4"></td></tr>`});
   return `<div class="p001w p001n"><div class="pgf">
-  <table style="width:100%;table-layout:fixed"><colgroup><col style="width:27%"><col style="width:73%"></colgroup><tr class="cab"><td class="logo"><img src="logo-pichilau.png?v=1.4.0" alt="Postos Pichilau"></td><td class="tit">FORMULÁRIO DE PRESTAÇÃO DE CONTAS (P001.1)<br>FUNDO FIXO</td></tr></table>
+  <table style="width:100%;table-layout:fixed"><colgroup><col style="width:27%"><col style="width:73%"></colgroup><tr class="cab"><td class="logo"><img src="logo-pichilau.png?v=1.4.1" alt="Postos Pichilau"></td><td class="tit">FORMULÁRIO DE PRESTAÇÃO DE CONTAS (P001.1)<br>FUNDO FIXO</td></tr></table>
   <table class="hd" style="width:100%;table-layout:fixed;margin-top:10px"><colgroup><col style="width:27%"><col style="width:29%"><col style="width:8%"><col style="width:16%"><col style="width:20%"></colgroup>
    <tr><td class="lbl">SOLICITANTE:</td><td class="c">${h(p.solicitante||'')}</td><td class="nb"></td><td class="lbl">Nº:</td><td class="yel">${h(p.numero)}</td></tr>
    <tr><td class="nb"></td><td class="nb"></td><td class="nb"></td><td class="lbl">DATA:</td><td class="c b">${dBR(p.data||p.aberta_em)}</td></tr>
@@ -1886,6 +1887,32 @@ function bloquear(motivo){if(BLOQ)return;const s=window.LU&&LU.sessao();if(!s||!
 ['pointerdown','keydown','touchstart'].forEach(t=>window.addEventListener(t,()=>{if(!BLOQ)ULT_USO=Date.now()},{passive:true}));
 setInterval(()=>{if(!BLOQ&&Date.now()-ULT_USO>bloqueioMin()*60000)bloquear(`Ficou ${bloqueioMin()} min sem uso. Digite a senha para continuar.`)},30000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!BLOQ&&Date.now()-ULT_USO>bloqueioMin()*60000)bloquear(`Ficou ${bloqueioMin()} min sem uso. Digite a senha para continuar.`)});
+
+/* ---------- 1.4.1: saldo residual da prestação anterior até a auditoria liberar ---------- */
+function ffUltFechada(n){return [...S.ff.values()].filter(x=>x.status!=='ABERTA'&&(n==null||+x.numero<+n)).sort((a,b)=>b.numero-a.numero)[0]||null}
+function ffDisp(p,D){const K=ffCalc(p,D);const tem=p.residual_ant!=null&&p.residual_ant!=='';const ag=tem&&!p.liberado;const res=r2(+p.residual_ant||0);
+  return {K,tem,ag,res,disp:ag?r2(res-K.sub):K.saldo,esperado:r2(K.fundo-res),ant:p.ant_numero||(+p.numero-1)}}
+function ffLibHTML(p,D){const X=ffDisp(p,D);
+  if(!X.tem)return `<div class="aviso" style="margin-top:10px"><b>Liberação do saldo:</b> se a prestação anterior ainda não foi liberada pela auditoria, informe o saldo residual dela. O app abate as despesas desse saldo até a liberação.${S.podeGravar?' <button class="btn sm alt" id="ffLibRes">Informar saldo residual</button>':''}</div>`;
+  if(X.ag)return `<div class="aviso" style="margin-top:10px"><b>⏳ Aguardando a liberação do saldo da prestação nº ${h(X.ant)}.</b> As despesas lançadas estão sendo abatidas do saldo residual dela até a auditoria liberar o saldo do mês seguinte.
+    <div class="tot" style="margin-top:8px"><div><b>Saldo residual nº ${h(X.ant)}</b><span>${fN(X.res)}</span></div><div><b>Despesas lançadas</b><span>− ${fN(X.K.sub)}</span></div><div><b>Disponível agora</b><span class="${X.disp<0?'neg':'pos'}">${fN(X.disp)}</span></div><div><b>Liberação esperada</b><span>${fN(X.esperado)}</span></div></div>
+    <p class="small muted" style="margin:6px 0 0">Liberação esperada = valor do fundo fixo (${fR(X.K.fundo)}) − saldo residual. Quando liberar, as despesas já lançadas ficam abatidas do saldo liberado.</p>
+    ${S.podeGravar?'<div class="row" style="margin-top:8px"><button class="btn sm" id="ffLibOk">✅ Saldo liberado</button><button class="btn sm alt" id="ffLibRes">Corrigir saldo residual</button></div>':''}</div>`;
+  return `<div class="aviso ok" style="margin-top:10px">✅ Saldo da prestação nº ${h(X.ant)} liberado em ${h(dBR(p.liberado_em))}${p.valor_liberado?` (${h(fR(p.valor_liberado))}${Math.abs(p.valor_liberado-X.esperado)>0.004?` · esperado ${h(fR(X.esperado))}`:''})`:''}. As despesas lançadas antes da liberação já estão abatidas do saldo liberado.${S.podeGravar?' <button class="btn sm alt" id="ffLibDesf">Desfazer</button>':''}</div>`}
+function ffLibLigar(p,D){const X=ffDisp(p,D);const salva=async(o,msg)=>{const x={...p,...o};delete x.id;try{await grava('ff/'+p.numero,x);toast(msg)}catch{}};
+  const br=$('#ffLibRes');if(br)br.onclick=()=>{const u=ffUltFechada(p.numero);const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog" id="flr"><h3>Saldo residual da prestação anterior</h3><p class="small muted">Saldo que ficou no fechamento enviado à auditoria e ainda não liberado (ex.: o "Ficando saldo de R$ …" do e-mail).</p>
+    <div class="g2"><label class="f">Nº da prestação anterior<input id="lr_n" inputmode="numeric" value="${h(p.ant_numero||(u?u.numero:+p.numero-1))}"></label><label class="f">Saldo residual (R$)<input id="lr_v" inputmode="decimal" value="${p.residual_ant!=null&&p.residual_ant!==''?fN(p.residual_ant):(u&&u.saldo!=null?fN(u.saldo):'')}"></label></div>
+    <div class="row"><button class="btn" value="ok">Salvar</button><button class="btn alt" value="x">Cancelar</button>${X.tem?'<span class="grow"></span><button class="btn danger" value="tira">Não há saldo aguardando</button>':''}</div></form>`;dlg.showModal();
+    $('#flr').onsubmit=async ev=>{const v=ev.submitter&&ev.submitter.value;if(v==='x')return;ev.preventDefault();
+      if(v==='tira'){await salva({residual_ant:null,ant_numero:null,liberado:false},'Sem saldo aguardando liberação');dlg.close();return}
+      const val=$('#lr_v').value.trim();if(!val){toast('Informe o saldo residual');return}await salva({residual_ant:r2(pBR(val)),ant_numero:parseInt($('#lr_n').value,10)||null,liberado:false},'Saldo residual salvo: as despesas são abatidas dele até a liberação');dlg.close()}};
+  const bo=$('#ffLibOk');if(bo)bo.onclick=()=>{const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog" id="flo"><h3>Saldo liberado pela auditoria</h3><div class="g2"><label class="f">Data da liberação<input type="date" id="lo_d" value="${isoL(new Date())}"></label><label class="f">Valor liberado (R$)<input id="lo_v" inputmode="decimal" value="${fN(X.esperado)}"></label></div>
+    <p class="small muted">Esperado: ${fR(X.esperado)} (fundo ${fR(X.K.fundo)} − residual ${fR(X.res)}). Depois disso o saldo volta a ser fundo fixo − despesas.</p><div class="row"><button class="btn" value="ok">Confirmar liberação</button><button class="btn alt" value="x">Cancelar</button></div></form>`;dlg.showModal();
+    $('#flo').onsubmit=async ev=>{if(ev.submitter&&ev.submitter.value!=='ok')return;ev.preventDefault();await salva({liberado:true,liberado_em:$('#lo_d').value||isoL(new Date()),valor_liberado:r2(pBR($('#lo_v').value))},'Liberação registrada');dlg.close()}};
+  const bd=$('#ffLibDesf');if(bd)bd.onclick=()=>{if(!bd.dataset.c){bd.dataset.c=1;bd.textContent='Confirmar desfazer';return}salva({liberado:false,liberado_em:null,valor_liberado:null},'Liberação desfeita')}}
+async function ffMudaNumero(p,novo){novo=parseInt(novo,10);if(!novo||novo===+p.numero)return true;if(S.ff.has(String(novo))){toast('Já existe uma prestação nº '+novo);return false}
+  const x={...p,numero:novo};delete x.id;await grava('ff/'+novo,x);for(const d of ffDesp(p)){const y={...d,numero:novo};delete y.id;await grava('ffd/'+d.id,y)}await grava('ff/'+p.numero,null,'delete');
+  if(S.admin&&(+cfg().ff_proximo||0)<=novo){try{await grava('cfg/geral',{...S.cfg,ff_proximo:novo+1})}catch{}}return true}
 
 /* ================= início ================= */
 const ontem=addD(isoL(new Date()),-1);const salvo=lsGet('dia');S.dia_sel=(salvo&&/^\d{4}-\d{2}-\d{2}$/.test(salvo))?salvo:ontem;$('#dSel').value=S.dia_sel;
