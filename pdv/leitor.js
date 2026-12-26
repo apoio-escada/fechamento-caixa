@@ -1,4 +1,4 @@
-/* Leitor da fita "Fechamento turno" do B2Click – PDV Fechamento 1.0.0
+/* Leitor da fita "Fechamento turno" do B2Click – PDV Fechamento 1.1.0
  * Lê a foto no próprio aparelho (Tesseract), sem mandar a imagem para nenhum serviço de fora.
  * LEITOR.ler(arquivo, avisar) -> dados parciais da foto; LEITOR.juntar([...]) -> fechamento inteiro, com a lista do que conferir. */
 (function () {
@@ -36,7 +36,7 @@
   }
 
   /* ---------- imagem ---------- */
-  async function abrir(f) { try { return await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch (e) { return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); }); } }
+  async function abrir(f) { if (f instanceof HTMLCanvasElement) return f; try { return await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch (e) { return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); }); } }
   function tela(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function girar(c, g) { if (!g) return c; const t = g % 180 !== 0; const o = tela(t ? c.height : c.width, t ? c.width : c.height); const x = o.getContext('2d', { willReadFrequently: true }); x.translate(o.width / 2, o.height / 2); x.rotate(g * Math.PI / 180); x.drawImage(c, -c.width / 2, -c.height / 2); return o; }
   /* cinza + tira a sombra (divide pelo fundo borrado): deixa o papel branco e a letra escura, mesmo em foto mal iluminada */
@@ -90,24 +90,30 @@
       dizer('Lendo a fita…'); const cg = girar(c, g); await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '', preserve_interword_spaces: '0' });
       const r = await w.recognize(cg); const s = nota(r.data.text); if (!melhor || s > melhor.s) melhor = { s, D: r.data, c: cg }; if (s >= 3) break;
     }
-    D = melhor.D; c = melhor.c; const L = (D.lines || []).map(l => ({ t: l.text.replace(/\s+/g, ' ').trim(), n: N(l.text), b: l.bbox, w: l.words || [] })).filter(l => l.t);
-    const o = { pistas: melhor.s, texto: L.map(l => l.t).join('\n'), cab: {}, val: {}, sangrias: [], opnf: [], formas: [], duvida: [] };
-    if (melhor.s < 2) return o;
+    return interpretar(melhor.D.lines || [], melhor.c, w, dizer, melhor.s, false);
+  }
+  /* linhas com posição → dados. exato = texto do próprio PDF (não precisa reler) */
+  async function interpretar(linhas0, c, w, dizer, pistas, exato) {
+    const L = (linhas0 || []).map(l => ({ t: l.text.replace(/\s+/g, ' ').trim(), n: N(l.text), b: l.bbox, w: l.words || [] })).filter(l => l.t);
+    const o = { pistas, texto: L.map(l => l.t).join('\n'), cab: {}, val: {}, sangrias: [], opnf: [], formas: [], duvida: [] };
+    if (pistas < 2) return o;
     /* relê só o pedaço do número, aceitando apenas algarismos */
     const reler = async (l, x0, x1, jeito, cru) => {
+      if (exato) return cru ? '' : null;
       const h = Math.max(14, Math.min(alt(l.b), 60)), P = 12, k = (jeito === 2 ? 62 : jeito === 1 ? 34 : 46) / h, y0 = (l.yc != null ? l.yc : (l.b.y0 + l.b.y1) / 2) - h * 0.85, H = h * 1.7, W = x1 - x0; if (W < 12) return null;
       const t = tela(Math.round(W * k) + 2 * P, Math.round(H * k) + 2 * P), x = t.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, t.width, t.height); x.imageSmoothingQuality = 'high'; if (jeito === 2) x.filter = 'blur(1.1px)'; x.drawImage(c, x0, y0, W, H, P, P, W * k, H * k);
       const r = await w.recognize(t); return cru ? r.data.text : { v: valor(r.data.text), conf: r.data.confidence };
     };
     /* pedacinho da foto com a linha inteira, para a pessoa comparar com o número lido */
-    const tira = (yc, h, x0, x1) => { try { const H = h * 2, W = x1 - x0, k = Math.min(1, 520 / W), t = tela(Math.round(W * k), Math.round(H * k)), x = t.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, t.width, t.height); x.drawImage(c, x0, yc - H / 2, W, H, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.6); } catch (e) { return ''; } };
-    const soNum = extra => w.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789.,' + (extra || '') });
+    const tira = (yc, h, x0, x1) => { if (!c) return ''; try { const H = h * 2, W = x1 - x0, k = Math.min(1, 520 / W), t = tela(Math.round(W * k), Math.round(H * k)), x = t.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, t.width, t.height); x.drawImage(c, x0, yc - H / 2, W, H, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.6); } catch (e) { return ''; } };
+    const soNum = async extra => exato ? null : w.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789.,' + (extra || '') });
     /* largura da letra e borda direita da coluna de valores (fonte de largura fixa) */
     const PV = []; for (const l of L) for (const p of l.w) if (moeda.test(p.text) && p.text.length >= 4) PV.push(p);
     const mediana = a => { a = a.slice().sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 0; };
     const cw = mediana(PV.map(p => (p.bbox.x1 - p.bbox.x0) / p.text.length)) || 14;
     /* votação: 1ª leitura (página inteira) x releituras só do número; precisa de 2 iguais */
     const decide = async (a, l, x0, x1) => {
+      if (exato) return { v: a, ok: a != null };
       const votos = []; if (a != null) votos.push(a); const B = [];
       for (const j of [0, 1, 2]) { const b = await reler(l, x0, x1, j); if (b && b.v != null) { B.push(b); votos.push(b.v); } if (a != null && b && b.v != null && Math.abs(a - b.v) < 0.005) return { v: a, ok: j < 2 }; }
       const g = votos.find(v => votos.filter(q => Math.abs(q - v) < 0.005).length >= 3); if (g != null) return { v: g, ok: a == null };
@@ -118,7 +124,7 @@
     const linha = re => L.find(l => re.test(l.n));
     const lt = L.find(x => /MERO T\w*RNO|N\wMERO T/.test(x.n));
     if (lt) { await soNum(); const u = lt.w.filter(z => /\d/.test(z.text)); const cds = []; const add = t => { const q = /^0{3,}(\d{3,6})$/.exec(String(t).replace(/\D/g, '')); if (q) cds.push(+q[1]); }; add(lt.t.replace(/^.*?RNO/i, ''));
-      if (u.length) for (const j of [0, 1, 2]) add(await reler({ b: u[0].bbox }, u[0].bbox.x0 - cw * 0.6, u[0].bbox.x0 + cw * 9.8, j, true)); const g = cds.find(v => cds.filter(q => q === v).length >= 2) || null; o.cab.cod = g; }
+      if (u.length) for (const j of [0, 1, 2]) add(await reler({ b: u[0].bbox }, u[0].bbox.x0 - cw * 0.6, u[0].bbox.x0 + cw * 9.8, j, true)); const g = (exato ? cds[0] : cds.find(v => cds.filter(q => q === v).length >= 2)) || null; o.cab.cod = g; }
     const dt = t => { const q = /(\d{2})\/(\d{2})\/(20\d{2})/.exec(t || ''); return q && +q[2] >= 1 && +q[2] <= 12 && +q[1] <= 31 ? `${q[3]}-${q[2]}-${q[1]}` : null; }, hr = t => { const q = /(\d{2}):\s?(\d{2}):\s?(\d{2})/.exec(t || ''); return q ? `${q[1]}:${q[2]}:${q[3]}` : ''; };
     let l = linha(/^\W*(ABERTURA|A\w{1,2} ?R?TURA|\w{0,2} ?\w{2,4}TURA)\b/); if (l) { o.cab.data = dt(l.t); o.cab.abertura = hr(l.t); if (!o.cab.abertura) { await soNum(':/'); const u = l.w.filter(z => /\d/.test(z.text)); if (u.length) for (const j of [0, 1, 2]) { const h0 = hr((await reler({ b: u[0].bbox }, u[0].bbox.x0 + cw * 13.4, u[0].bbox.x0 + cw * 22.6, j, true)).replace(/\s/g, '')); if (h0) { o.cab.abertura = h0; break; } } } }
     l = linha(/^\W*F\wCHAMENTO\b.*\d/); if (l) { if (!o.cab.data) o.cab.data = dt(l.t); o.cab.fechamento = hr(l.t); }
@@ -163,7 +169,7 @@
         const dir = ws.filter(z => (z.bbox.x0 + z.bbox.x1) / 2 > xr - cw * 9.7 && (z.bbox.x0 + z.bbox.x1) / 2 < xr + cw && /\d/.test(z.text)).map(z => z.text).join(' ');
         const a = valor((moeda.exec(dir) || [dir])[0]); const v = await decide(a, ref, xr - cw * 9.6, xr + cw * 0.7);
         const qw = ws.filter(z => { const xm = (z.bbox.x0 + z.bbox.x1) / 2; return xm > xr - cw * 14 && xm < xr - cw * 9.7 && /^\d{1,3}$/.test(z.text); }).pop();
-        if (!v.v) continue; let qtd = qw ? +qw.text : null; const q2 = parseInt(String(await reler(ref, xr - cw * 13.2, xr - cw * (v.v >= 10000 ? 9.6 : 10), 0, true) || '').replace(/\D/g, ''), 10); if (qtd !== q2) qtd = null;
+        if (!v.v) continue; let qtd = qw ? +qw.text : null; const q2 = parseInt(String(await reler(ref, xr - cw * 13.2, xr - cw * (v.v >= 10000 ? 9.6 : 10), 0, true) || '').replace(/\D/g, ''), 10); if (!exato && qtd !== q2) qtd = null;
         o.formas.push({ cod: q.fm ? q.fm.cod || q.cod : q.cod, nome: q.fm ? q.fm.nome : cru(q), nova: !!q.nova, qtd, total: v.v, ok: v.ok, img: tira(yc, cw * 1.9, Math.max(0, xr - cw * 40), xr + cw * 1.2), s: q.fm ? q.fm.s : 0 }); }
     }
     /* movimento em dinheiro */
@@ -175,6 +181,30 @@
         const u = p || [...t.w].reverse().find(z => /\d/.test(z.text)) || t.w[t.w.length - 1]; const v = await decide(a, { b: u.bbox }, xr - cw * 9.6, xr + cw * 0.8); if (v.v == null) continue;
         o.val[k] = k === 'sf' && /FA\wTA/.test(t.n) ? -v.v : v.v; if (!v.ok) o.duvida.push(k); } }
     return o;
+  }
+
+  /* ---------- PDF do B2Click (texto do arquivo; se for só imagem, lê como foto) ---------- */
+  let pj = null; const pdfjs = () => window.pdfjsLib ? Promise.resolve(window.pdfjsLib) : pj || (pj = script('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(() => { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; return pdfjsLib; }).catch(e => { pj = null; throw e; }));
+  async function abrirPdf(f) { const lib = await pdfjs(); return lib.getDocument({ data: await f.arrayBuffer() }).promise; }
+  async function paginaCanvas(pg, larg, giro) { const v0 = pg.getViewport({ scale: 1, rotation: ((pg.rotate + (giro || 0)) % 360 + 360) % 360 }); let k = larg / v0.width; k = Math.min(k, 14000 / v0.height); const v = pg.getViewport({ scale: k, rotation: v0.rotation }), c = tela(Math.ceil(v.width), Math.ceil(v.height)), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: v }).promise; return { c, v }; }
+  function linhasPdf(tc, v) { // pedaços de texto → palavras com posição → linhas
+    const W = []; for (const it of tc.items) { if (!it.str || !it.str.trim()) continue; const t = pdfjsLib.Util.transform(v.transform, it.transform), h = Math.hypot(t[2], t[3]) || 10, larg = it.width * v.scale, cw = larg / Math.max(1, it.str.length); let re = /\S+/g, m; while (m = re.exec(it.str)) W.push({ text: m[0], bbox: { x0: t[4] + m.index * cw, x1: t[4] + (m.index + m[0].length) * cw, y0: t[5] - h * 0.75, y1: t[5] + h * 0.15 }, y: t[5], h }); }
+    W.sort((a, b) => a.y - b.y || a.bbox.x0 - b.bbox.x0); const L = []; for (const p of W) { const l = L[L.length - 1]; if (l && Math.abs(p.y - l.y) < Math.max(2, p.h * 0.45)) l.words.push(p); else L.push({ y: p.y, words: [p] }); }
+    return L.map(l => { const w = l.words.sort((a, b) => a.bbox.x0 - b.bbox.x0), J = []; for (const p of w) { const u = J[J.length - 1], cw = (p.bbox.x1 - p.bbox.x0) / p.text.length; if (u && p.bbox.x0 - u.bbox.x1 < cw * 0.35) { u.text += p.text; u.bbox.x1 = p.bbox.x1; } else J.push({ text: p.text, bbox: { ...p.bbox } }); } return { text: J.map(p => p.text).join(' '), words: J, bbox: { x0: J[0].bbox.x0, x1: J[J.length - 1].bbox.x1, y0: Math.min(...J.map(p => p.bbox.y0)), y1: Math.max(...J.map(p => p.bbox.y1)) } }; }); }
+  async function lerPdf(f, avisar) {
+    const dizer = avisar || (() => { }); dizer('Abrindo o PDF…'); const doc = await abrirPdf(f), out = [];
+    for (let n = 1; n <= Math.min(doc.numPages, 12); n++) { const pg = await doc.getPage(n), tc = await pg.getTextContent(), chars = tc.items.reduce((s, i) => s + i.str.trim().length, 0);
+      if (chars > 60) { let bom = null; for (const giro of [0, 90, 270, 180]) { const v = pg.getViewport({ scale: 2, rotation: (pg.rotate + giro) % 360 }); const em = tc.items.filter(i => { const t = pdfjsLib.Util.transform(v.transform, i.transform); return i.str.trim() && t[0] > Math.abs(t[1]) * 3; }).length; if (!bom || em > bom.em) bom = { em, giro }; if (em > tc.items.length * 0.4) break; }
+        const { c, v } = await paginaCanvas(pg, 1000, bom.giro); const li = linhasPdf(tc, v); const p = await interpretar(li, c, null, dizer, nota(li.map(l => l.text).join('\n')), true); p.pdf = true; out.push(p); if (p.pistas >= 2) continue; out.pop(); }
+      const { c } = await paginaCanvas(pg, 1100, 0); for (let y = 0; y < c.height; y += 2100) { const h = Math.min(2300, c.height - y), t = tela(c.width, h); t.getContext('2d').drawImage(c, 0, -y); if (h < 60) break; out.push(await ler(t, m => dizer(m))); if (y + h >= c.height) break; } }
+    return out.length ? out : [{ pistas: 0, cab: {}, val: {}, sangrias: [], opnf: [], formas: [], duvida: [] }];
+  }
+  async function verPdf(f) { const doc = await abrirPdf(f), o = []; for (let n = 1; n <= Math.min(doc.numPages, 8); n++) o.push((await paginaCanvas(await doc.getPage(n), 1000, 0)).c.toDataURL('image/jpeg', 0.8)); return o; }
+  /* imagem única (conteúdo recortado) para a impressora térmica de 80 mm */
+  async function paraTermica(f, larg = 1100) {
+    const C = []; if (/pdf/i.test(f.type)) { const doc = await abrirPdf(f); for (let n = 1; n <= Math.min(doc.numPages, 12); n++) C.push((await paginaCanvas(await doc.getPage(n), 1800, 0)).c); } else { const b = await abrir(f), k = Math.min(1, 1800 / b.width), t = tela(Math.round(b.width * k), Math.round(b.height * k)); t.getContext('2d').drawImage(b, 0, 0, t.width, t.height); C.push(t); }
+    const R = C.map(c => { const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data; let x0 = c.width, x1 = 0, y0 = c.height, y1 = 0; for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) { const i = (y * c.width + x) * 4; if (d[i] + d[i + 1] + d[i + 2] < 480) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } return x1 > x0 ? { c, x0: Math.max(0, x0 - 8), y0: Math.max(0, y0 - 8), w: Math.min(c.width, x1 + 10) - Math.max(0, x0 - 8), h: Math.min(c.height, y1 + 10) - Math.max(0, y0 - 8) } : null; }).filter(Boolean);
+    if (!R.length) throw new Error('O arquivo está em branco.'); const mw = Math.max(...R.map(q => q.w)); let k = larg / mw; const H = R.reduce((s, q) => s + q.h, 0); if (H * k > 15000) k = 15000 / H; const o = tela(Math.round(mw * k), Math.round(H * k) + 20), x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.imageSmoothingQuality = 'high'; let y = 0; for (const q of R) { x.drawImage(q.c, q.x0, q.y0, q.w, q.h, 0, y, q.w * k, q.h * k); y += q.h * k; } return o.toDataURL('image/png').split(',')[1];
   }
 
   /* junta as fotos, usa as contas da própria fita para corrigir e diz o que ficou em dúvida */
@@ -207,5 +237,5 @@
     R.duvida = [...R.duvida]; return R;
   }
   const aprender = l => (l || []).forEach(x => { const c = Array.isArray(x) ? +x[0] || 0 : 0, n = N(Array.isArray(x) ? x[1] : x); if (n.length < 3) return; const j = c && FORMAS.find(f => f[0] === c); if (j) j[1] = n; else if (!FORMAS.some(f => N(f[1]) === n)) FORMAS.push([c, n]); });
-  window.LEITOR = { aprender, achaForma, BASE: FORMAS.map(f => f.slice()), ler, juntar, preparar: worker, FORMAS, valor, _limpar: limpar, _abrir: abrir };
+  window.LEITOR = { lerPdf, verPdf, paraTermica, aprender, achaForma, BASE: FORMAS.map(f => f.slice()), ler, juntar, preparar: worker, FORMAS, valor, _limpar: limpar, _abrir: abrir };
 })();
