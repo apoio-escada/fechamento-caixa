@@ -12,7 +12,7 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.5.1';
+var VERSAO = '1.6.0';   // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
   razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos', rec: 'Recados', som: 'Somas' };
 var PDV_DIAS = 45;   // o app do gerente recebe os fechamentos dos operadores dos últimos 45 dias (e os que ainda não foram conferidos)
@@ -178,12 +178,74 @@ function doPost(e) {
       case 'teamsConfig': return json_(gerencia ? teamsConfig_(b, quem) : soGerente);
       case 'acessosListar': return json_(gerencia ? acessosListar_() : soGerente);
       case 'acessosSalvar': return json_(gerencia ? acessosSalvar_(b.lista, quem) : soGerente);
+      case 'agenda': return json_(agenda_(b));
+      case 'agendaCfg': return json_(gerencia ? agendaCfg_(b, quem) : soGerente);
       case 'roboCodigo': return json_(gerencia ? roboCodigo_(quem) : soGerente);
     }
     return json_({ ok: false, erro: 'Ação desconhecida: ' + b.action });
   } catch (err) {
     return json_({ ok: false, erro: 'Falha no servidor: ' + (err && err.message || err) });
   }
+}
+
+/* ---------- 1.6.0: agenda do Outlook (calendário publicado em ICS, só leitura). O link fica nas Propriedades e não volta para a tela. ---------- */
+function agendaCfg_(b, quem) {
+  var pr = PropertiesService.getScriptProperties(), u = String(b.link || '').trim().replace(/^webcals?:/i, 'https:');
+  if (b.tirar) { pr.deleteProperty('AGENDA_ICS'); agendaLimpa_(); log_(quem, 'agenda', 'desligada'); return { ok: true, ligada: false }; }
+  if (!/^https:\/\/outlook\.(office365|office|live)\.com\/[^\s]+\.ics$/i.test(u)) return { ok: false, erro: 'Cole o link ICS do Outlook (começa com https://outlook.office365.com e termina em .ics).' };
+  var t = agendaBaixa_(u); if (!t) return { ok: false, erro: 'O Outlook não respondeu com um calendário nesse link. Confira se é o link ICS.' };
+  pr.setProperty('AGENDA_ICS', u); agendaLimpa_(); log_(quem, 'agenda', 'ligada'); return { ok: true, ligada: true };
+}
+function agendaLimpa_() { CacheService.getScriptCache().remove('agenda_ics'); }
+function agendaBaixa_(u) { try { var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true, followRedirects: true }), t = r.getContentText(); return r.getResponseCode() === 200 && t.indexOf('BEGIN:VCALENDAR') >= 0 ? t : ''; } catch (e) { return ''; } }
+/** Compromissos de 7 dias atrás a 45 dias à frente. Guarda 15 min. */
+function agenda_(b) {
+  var u = PropertiesService.getScriptProperties().getProperty('AGENDA_ICS'); if (!u) return { ok: true, ligada: false, lista: [] };
+  var c = CacheService.getScriptCache(), g = !b.forcar && c.get('agenda_ics'); if (g) return JSON.parse(g);
+  var t = agendaBaixa_(u); if (!t) return { ok: true, ligada: true, erro: 'O Outlook não respondeu agora.', lista: [] };
+  var f = function (n) { return Utilities.formatDate(new Date(Date.now() + n * 86400000), 'America/Recife', 'yyyy-MM-dd'); };
+  var o = { ok: true, ligada: true, em: agora_(), lista: icsLer_(t, f(-7), f(45)).slice(0, 600) };
+  try { var s = JSON.stringify(o); if (s.length < 90000) c.put('agenda_ics', s, 900); } catch (e) { } return o;
+}
+/** Lê o ICS: eventos soltos, repetidos (RRULE), dias tirados (EXDATE) e mudados (RECURRENCE-ID). Horário de Brasília/Recife. */
+function icsLer_(txt, de, ate) {
+  var L = String(txt).replace(/\r?\n[ \t]/g, '').split(/\r?\n/), E = [], e = null, dentro = 0;
+  var lim = function (s) { return String(s || '').replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim(); };
+  var pd = function (n) { return ('0' + n).slice(-2); }, iso = function (d) { return d.getUTCFullYear() + '-' + pd(d.getUTCMonth() + 1) + '-' + pd(d.getUTCDate()); };
+  var dt = function (v) { var m = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d\d(Z?))?/.exec(v); if (!m) return null; var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0))); if (m[6]) d = new Date(d.getTime() - 3 * 3600000); return { d: d, dia: !m[4] }; };
+  L.forEach(function (l) {
+    if (l === 'BEGIN:VEVENT') { e = { ex: {} }; dentro = 0; return; } if (l === 'END:VEVENT') { if (e && e.ini) E.push(e); e = null; return; }
+    if (!e) return; if (/^BEGIN:/.test(l)) { dentro++; return; } if (/^END:/.test(l)) { dentro--; return; } if (dentro) return;
+    var m = /^([A-Z-]+)((?:;(?:"[^"]*"|[^:"])*)?):(.*)$/.exec(l); if (!m) return; var v = m[3];
+    if (m[1] === 'DTSTART') e.ini = dt(v); else if (m[1] === 'DTEND') e.fim = dt(v); else if (m[1] === 'SUMMARY') e.t = lim(v); else if (m[1] === 'LOCATION') e.l = lim(v); else if (m[1] === 'UID') e.uid = v;
+    else if (m[1] === 'RRULE') e.r = v; else if (m[1] === 'STATUS') e.st = v; else if (m[1] === 'RECURRENCE-ID') e.rid = dt(v); else if (m[1] === 'EXDATE') v.split(',').forEach(function (x) { var d = dt(x); if (d) e.ex[iso(d.d)] = 1; });
+  });
+  var mud = {}; E.forEach(function (x) { if (x.rid) mud[x.uid + '|' + iso(x.rid.d)] = 1; });
+  var out = [], poe = function (x, d, rep) { var s = iso(d); if (s < de || s > ate || x.st === 'CANCELLED' || /^(cancel(ed|ado|ada)):/i.test(x.t || '')) return;
+    var dur = x.fim ? x.fim.d.getTime() - x.ini.d.getTime() : 0, f = new Date(d.getTime() + dur);
+    out.push({ d: s, h: x.ini.dia ? '' : pd(d.getUTCHours()) + ':' + pd(d.getUTCMinutes()), f: x.ini.dia || !dur ? '' : pd(f.getUTCHours()) + ':' + pd(f.getUTCMinutes()), t: (x.t || 'Compromisso').slice(0, 140), l: (x.l || '').slice(0, 80), r: rep }); };
+  var SEM = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  E.forEach(function (x) {
+    if (!x.r) return poe(x, x.ini.d, ''); var R = {}; x.r.split(';').forEach(function (p) { var i = p.indexOf('='); R[p.slice(0, i)] = p.slice(i + 1); });
+    var iv = Math.max(1, +R.INTERVAL || 1), n = 0, max = +R.COUNT || 1e9, u = R.UNTIL ? dt(R.UNTIL) : null, uf = u ? (u.dia ? iso(u.d) : iso(u.d)) : '9999', i0 = x.ini.d, by = R.BYDAY ? R.BYDAY.split(',') : [], md = R.BYMONTHDAY ? R.BYMONTHDAY.split(',').map(Number) : [], bm = R.BYMONTH ? R.BYMONTH.split(',').map(Number) : [], sp = R.BYSETPOS ? R.BYSETPOS.split(',').map(Number) : [];
+    var rep = R.FREQ === 'DAILY' || (R.FREQ === 'WEEKLY' && iv === 1 && by.length >= 5) ? 'dia' : R.FREQ === 'WEEKLY' ? 'semana' : R.FREQ === 'MONTHLY' ? 'mes' : 'ano', fim = 0;
+    var val = function (d) { var s = iso(d); if (d < i0) return; if (s > uf || n >= max || s > ate) { fim = 1; return; } n++; if (!x.ex[s] && !mud[x.uid + '|' + s]) poe(x, d, rep); };
+    var no = function (a, m, dia) { return new Date(Date.UTC(a, m, dia, i0.getUTCHours(), i0.getUTCMinutes())); };
+    var doMes = function (a, m) { var nd = new Date(Date.UTC(a, m + 1, 0)).getUTCDate(), D = [];
+      for (var k = 1; k <= nd; k++) { var w = SEM[new Date(Date.UTC(a, m, k)).getUTCDay()], ok = !by.length && !md.length ? k === i0.getUTCDate() : true;
+        if (md.length) ok = ok && (md.indexOf(k) >= 0 || md.indexOf(k - nd - 1) >= 0);
+        if (by.length) ok = ok && by.some(function (q) { var z = /^([+-]?\d+)?([A-Z]{2})$/.exec(q); return z && z[2] === w && (!z[1] || (+z[1] > 0 ? Math.ceil(k / 7) === +z[1] : Math.ceil((nd - k + 1) / 7) === -z[1])); });
+        if (ok) D.push(k); }
+      if (sp.length) D = sp.map(function (q) { return D[q > 0 ? q - 1 : D.length + q]; }).filter(Boolean); return D; };
+    for (var k = 0; k < 4000 && !fim; k++) {
+      if (R.FREQ === 'DAILY') { var dd = new Date(i0.getTime() + k * iv * 86400000); if (by.length && by.indexOf(SEM[dd.getUTCDay()]) < 0) { if (iso(dd) > ate) fim = 1; continue; } val(dd); }
+      else if (R.FREQ === 'WEEKLY') { var ws = R.WKST ? SEM.indexOf(R.WKST) : 1, b0 = new Date(i0.getTime() - ((i0.getUTCDay() - ws + 7) % 7) * 86400000 + k * iv * 7 * 86400000), ds = by.length ? by : [SEM[i0.getUTCDay()]]; for (var j = 0; j < 7 && !fim; j++) { var dj = new Date(b0.getTime() + j * 86400000); if (ds.indexOf(SEM[dj.getUTCDay()]) >= 0) val(dj); } if (iso(b0) > ate) fim = 1; }
+      else if (R.FREQ === 'MONTHLY') { var mm = i0.getUTCMonth() + k * iv, a1 = i0.getUTCFullYear() + Math.floor(mm / 12); doMes(a1, mm % 12).forEach(function (q) { if (!fim) val(no(a1, mm % 12, q)); }); if (iso(no(a1, mm % 12, 1)) > ate) fim = 1; }
+      else if (R.FREQ === 'YEARLY') { var a2 = i0.getUTCFullYear() + k * iv; (bm.length ? bm : [i0.getUTCMonth() + 1]).forEach(function (q) { doMes(a2, q - 1).forEach(function (z) { if (!fim) val(no(a2, q - 1, z)); }); }); if (a2 + '-01-01' > ate) fim = 1; }
+      else { val(i0); fim = 1; }
+    }
+  });
+  return out.sort(function (a, b) { return (a.d + a.h + a.t) < (b.d + b.h + b.t) ? -1 : 1; });
 }
 
 /* ---------- registros ---------- */
