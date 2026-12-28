@@ -133,6 +133,21 @@ dialog::backdrop{background:rgba(10,16,24,.55)}
   </div>
 </section>
 
+<style id="v1140">
+#feBox .seg button{white-space:nowrap;padding-left:9px;padding-right:9px}
+.fesel{padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;max-width:100%}
+.fesit{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.fesit button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 13px;font:600 14px var(--fb);cursor:pointer;min-height:40px}.fesit button[aria-pressed=true]{background:#13509B;border-color:#13509B;color:#fff}
+.fetot{display:flex;gap:26px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.fetot b{display:block;font:700 22px/1.2 var(--fd);color:var(--ink);font-variant-numeric:tabular-nums}.fetot b.neg{color:var(--bad)}.fetot b.pos{color:var(--ok)}
+.fedia{margin:16px 0 4px;font-size:16px;color:var(--muted)}.fedia:first-child{margin-top:0}
+.fel{display:block;width:100%;text-align:left;background:none;color:var(--ink);border:0;border-bottom:1px solid var(--line);padding:12px 4px;font:inherit;cursor:pointer}.fel:last-child{border-bottom:0}.fel:hover{background:var(--paper)}.fel:focus-visible{outline:3px solid var(--orange)}.fel>span{display:block}.fel .fe1{display:flex;justify-content:space-between;gap:10px;font-size:17px}.fel .fe1 .num{font:700 19px var(--fd);white-space:nowrap}.fel .fe3{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.fel .pill{white-space:normal}
+.feanx{margin-top:10px}.feit{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:9px 0}.feb{display:flex;gap:6px}.feb button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:9px 12px;font:600 14px var(--fb);cursor:pointer;min-height:42px}.feb button[aria-pressed=true]:first-child{background:#1C7F43;border-color:#1C7F43;color:#fff}.feb button[aria-pressed=true]:last-child{background:#C9352A;border-color:#C9352A;color:#fff}.fecf .btn[disabled]{opacity:.45;cursor:not-allowed}
+#feV{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border-radius:0;background:#10151c;color:#fff;overflow:hidden}#feV[open]{display:flex;flex-direction:column}.fvt,.fvb{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1b232d}.fvb{justify-content:center;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}#feV button{background:#33404f;color:#fff;border:0;border-radius:9px;min-height:44px;min-width:44px;padding:0 13px;font:600 15px var(--fb);cursor:pointer}#feV button[disabled]{opacity:.35}.fvm{flex:1;overflow:auto;min-height:0}.fvm p{text-align:center;padding:40px 16px}
+</style>
+<section class="v" id="v-fechamentos">
+  <h2 class="full" style="margin-bottom:0">Fechamentos dos caixas</h2>
+  <div id="feBox" class="full" style="display:grid;gap:12px"></div>
+</section>
+
 <section class="v" id="v-config">
   <div class="row full"><a class="btn sm alt" href="#painel">‹ Painel</a><h2 class="grow" style="margin:0">Configurações</h2></div>
   <div class="card full"><div id="cfgForm"></div></div>
@@ -456,6 +471,7 @@ table.ext td.lk{cursor:pointer;text-decoration:underline dotted}
 
 <nav class="tabs" aria-label="Menu">
   <a href="#painel" data-v="painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Painel</a>
+  <a href="#fechamentos" data-v="fechamentos" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><path d="M9 3h6v3H9zM9 13l2 2 4-4"/></svg>Fechamentos</a>
   <a href="#caixas" data-v="caixas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Caixas</a>
   <a href="#numerario" data-v="numerario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6"/><path d="M15.5 4.5A6 6 0 1 1 9.5 15"/></svg>Numerário</a>
   <a href="#extrato" data-v="extrato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 9h16M4 14h16M10 4v16"/></svg>Extrato</a>
@@ -557,7 +573,7 @@ main{max-width:1560px}
   .g2{grid-template-columns:minmax(0,1fr)}
 }
 </style>
-<script>window.APP_VERSAO = '1.13.3';</script>
+<script>window.APP_VERSAO = '1.14.0';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js?v=1.10.0"></script>
 <script src="../parciais-venda/login-unico.js?v=1.2.2"></script>
@@ -700,7 +716,7 @@ async function conectar(){
 let rq=0;function agendaRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
 
 /* ================= navegação ================= */
-const VIEWS=['painel','caixas','numerario','extrato','ajustes','envio','fundo','razao','config','relatorios'];
+const VIEWS=['painel','fechamentos','caixas','numerario','extrato','ajustes','envio','fundo','razao','config','relatorios'];
 function rota(){const v=location.hash.slice(1);S.view=VIEWS.includes(v)?v:'painel';$$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+S.view));
   $$('.tabs a').forEach(a=>{if(a.dataset.v===S.view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',rota);
@@ -711,7 +727,7 @@ $('#dPrev').onclick=()=>setDia(addD(S.dia_sel,-1));$('#dNext').onclick=()=>setDi
 /* ================= render ================= */
 function render(){const d=S.dia_sel;if(!d)return;VF.r=null;
   $('#sub').textContent=`${cfg().unidade} · ${semana(d)} ${dBR(d)}`+(S.podeGravar?'':' · somente leitura');
-  ({painel:rPainel,caixas:rCaixas,numerario:rNumerario,extrato:rExtrato,ajustes:rAjustes,envio:rEnvio,fundo:rFundo,razao:rRazao,config:rCfg,relatorios:rRelatorios})[S.view]();try{pdvRender()}catch(e){console.error(e)}try{vfRender()}catch(e){console.error(e)}}
+  ({painel:rPainel,fechamentos:rFechamentos,caixas:rCaixas,numerario:rNumerario,extrato:rExtrato,ajustes:rAjustes,envio:rEnvio,fundo:rFundo,razao:rRazao,config:rCfg,relatorios:rRelatorios})[S.view]();try{pdvRender()}catch(e){console.error(e)}try{vfRender()}catch(e){console.error(e)}}
 
 function rPainel_v130(){const d=S.dia_sel;const n=nume(d);const NA=numAtual(d);
   $('#hNumN').textContent=fR(NA.v);
@@ -1957,10 +1973,10 @@ async function ffRecibosPdf(p,D){const {PDFDocument}=await carregaPdfLib();const
   const bytes=await pdf.save();await salvaBlob(`RECIBOS - FUNDO FIXO ${p.numero}.pdf`,new Blob([bytes],{type:'application/pdf'}));toast(`RECIBOS.pdf: ${itens.length} recibo(s) em ${folhas.length} folha(s)`+(falhou?` · ${falhou} não abriu`:''))}
 
 /* ---------- Acesso por menu ---------- */
-const MENUS=[['painel','Painel'],['caixas','Caixas'],['numerario','Numerário'],['extrato','Extrato'],['ajustes','Ajustes'],['envio','Envio'],['fundo','Fundo fixo'],['razao','Razão do posto'],['relatorios','Relatórios']];
+const MENUS=[['painel','Painel'],['fechamentos','Fechamentos'],['caixas','Caixas'],['numerario','Numerário'],['extrato','Extrato'],['ajustes','Ajustes'],['envio','Envio'],['fundo','Fundo fixo'],['razao','Razão do posto'],['relatorios','Relatórios']];
 function menusCfg(){const m=S.cfg_docs.get('menus');return m&&m.porCodigo?m.porCodigo:{}}
 function menusDe(cod,nivel){if(nivel==='CANC'||nivel==='REL')return ['relatorios'];if(nivel==='GERENCIAR')return MENUS.map(m=>m[0]);const l=menusCfg()[String(cod||'').toLowerCase()];return Array.isArray(l)&&l.length?l:MENUS.map(m=>m[0])}
-function aplicaMenus(){const p=(window.FC_INFO||{}).pessoa||{};if(!p.codigo)return;const ok=new Set(menusDe(p.codigo,p.nivel));$$('.tabs a').forEach(a=>{a.style.display=ok.has(a.dataset.v)&&(a.dataset.v!=='relatorios'||relMenu())?'':'none'});
+function aplicaMenus(){const p=(window.FC_INFO||{}).pessoa||{};if(!p.codigo)return;const ok=new Set(menusDe(p.codigo,p.nivel));if(feTem())ok.add('fechamentos');else ok.delete('fechamentos');$$('.tabs a').forEach(a=>{a.style.display=ok.has(a.dataset.v)&&(a.dataset.v!=='relatorios'||relMenu())?'':'none'});
   const v=location.hash.slice(1)||'painel';if(MENUS.some(m=>m[0]===v)&&!ok.has(v)){const f=MENUS.find(m=>ok.has(m[0]));location.hash=f?f[0]:'painel'}}
 function dlgMenus(a,i){const atual=new Set(menusDe(a.codigo,a.nivel));const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog" id="fmn"><h3>Menus de ${h(a.codigo)} ${h(a.nome||'')}</h3><p class="small muted">${a.nivel==='GERENCIAR'?'Quem gerencia vê todos os menus.':'Marque o que essa pessoa vê. Ver = só olha; Editar = também lança.'}</p>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${MENUS.map(([k,t])=>`<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-mn="${k}" ${atual.has(k)?'checked':''} ${a.nivel==='GERENCIAR'?'disabled':''} style="width:20px;height:20px">${t}</label>`).join('')}</div>
@@ -2369,8 +2385,8 @@ async function pdvAtualizaMov(m,t){const x={...m};delete x.id;const df=pdvDif(t)
 /* fotos e áudios */
 const pdvUrls=new Map();function pdvUrl(f){if(!pdvUrls.has(f.asset))pdvUrls.set(f.asset,FC_BAIXAR(f.asset).then(b=>URL.createObjectURL(new Blob([b],{type:f.mime||'image/jpeg'}))).catch(e=>{pdvUrls.delete(f.asset);throw e}));return pdvUrls.get(f.asset)}
 function pdvMidia(r){$$('[data-pf]',r).forEach(async i=>{if(i.dataset.on)return;i.dataset.on=1;const f=JSON.parse(i.dataset.pf);try{i.src=await pdvUrl(f)}catch{i.alt='não abriu';i.dataset.on=''}});
-  $$('[data-pp]',r).forEach(b=>b.onclick=async()=>{const w=window.open('','_blank');try{const u=await pdvUrl(JSON.parse(b.dataset.pp));if(w)w.location=u;else window.open(u,'_blank')}catch{if(w)w.close();toast('Não consegui abrir o PDF')}});
-  $$('img[data-pf]',r).forEach(i=>i.onclick=()=>{if(i.src)window.open(i.src,'_blank')});
+  $$('[data-pp]',r).forEach(b=>b.onclick=async()=>{if(feVe(r,JSON.parse(b.dataset.pp)))return;const w=window.open('','_blank');try{const u=await pdvUrl(JSON.parse(b.dataset.pp));if(w)w.location=u;else window.open(u,'_blank')}catch{if(w)w.close();toast('Não consegui abrir o PDF')}});
+  $$('img[data-pf]',r).forEach(i=>i.onclick=()=>{if(feVe(r,JSON.parse(i.dataset.pf)))return;if(i.src)window.open(i.src,'_blank')});
   $$('select[data-pu]',r).forEach(s=>s.onchange=()=>{const [id,as]=s.dataset.pu.split('|');pdvUso(id,as,s.value)})}
 const pdvUsoDe=(f,c)=>f.uso!=null?f.uso:c?(c.prazo?'CHEQUE A PRAZO':'CHEQUES AVISTA'):'';
 const pdvEhPdf=f=>/pdf/i.test(f.mime||'');const pdvImg=(f,alt)=>pdvEhPdf(f)?`<button class="pdvpdf" data-pp="${h(JSON.stringify(f))}">PDF<small>${h(String(f.nome||'abrir').slice(0,26))}</small></button>`:`<img data-pf="${h(JSON.stringify(f))}" alt="${alt}">`;
@@ -2464,13 +2480,84 @@ function pdvAbrir(id){const d=S.pdv.get(id);if(!d)return;const dlg=$('#dlg'),v=d
    ${(d.fotos||[]).some(f=>!f.ass)||(d.arquivos||[]).length?`<h4>Fechamento anexado${pdvFlC('imprimir')?' <button class="btn sm alt" id="pvImp">🖨 Imprimir</button> <button class="btn sm alt" id="pvImpT" aria-label="Trocar de impressora">⚙</button>':''}</h4><div class="pdvf">${[...(d.arquivos||[]),...(d.fotos||[]).filter(f=>!f.ass)].map(f=>pdvFig(d,f,null)).join('')}</div>`:''}
    ${pode?`<label class="f" style="margin-top:14px">Mensagem para o operador (só ele vê)<textarea id="pvMsg" rows="2" maxlength="500" placeholder="ex.: faltou assinar a sangria">${h(d.mensagem||'')}</textarea></label><div class="row"><button class="btn sm alt" id="pvMs">Salvar mensagem</button>${pdvChefe()&&pdvFlC('recados')?'<button class="btn sm alt" id="pvRec">📣 Recado com vídeo, foto, áudio ou vendas</button>':''}</div>`:d.mensagem?`<div class="aviso">Mensagem ao operador: ${h(d.mensagem)}</div>`:''}
    <div class="row" style="margin-top:16px">${pode&&d.status!=='CONFERIDO'?'<button class="btn" id="pvOk">Marcar como conferido</button><button class="btn alt" id="pvDev">Devolver para corrigir</button>':''}${pode&&d.status==='CONFERIDO'?'<button class="btn alt" id="pvRe">Desmarcar conferido</button>':''}<span class="grow"></span>${pdvChefe()?'<button class="btn alt danger" id="pvEx">Excluir</button>':''}<button class="btn alt" id="pvX">Fechar</button></div><div id="pvM"></div>`;
-  if(!dlg.open)dlg.showModal();dlg.onclose=()=>{dlg.className='';delete dlg.dataset.pdv;dlg.onclose=null};pdvMidia(dlg);pdvAjLigar(dlg);pdvDpLigar(dlg);$('#pvX').onclick=()=>dlg.close();if($('#pvImp')){$('#pvImp').onclick=()=>pdvImprime(d);$('#pvImpT').onclick=()=>pdvImprime(d,true)}
+  if(!dlg.open)dlg.showModal();dlg.onclose=()=>{dlg.className='';delete dlg.dataset.pdv;dlg.onclose=null};pdvMidia(dlg);pdvAjLigar(dlg);pdvDpLigar(dlg);$('#pvX').onclick=()=>dlg.close();setTimeout(()=>{if(dlg.dataset.pdv===id)feConf(d,dlg)},0);if($('#pvImp')){$('#pvImp').onclick=()=>pdvImprime(d);$('#pvImpT').onclick=()=>pdvImprime(d,true)}
   const st=async(s,m)=>{try{await pdvMuda(id,x=>{x.status=s;x.motivo=m||'';const ms=$('#pvMsg');if(ms)x.mensagem=ms.value.trim();x[s.toLowerCase()+'_em']=new Date().toISOString()});dlg.close();toast(s==='CONFERIDO'?'Fechamento conferido':s==='DEVOLVIDO'?'Voltou para o operador corrigir':'Reaberto')}catch{}};
   if($('#pvRec'))$('#pvRec').onclick=()=>{dlg.close();recNovo([String(d.operador.codigo)])};
   if($('#pvEx'))$('#pvEx').onclick=()=>{$('#pvM').innerHTML='<div class="aviso" style="margin-top:12px">Sai das telas e dos lançamentos. Fica guardado no histórico, que só você e o gerente veem. O operador vê apenas que foi excluído.</div><label class="f">Motivo<input id="pvEm" placeholder="ex.: turno enviado em duplicidade"></label><button class="btn danger" id="pvEk">Excluir este fechamento</button>';$('#pvEm').focus();$('#pvEk').onclick=async()=>{const m=$('#pvEm').value.trim();if(!m){toast('Escreva o motivo');return}$('#pvEk').disabled=true;try{await FC_API('excluirPdv',{id,motivo:m});dlg.close();toast('Excluído. Está no histórico em ⚙');if(window.FC_SYNC)await FC_SYNC()}catch(e){toast(e.message||'Não consegui excluir');$('#pvEk')&&($('#pvEk').disabled=false)}}};
   if($('#pvMs'))$('#pvMs').onclick=async()=>{const t=$('#pvMsg').value.trim();try{await pdvMuda(id,x=>{x.mensagem=t;x.mensagem_em=new Date().toISOString()});toast(t?'Mensagem salva. O operador já vê no app dele':'Mensagem apagada')}catch{}};
   if($('#pvOk'))$('#pvOk').onclick=()=>st('CONFERIDO');if($('#pvRe'))$('#pvRe').onclick=()=>st('ENVIADO');
   if($('#pvDev'))$('#pvDev').onclick=()=>{$('#pvM').innerHTML='<label class="f" style="margin-top:12px">O que o operador precisa corrigir?<input id="pvT" placeholder="ex.: conferir a sangria das 15:55"></label><button class="btn orange" id="pvDk">Devolver</button>';$('#pvT').focus();$('#pvDk').onclick=()=>{const t=$('#pvT').value.trim();if(!t){toast('Escreva o que precisa corrigir');return}st('DEVOLVIDO',t)}}}
+/* Fechamentos dos caixas 1.0.0 (28/12/2026) – tela para o José e o gerente: lista por período, caixa e situação, anexos abertos dentro do app
+ * (zoom, girar, próximo) e conferência item por item. Grava pelo servidor (ação conferirPdv, 1.10.0), que também vale para o gerente do Parciais,
+ * mesmo com nível "Ver" no app. Liga/desliga em ⚙ › Conferência do gerente: telaFech, confItens, verFotos. */
+const FE={per:'7',cx:'',sit:'',busy:false};
+const feTem=()=>pdvFlC('telaFech')&&(pdvChefe()||S.podeGravar&&!!(window.FC_INFO&&FC_INFO.pessoa&&/EDITAR|GERENCIAR/.test(FC_INFO.pessoa.nivel||'')));
+const fePode=()=>pdvChefe()||S.podeGravar;
+/* todos os anexos de um fechamento, com o nome do que é */
+function feAnexos(d){const L=[],p=(f,t)=>f&&f.asset&&L.push({f,t});(d.fotos||[]).filter(f=>f.ass).forEach(f=>p(f,'Fita assinada'));(d.arquivos||[]).forEach(f=>p(f,'Fechamento anexado'));(d.fotos||[]).filter(f=>!f.ass).forEach(f=>p(f,'Foto da fita'));
+  (d.despesas||[]).forEach(x=>(x.fotos||[]).forEach(f=>p(f,'Despesa: '+(x.descricao||'recibo'))));(d.cheques||[]).forEach(x=>(x.fotos||[]).forEach(f=>p(f,x.forma||'Cheque')));(d.ajustes||[]).forEach(x=>(x.fotos||[]).forEach(f=>p(f,'Ajuste pedido')));return L}
+/* o que conferir: só o que existe naquele fechamento, com o que o app já percebeu */
+function feItens(d){const L=[],F=d.formas||[],ruim=F.filter(f=>f.st==='bad'),fal=F.filter(f=>f.precisa&&!f.st&&!(f.itens||[]).length&&!f.papel),nd=(d.despesas||[]).filter(x=>x.feito!=='DISPENSADO'),sr=nd.filter(x=>!(x.fotos||[]).length),ass=(d.fotos||[]).some(f=>f.ass),S0=(d.sangrias||[]).filter(s=>!s.visto);
+  L.push(['fita','Fita assinada',ass?'foto enviada':'sem foto da fita assinada',ass]);
+  L.push(['mov','Movimento em dinheiro',d.val&&d.val.sf!=null?`${(+d.val.sf||0)<0?'falta':'sobra'} de ${fR(Math.abs(+d.val.sf||0))}`:'valores ainda não conferidos pelo operador',d.val&&d.val.sf!=null&&(+d.val.sf)>-1]);
+  L.push(['formas','Formas de pagamento',ruim.length?`${ruim.length} não ${ruim.length===1?"bateu":"bateram"}: ${ruim.slice(0,3).map(f=>f.nome).join(', ')}`:fal.length?`${fal.length} sem somar`:'todas bateram',!ruim.length&&!fal.length]);
+  L.push(['cofre','Sangrias e suprimento',S0.length?`${S0.length} sangria(s) sem papel marcado`:!d.supOk?'suprimento não marcado como conferido':'marcados pelo operador',!S0.length&&!!d.supOk]);
+  if(nd.length)L.push(['desp','Despesas',sr.length?`${sr.length} de ${nd.length} sem recibo`:`${nd.length} com recibo`,!sr.length]);
+  if((d.cheques||[]).length){const sc=d.cheques.filter(c=>!(c.fotos||[]).length).length;L.push(['cheq','Cheques',sc?`${sc} de ${d.cheques.length} sem foto`:`${d.cheques.length} com foto`,!sc])}
+  if((d.ajustes||[]).length){const a=pdvAbertos(d,'ajustes').length;L.push(['aj','Ajustes pedidos',a?`${a} para resolver`:'todos resolvidos',!a])}
+  return L}
+const feProbl=d=>d.status!=='CONFERIDO'&&d.status!=='RECEBIDO'&&feItens(d).some(i=>!i[3]);
+const FE_SIT=[['','Todos',()=>true],['ab','A conferir',d=>d.status==='ENVIADO'],['pr','Com atenção',feProbl],['dv','Com o operador',d=>d.status==='DEVOLVIDO'||d.status==='RECEBIDO'],['ok','Conferidos',d=>d.status==='CONFERIDO']];
+function fePeriodo(){const h0=isoL(new Date());if(FE.per==='0')return [h0,h0];if(FE.per==='1')return [addD(h0,-1),addD(h0,-1)];if(FE.per==='mes')return [h0.slice(0,8)+'01',h0];if(FE.per==='x')return [FE.de||h0,FE.ate||h0];return [addD(h0,-6),h0]}
+/* antes de 45 dias o app não recebe os já conferidos: busca no servidor quando o período pede */
+async function feAntigos(de,ate){if(!window.FC_API||de>=addD(isoL(new Date()),-44)||FE.h===de+ate)return;FE.h=de+ate;FE.busy=true;try{const j=await FC_API('historicoPdv',{de,ate});FE.ant=(j.lista||[]);}catch(e){toast(e.message||'Não consegui buscar os antigos');FE.h=''}FE.busy=false;if(S.view==='fechamentos')rFechamentos()}
+function rFechamentos(){const b=$('#feBox');if(!b)return;if(!feTem()){b.innerHTML='<div class="card full vazio">Esta tela é do gerente e de quem confere os caixas.</div>';return}
+  (FE.ant||[]).forEach(x=>{if(!S.pdv.has(x.id))S.pdv.set(x.id,x)});const [de,ate]=fePeriodo();feAntigos(de,ate);
+  const P=pdvLista().filter(d=>d.data>=de&&d.data<=ate&&d.operador),nomes=[...new Map(P.map(d=>[String(d.operador.codigo),d.operador.nome])).entries()].sort((a,c)=>String(a[1]).localeCompare(String(c[1])));if(FE.cx&&!nomes.some(n=>n[0]===FE.cx))FE.cx='';
+  const C=P.filter(d=>!FE.cx||String(d.operador.codigo)===FE.cx),L=C.filter((FE_SIT.find(s=>s[0]===FE.sit)||FE_SIT[0])[2]),env=C.filter(d=>d.val&&d.val.sf!=null),fa=r2(env.filter(d=>+d.val.sf<0).reduce((s,d)=>s+ +d.val.sf,0)),so=r2(env.filter(d=>+d.val.sf>0).reduce((s,d)=>s+ +d.val.sf,0));
+  const seg=(k,t)=>`<button data-fp="${k}" aria-pressed="${FE.per===k}">${t}</button>`;
+  b.innerHTML=`<div class="card full"><div class="row" style="gap:8px"><div class="seg" role="group" aria-label="Período">${seg('0','Hoje')}${seg('1','Ontem')}${seg('7','7 dias')}${seg('mes','Mês')}${seg('x','De/até')}</div>
+    <select id="feCx" aria-label="Caixa" class="fesel"><option value="">Todos os caixas</option>${nomes.map(n=>`<option value="${h(n[0])}" ${FE.cx===n[0]?'selected':''}>${h(n[1])}</option>`).join('')}</select></div>
+    ${FE.per==='x'?`<div class="row" style="gap:8px;margin-top:8px"><label class="small">De <input type="date" id="feDe" class="fesel" value="${de}"></label><label class="small">até <input type="date" id="feAte" class="fesel" value="${ate}"></label></div>`:''}
+    <div class="fesit" role="group" aria-label="Situação">${FE_SIT.map(([k,t,f])=>`<button data-fs="${k}" aria-pressed="${FE.sit===k}">${t} <b>${C.filter(f).length}</b></button>`).join('')}</div>
+    <div class="fetot"><div>Falta<b class="${fa<0?'neg':''}">${fR(Math.abs(fa))}</b></div><div>Sobra<b class="${so>0?'pos':''}">${fR(so)}</b></div><div>Fechamentos<b>${C.length}</b></div></div></div>
+   <div class="card full">${L.length?feLinhas(L):`<div class="vazio">${FE.busy?'Buscando…':'Nenhum fechamento aqui neste período.'}</div>`}</div>`;
+  $$('[data-fp]',b).forEach(x=>x.onclick=()=>{if(x.dataset.fp==='x'&&FE.per!=='x'){[FE.de,FE.ate]=fePeriodo()}FE.per=x.dataset.fp;rFechamentos()});$$('[data-fs]',b).forEach(x=>x.onclick=()=>{FE.sit=x.dataset.fs;rFechamentos()});$('#feCx').onchange=e=>{FE.cx=e.target.value;rFechamentos()};
+  if($('#feDe')){const m=()=>{const a=$('#feDe').value,z=$('#feAte').value;if(!a||!z)return;FE.de=a<z?a:z;FE.ate=a<z?z:a;rFechamentos()};$('#feDe').onchange=m;$('#feAte').onchange=m}
+  $$('[data-fa]',b).forEach(x=>x.onclick=()=>pdvAbrir(x.dataset.fa))}
+function feLinhas(L){let ult='';return L.map(d=>{const cab=d.data!==ult?`<h3 class="fedia">${semana(d.data)}, ${dBR(d.data)}</h3>`:'';ult=d.data;const an=feAnexos(d).length,ruim=d.status==='RECEBIDO'?[]:feItens(d).filter(i=>!i[3]),sf=d.val?d.val.sf:null;
+  const st=d.status==='CONFERIDO'?`<span class="pill ok">✓ conferido${d.conferido_por?' por '+h(String(d.conferido_por).split(' ')[0]):''}</span>`:d.status==='DEVOLVIDO'?'<span class="pill warn">voltou para o operador</span>':d.status==='RECEBIDO'?'<span class="pill info">operador ainda não terminou</span>':'<span class="pill bad">a conferir</span>';
+  return `${cab}<button class="fel" data-fa="${h(d.id)}"><span class="fe1"><b>${h(d.operador.nome)}</b><b class="${corSF(+sf||0)} num">${sf==null?'–':h(fRs(+sf))}</b></span><span class="fe2 small muted">Turno ${h(d.cod)}${d.abertura?' · '+h(d.abertura.slice(0,5)):''}${d.fechamento?' às '+h(d.fechamento.slice(0,5)):''} · 📎 ${an} anexo${an===1?'':'s'}</span><span class="fe3">${st}${d.status==='CONFERIDO'?'':ruim.slice(0,3).map(i=>`<span class="pill warn">${h(i[1])}: ${h(i[2])}</span>`).join('')}</span></button>`}).join('')}
+/* ---------- conferência dentro do fechamento (pdvAbrir chama no fim) ---------- */
+function feConf(d,dlg){if(!pdvFlC('confItens')||!fePode())return;const id=dlg.dataset.pdv,X=dlg.querySelector('#pvX').parentElement,IT=feItens(d),conf=d.conf||{},M=FE.m&&FE.m.id===id&&FE.m.st===d.status+d.vezes?FE.m.M:{...(conf.itens||{})};FE.m={id,st:d.status+d.vezes,M};['pvOk','pvDev','pvRe'].forEach(k=>{const b=dlg.querySelector('#'+k);if(b)b.remove()});
+  const q=document.createElement('section');q.className='fecf';X.before(q);const fechado=d.status==='CONFERIDO';
+  const AN=feAnexos(d);if(AN.length){const v=document.createElement('button');v.className='btn sm alt feanx';v.textContent=`📎 Ver ${AN.length} anexo${AN.length===1?'':'s'}`;v.onclick=()=>FV.abre(AN,0);const c=dlg.firstElementChild;c.after(v)}
+  const pinta=()=>{const falta=IT.filter(i=>!M[i[0]]).length,erros=IT.filter(i=>M[i[0]]==='ruim');
+    q.innerHTML=`<h4>Conferência</h4>${d.status==='RECEBIDO'?'<p class="small muted">O operador ainda não enviou. Dá para olhar, mas a conferência abre depois do envio.</p>':fechado?`<div class="aviso ok">✓ Conferido${d.conferido_por?' por '+h(d.conferido_por):''}${d.conferido_em?' em '+h(dDM(d.conferido_em.slice(0,10))+' '+d.conferido_em.slice(11,16)):''}${conf.obs?'<br>'+h(conf.obs):''}</div>${IT.filter(i=>M[i[0]]).length?`<p class="small">${IT.filter(i=>M[i[0]]).map(i=>(M[i[0]]==='ok'?'✓ ':'✗ ')+h(i[1])).join(' · ')}</p>`:''}<button class="btn sm alt" data-cx="abrir">Reabrir a conferência</button>`
+     :d.status==='DEVOLVIDO'?`<div class="aviso">Com o operador para corrigir${d.motivo?': '+h(d.motivo):''}. Quando ele reenviar, volta para "A conferir".</div><button class="btn sm alt" data-cx="abrir">Retomar a conferência sem esperar</button>`
+     :`${IT.map(i=>`<div class="feit"><div class="grow"><b>${h(i[1])}</b><div class="small ${i[3]?'pos':'wrn'}">${i[3]?'✓':'⚠'} ${h(i[2])}</div></div><div class="feb" role="group" aria-label="${h(i[1])}"><button data-ci="${i[0]}|ok" aria-pressed="${M[i[0]]==='ok'}">✓ Certo</button><button data-ci="${i[0]}|ruim" aria-pressed="${M[i[0]]==='ruim'}">✗ Errado</button></div></div>`).join('')}
+      ${falta?'<button class="btn sm alt" data-cx="todos" style="margin-top:8px">Marcar o resto como certo</button>':''}
+      <label class="f" style="margin-top:10px">Observação da conferência (o operador não vê)<input id="feObs" maxlength="300" value="${h(FE.obs??conf.obs??'')}"></label>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn" data-cx="ok" ${falta||erros.length?'disabled':''}>✓ Fechamento conferido</button><button class="btn orange" data-cx="dev">Devolver ao operador</button></div>
+      <p class="small muted">${erros.length?`${erros.length} item(ns) errado(s): devolva para o operador corrigir, ou mude para Certo se já resolveu.`:falta?`Falta${falta===1?'':'m'} ${falta} ite${falta===1?'m':'ns'} para liberar.`:'Tudo certo. Pode concluir.'}</p><div id="feDev"></div>`}`;
+    $$('[data-ci]',q).forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.ci.split('|');if($('#feObs',q))FE.obs=$('#feObs',q).value;M[k]=M[k]===v?'':v;pinta()});
+    $$('[data-cx]',q).forEach(b=>b.onclick=()=>{const a=b.dataset.cx;if($('#feObs',q))FE.obs=$('#feObs',q).value.trim();if(a==='todos'){IT.forEach(i=>{if(!M[i[0]])M[i[0]]='ok'});return pinta()}if(a==='ok')return feGrava(id,'CONFERIDO',M,{obs:FE.obs||''},b,dlg);if(a==='abrir')return feGrava(id,'ENVIADO',M,{},b,dlg);
+      const t=erros.length?'Conferir: '+erros.map(i=>i[1].toLowerCase()+' ('+i[2]+')').join('; '):'';$('#feDev',q).innerHTML=`<label class="f">O que o operador precisa corrigir? (ele vê)<textarea id="feMot" rows="3" maxlength="400">${h(t)}</textarea></label><button class="btn orange" id="feMk">Devolver agora</button>`;$('#feMot',q).focus();$('#feMk',q).onclick=e=>{const m=$('#feMot',q).value.trim();if(!m){toast('Escreva o que precisa corrigir');return}feGrava(id,'DEVOLVIDO',M,{obs:FE.obs||'',motivo:m},e.currentTarget,dlg)}})};
+  if(FE.oid!==id){FE.obs=undefined;FE.oid=id}if(d.status==='RECEBIDO')q.innerHTML='';pinta()}
+async function feGrava(id,status,itens,mais,b,dlg){b.disabled=true;const t=b.textContent;b.textContent='Salvando…';try{await FC_API('conferirPdv',{id,status,itens,...mais});if(window.FC_SYNC)await FC_SYNC();FE.h='';toast(status==='CONFERIDO'?'Fechamento conferido':status==='DEVOLVIDO'?'Voltou para o operador corrigir':'Conferência reaberta');FE.m=null;FE.obs=undefined;dlg.close();if(status==='ENVIADO')pdvAbrir(id);render()}catch(e){toast(e.message||'Não consegui salvar');b.disabled=false;b.textContent=t}}
+/* ---------- visualizador de anexos ---------- */
+const FV={L:[],i:0,z:1,g:0,
+  abre(L,i){this.L=L;this.i=Math.max(0,i||0);let e=$('#feV');if(!e){e=document.createElement('dialog');e.id='feV';document.body.appendChild(e);e.addEventListener('keydown',k=>{if(k.key==='ArrowRight')this.vai(1);if(k.key==='ArrowLeft')this.vai(-1)})}if(!e.open)e.showModal();this.pinta()},
+  vai(n){const x=this.i+n;if(x<0||x>=this.L.length)return;this.i=x;this.pinta()},
+  async pinta(){const e=$('#feV'),{f,t}=this.L[this.i],k=this.i;this.z=1;this.g=0;const n=this.L.length;
+    e.innerHTML=`<div class="fvt"><b class="grow">${h(t)}</b><span class="small">${k+1} de ${n}</span><button data-v="x" aria-label="Fechar">✕</button></div><div class="fvm" tabindex="0"><p>Abrindo…</p></div><div class="fvb"><button data-v="a" ${k?'':'disabled'}>‹ Anterior</button><button data-v="-" aria-label="Diminuir">−</button><button data-v="+" aria-label="Aumentar">+</button><button data-v="g" aria-label="Girar">⟳</button><button data-v="p" ${k<n-1?'':'disabled'}>Próximo ›</button></div>`;
+    const m=e.querySelector('.fvm');$$('[data-v]',e).forEach(b=>b.onclick=()=>{const v=b.dataset.v;if(v==='x')return e.close();if(v==='a')return this.vai(-1);if(v==='p')return this.vai(1);if(v==='g')this.g=(this.g+90)%360;else this.z=Math.max(1,Math.min(5,this.z*(v==='+'?1.5:1/1.5)));this.ajusta(m)});
+    try{const u=await pdvUrl(f);if(k!==this.i)return;if(pdvEhPdf(f)){m.innerHTML='';const pdf=await (await carregaPdf()).getDocument({data:new Uint8Array(await(await fetch(u)).arrayBuffer())}).promise;for(let p=1;p<=Math.min(pdf.numPages,20);p++){if(k!==this.i)return;const g=await pdf.getPage(p),v=g.getViewport({scale:Math.min(3,1400/g.getViewport({scale:1}).width)}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;m.appendChild(c);await g.render({canvasContext:c.getContext('2d'),viewport:v}).promise}}
+      else{const i=new Image();i.alt=t;i.src=u;await i.decode().catch(()=>{});if(k!==this.i)return;m.innerHTML='';m.appendChild(i);i.onclick=()=>{this.z=this.z>1?1:2.5;this.ajusta(m)}}this.ajusta(m)}
+    catch(x){m.innerHTML='<p>Não consegui abrir este anexo. Confira a internet e tente de novo.</p>'}},
+  ajusta(m){[...m.querySelectorAll('img,canvas')].forEach(i=>{const W=i.naturalWidth||i.width,H=i.naturalHeight||i.height,d=this.g%180!==0,cw=m.clientWidth-16,ch=m.clientHeight-16,fit=i.tagName==='IMG'?Math.min(cw/(d?H:W),ch/(d?W:H)):Math.min(1.2,cw/(d?H:W)),w=W*fit*this.z,a=H*fit*this.z;i.style.cssText=`display:block;width:${w}px;height:${a}px;max-width:none;transform:rotate(${this.g}deg);margin:${d?(w-a)/2+8:8}px ${d?(a-w)/2+'px':'auto'}`})}};
+/* abre o anexo tocado dentro do app, junto com os outros do mesmo fechamento */
+function feVe(r,f){if(!pdvFlC('verFotos'))return false;const d=r.id==='dlg'&&S.pdv.get(r.dataset.pdv),L=d?feAnexos(d):[{f,t:'Anexo do operador'}],i=L.findIndex(x=>x.f.asset===f.asset);FV.abre(i<0?[{f,t:'Anexo do operador'}]:L,Math.max(0,i));return true}
 /* ⚙ configurações do app dos operadores */
 /* cadastro das formas: base = relatório por forma de pagamento (Parciais) + as que surgem nas fotos ou digitadas; o José define cada uma */
 const pdvN=n=>NORM(n).replace(/\s+/g,' ').trim();
@@ -2500,6 +2587,7 @@ const pdvFlC=k=>((S.cfg_docs.get('pdv')||{}).fl||{})[k]!==false;
 const PDV_BLOCOS=[
  ['Fechamento e envio',[['calcCel','Celular: calculadora com os caixas abertos e "calcular sem salvar"'],['despCalc','Lançar despesa durante o turno (entra sozinha no fechamento)'],['autoImp','Computador do caixa: imprimir sozinho assim que o PDF for anexado'],['fitaIgual','Imprimir o fechamento igual ao PDF anexado (desligado: versão curta, menos papel)'],['contCel','Botão "Continuar no celular"'],['qrCel','Imprimir o QR code "continue no celular" depois do fechamento'],['cofre','Botões do cofre para o caixa: sangria para o cofre e suprimento do cofre'],['turnoConf','Avisar quando o número do turno parecer errado ou incompleto'],['senhaEnvio','Pedir a senha do operador para concluir o envio'],['fotoAss','Exigir a foto da fita assinada (do suprimento até a assinatura) para enviar'],['somar','Adiantar somas durante o turno'],['formaTopo','Digitar o código ou o nome da forma no topo da calculadora'],['excluirSoma','Excluir soma (salva ou durante a conta)'],['papelCurto','Impressão econômica (menos papel)'],['imprimirSoma','Imprimir a soma da calculadora'],['letraSoma','Calculadora: valores somados maiores, com o tamanho escolhido por cada caixa'],['marcaSoma','Calculadora: um toque marca o valor como conferido; segurar 3 segundos corrige'],['virgAuto','Calculadora: vírgula automática (já vem ligada no celular; cada caixa pode desligar)'],['somaForte','Soma impressa em negrito e com letra grande'],['impRede','Imprimir a soma também nas impressoras dos outros computadores'],['esqueci','Com valor informado 0,00 e falta, perguntar se esqueceu a sangria ou o dinheiro'],['conferiFora','Botão "Já conferi na calculadora impressa"'],['chequeFoto','Foto dos cheques junto da soma'],['transcrever','Opção "Também transcrever" no áudio'],['anexar','Anexar foto, PDF, ZIP ou RAR (além da câmera)'],['antiPrint','Nome por cima da tela e bloqueio de cópia e impressão']]],
  ['Meta e vendas do operador',[['metaDia','Meta do dia'],['metaMes','Meta do mês'],['parciais','Cada parcial do dia'],['rank','Posição no ranking (sem nome dos outros)'],['metaPosto','Meta do posto inteiro'],['fogPdv','Foguete quando bater a meta']]],
+ ['Conferência do gerente',[['telaFech','Menu "Fechamentos": todos os fechamentos dos caixas, com filtros'],['confItens','Conferir item por item antes de concluir (o gerente também confere)'],['verFotos','Abrir fotos e PDF dentro do app, com zoom']]],
  ['Recados',[['recados','Mostrar recados do gerente ao operador']]],
  ['App do Banho',[['sairCel','Depois de "Continuar no celular", sair do login do caixa e voltar para a entrada do Banho'],['banhoAbre','Ao fechar o turno, abrir o PDV Fechamento já com o login do caixa'],['banhoPergunta','Só perguntar se quer anexar o PDF (quando a opção de cima estiver desligada)'],['fogBanho','Foguete no painel quando o caixa bater a meta']]],
  ['Computador do caixa (página Subir fechamento)',[['imprimir','Imprimir o arquivo (térmica ou A4)'],['pasta','Pasta automática: subir o PDF assim que for salvo']]]];
