@@ -557,7 +557,7 @@ main{max-width:1560px}
   .g2{grid-template-columns:minmax(0,1fr)}
 }
 </style>
-<script>window.APP_VERSAO = '1.13.2';</script>
+<script>window.APP_VERSAO = '1.13.3';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js?v=1.10.0"></script>
 <script src="../parciais-venda/login-unico.js?v=1.2.2"></script>
@@ -640,7 +640,7 @@ function resumoLinhas(e){/* 1.3.0: resumo enxuto – numerário, ajustes e anexo
   const per=e.per;const ano=e.dia.slice(0,4);const batendo=!e.n.tem||Math.abs(e.n.dif)<0.005;const ax=anexosPer(per);
   const L=[['h','✅ Fechamento de Caixa – '+(cfg().unidade||'Escada BR')],['b',per.length>1?`${dDM(per[0])} a ${dDM(per[per.length-1])}/${ano}`:`${dDM(per[0])}/${ano}`],['sp'],
    ['b',`Numerário do posto (${dDM(e.dia)})`],['ln'],['p',`💵 Espécie: ${fR(e.n.esp)}`],['p',`🪙 Moeda: ${fR(e.n.moe)}`],['p',`➕ Suprimento: ${fR(e.n.sup)}`]];
-  if(Math.abs(e.n.dep)>0.004)L.push(['p',`🏦 Depositado: ${fR(e.n.dep)}`]);
+  {const dp=depPer(e.per);if(Math.abs(dp)>0.004)L.push(['p',`🏦 Depositado${e.per.length>1?' no período':''}: ${fR(dp)}`])}
   L.push(['pb',`🔵 Total: ${fR(e.n.total)}`],['p',!e.n.tem?'⚪ Numerário ainda não lançado':(batendo?'🟢 Batendo com o razão previsto':'🔴 Diferença com o razão previsto: '+fRs(e.n.dif))],['sp'],
    ['b','Ajustes de caixa'],['ln'],['pre',e.txtAj],['sp'],['b','Anexos'],['ln']);
   if(ax.length)for(const a of ax)L.push(['li',`${a.tipo}: ${a.nome}`]);else L.push(['p','Nenhum anexo ainda.']);
@@ -652,14 +652,18 @@ function resumoHTML(L){const LN='<p>_______________________________</p>',B='<p>&
 function resumoTexto(L){return L.map(([t,a,b])=>t==='sp'?'':t==='ln'?'_______________________________':t==='li'?'• '+a:t==='sub'?'    '+a:t==='pb2'?a+b:t==='h'||t==='b'||t==='pb'?a:a).join('\n')}
 function resumoTela(L){return L.map(([t,a,b])=>t==='sp'?'<div class="sp"></div>':t==='ln'?'<hr>':t==='h'?`<p style="font:700 20px/1.2 var(--fd)">${h(a)}</p>`:t==='b'||t==='pb'?`<p><b>${h(a)}</b></p>`:t==='pb2'?`<p><b>${h(a)}</b>${h(b)}</p>`:t==='li'?`<p>• ${h(a)}</p>`:t==='sub'?`<p style="padding-left:18px">${h(a)}</p>`:t==='pre'?`<pre>${h(a)}</pre>`:t==='i'?`<p class="small muted"><i>${h(a)}</i></p>`:`<p>${h(a)}</p>`).join('')}
 const NORM=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
-function vendasTela(per){const pat=/venda\s*n\s*[º°o.]?\s*\d+\s*(?:\([^)]*\))?/i;const v=[],f=[];
-  for(const d of per) for(const a of ajustesDia(d)){const t=String(a.texto||'').replace(/^\*\s*/,'').trim();const m=t.match(pat);if(!m||!/ALTERAR|TELA/.test(NORM(t)))continue;
-    let resto=(t.slice(0,m.index)+' '+t.slice(m.index+m[0].length)).replace(/\s{2,}/g,' ').replace(/^[\s\-–:;,/]+|[\s\-–:;,/]+$/g,'');const mr=resto.search(/alterar/i);v.push(m[0].trim());f.push(mr>=0?resto.slice(mr):resto)}
+/* todas as vendas citadas nos ajustes do período (um ajuste pode ter várias) e a troca de forma de cada uma */
+function vendasTela(per){const v=[],f=[];
+  for(const d of per) for(const a of ajustesDia(d)){const t=String(a.texto||'').replace(/^\*\s*/,'').trim();const M=[...t.matchAll(/vendas?\s*n\s*[º°o.]?\s*\d+(?:\s*(?:,|e)\s*\d+)*\s*(?:\([^)]*\))?/gi)];
+    M.forEach((m,i)=>{const s=t.slice(m.index+m[0].length,i+1<M.length?M[i+1].index:t.length);if(!/ALTERAR|TELA/.test(NORM(M.length>1?s:t)))return;const w=/alterar\s+(?:a\s+)?(?:forma\s+(?:de\s+)?pagamento\s+)?(?:de\s+)?([\s\S]+?)(?=\s*(?:[.;]|motivo\b|\(|$))/i.exec(s)||(M.length===1?/alterar\s+([\s\S]+?)(?=\s*(?:[.;]|motivo\b|$))/i.exec(t):null);
+      v.push(m[0].trim());f.push(w?w[1].trim():'ver ajustes')})}
   return [v.join(' / '),f.join(' / ')]}
+/* depósitos de todos os dias do envio, não só do último */
+const depPer=per=>r2(per.reduce((s,d)=>s+nume(d).dep,0));
 function anexosPer(per){return [...S.anx.values()].filter(a=>per.includes(a.dia)).sort((a,b)=>String(a.criado).localeCompare(String(b.criado)))}
 function formsDados(e){const per=e.per;const dts=per.map(dBR);const dias=per.length>1?dts.slice(0,-1).join(', ')+' e '+dts[dts.length-1]:dts[0];
   const ax=anexosPer(per);const tipo=t=>ax.filter(a=>a.tipo===t);const fech=tipo('FECHAMENTO'),av=tipo('CHEQUES AVISTA'),pr=tipo('CHEQUE A PRAZO'),tela=tipo('VOLTOU PRA TELA');
-  const dep=e.n.dep;const hd=Math.abs(dep)>0.004;const [qv,qf]=vendasTela(per);const prob=[];
+  const dep=depPer(per);const hd=Math.abs(dep)>0.004;const [qv,qf]=vendasTela(per);const prob=[];
   if(!e.n.tem)prob.push('O numerário do dia '+dBR(e.dia)+' ainda não foi lançado.');
   if(!fech.length)prob.push('Falta anexar a ficha de FECHAMENTO do período.');
   if(tela.length&&!qv)prob.push('Há ficha VOLTOU PRA TELA, mas nenhum ajuste “Venda nº … Alterar de …”.');
@@ -1654,7 +1658,7 @@ async function trocarRapidos(t){const L=[...S.mov.values()].filter(m=>m.data===t
 
 /* ---------- envio: grade tipo planilha, respostas do Forms e robô ---------- */
 function formsPedido(e){const per=e.per,dts=per.map(dBR);const dias=per.length>1?dts.slice(0,-1).join(', ')+' e '+dts[dts.length-1]:dts[0];const ax=anexosPer(per);const tipo=t=>ax.filter(a=>a.tipo===t&&a.asset);
-  const dep=e.n.dep,hd=Math.abs(dep)>0.004;const [qv,qf]=vendasTela(per);
+  const dep=depPer(per),hd=Math.abs(dep)>0.004;const [qv,qf]=vendasTela(per);
   const R={unidade:cfg().forms_unidade||'Escada BR',maisDeUmDia:per.length>1?'Sim':'Não',dias,especie:fN(e.n.esp),moeda:fN(e.n.moe),suprimento:fN(e.n.sup),houveDeposito:hd?'Sim':'Não',deposito:fN(dep),total:fN(e.n.total),
     chequeVista:tipo('CHEQUES AVISTA').length?'Sim':'Não',chequePrazo:tipo('CHEQUE A PRAZO').length?'Sim':'Não',voltouTela:tipo('VOLTOU PRA TELA').length?'Sim':'Não',vendasTela:qv,formasTela:qf,ajustes:e.txtAj.replace(/\s*\n+\s*/g,' ')};
   const anexos=[['fechamento','FECHAMENTO'],['vista','CHEQUES AVISTA'],['prazo','CHEQUE A PRAZO'],['tela','VOLTOU PRA TELA']].flatMap(([g,t])=>tipo(t).map(a=>({grupo:g,asset:a.asset,nome:a.nome})));
