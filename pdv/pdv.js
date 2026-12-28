@@ -17,7 +17,7 @@ function toast(m) { const t = $('#toast'); t.textContent = m; try { t.popover = 
 
 const SOMAR_PADRAO = ['NOTAS A COBRAR', 'CTF', 'CTF BR', 'DEPOSITO DE CLIENTE', 'CHEQUE', 'REDE FROTA', 'AUTORIZACAO MANUAL', 'PICHILAU+'];
 const FL = k => (CFG.fl || {})[k] !== false;   /* recurso ligado pelo gerente em ⚙ */
-let CFG = { def: {}, tol: 1 }, PESSOA = {}, ENVIADOS = [], RECS = [], SOMAS = [], META = null, RASC = [], ATRASO = 0, D = null, OFF = '';
+let CFG = { def: {}, tol: 1 }, PESSOA = {}, ENVIADOS = [], RECS = [], SOMAS = [], COFL = [], META = null, RASC = [], ATRASO = 0, D = null, OFF = '';
 const PASSOS = ['Fita', 'Conferir', 'Sangrias', 'Ajustes', 'Enviar'];
 const VAL = [['suprimento', 'Suprimento'], ['sangrias', 'Sangria'], ['informado', 'Valor informado'], ['sf', 'Sobra (+) ou falta (−)'], ['trocos', 'Troco em dinheiro'], ['dinheiro', 'Dinheiro de venda'], ['liquido', 'Líquido em dinheiro'], ['retiradas', 'Retiradas']];
 /* os três últimos só aparecem se o gerente ligar em ⚙ (a leitura da foto continua usando os três, escondidos, para achar número lido errado) */
@@ -125,6 +125,7 @@ function telaInicio() {
    ${OFF ? `<div class="aviso">${h(OFF)}</div>` : ''}
    ${CH.map(e => `<div class="card chegou"><b>📄 O fechamento do turno ${h(e.cod)} já chegou</b><div class="small muted">${dBR(e.data)} · enviado pelo computador do caixa. Só você vê.</div><button class="btn orange larga" data-c="${h(e.id)}" style="margin-top:10px">Conferir este turno</button></div>`).join('')}
    <button class="btn ${CH.length ? 'alt' : 'orange'} larga" id="bNovo" style="min-height:${CH.length ? 48 : 64}px;font-size:${CH.length ? 16 : 19}px;margin-bottom:16px">📷 ${CH.length ? 'Fechar outro turno' : 'Fechar meu caixa'}</button>
+   ${cofreHtml()}
    ${FL('somar') ? `<button class="btn alt larga" id="bSomas" style="margin-bottom:16px">🧮 Adiantar soma${SOMAS.length ? ` (${SOMAS.length} forma${SOMAS.length > 1 ? 's' : ''} já com soma)` : ''}</button>` : ''}
    ${RASC.length ? `<div class="card"><h3>Para terminar</h3>${RASC.map((r, i) => `<div class="li"><div class="grow"><b>${r.cod ? 'Turno ' + h(r.cod) : 'Turno sem número'}</b><div class="small muted">${r.data ? dBR(r.data) + ' · ' : ''}parou em ${PASSOS[r.passo].toLowerCase()}</div></div><button class="btn sm" data-r="${i}">Continuar</button><button class="btn sm danger" data-x="${i}" aria-label="Apagar rascunho">Apagar</button></div>`).join('')}</div>` : ''}
    ${RECS.length ? `<div class="card"><h3>Recados</h3>${RECS.slice(0, 5).map(recHtml).join('')}${RECS.some(x => !x.visto) ? '<button class="btn sm" id="rcLi" style="margin-top:10px">Marcar como lido</button>' : ''}</div>` : ''}
@@ -133,6 +134,7 @@ function telaInicio() {
      return `<div class="env"><div class="row" style="flex-wrap:nowrap"><span style="font-size:34px;line-height:1" aria-hidden="true">${cara(e.val.sf) || '🗑'}</span><div class="grow"><b>Turno ${h(e.cod)}</b> <span class="muted small">${dBR(e.data)}</span><div class="${e.val.sf < 0 ? 'neg' : 'pos'}" style="font-weight:600">${quanto(e.val.sf)}${e.val.sf ? ' ' + fR(e.val.sf) : ''}</div></div><span class="pill ${s[0]}">${s[1]}</span></div>
       ${e.mensagem ? `<div class="recado"><b>Mensagem do gerente</b><br>${h(e.mensagem)}</div>` : ''}${e.status === 'DEVOLVIDO' && e.motivo && e.motivo !== e.mensagem ? `<div class="recado"><b>Corrigir:</b> ${h(e.motivo)}</div>` : ''}
       <div class="row">${ve ? `<button class="btn sm" data-ver="${h(e.id)}">Ver por mais ${min} min</button>` : ''}${e.status === 'DEVOLVIDO' ? `<button class="btn sm orange" data-c="${h(e.id)}">Corrigir</button>` : ''}${aj ? `<button class="btn sm alt" data-aj="${h(e.id)}">+ Ajuste esquecido (até ${hm(e.ajuste_ate)} de ${e.ajuste_ate.slice(8, 10)}/${e.ajuste_ate.slice(5, 7)})</button>` : ''}</div></div>`; }).join('') : '<p class="muted" style="margin:0">Depois de enviar, aqui você acompanha se sobrou ou faltou, se foi validado e a mensagem do gerente.</p>'}</div>`;
+  ligaCofre();
   if ($('#bSomas')) $('#bSomas').onclick = () => { telaSomas(); scrollTo(0, 0); };
   ligaRecados($('#tela')); poeFotos(); if ($('#rcLi')) $('#rcLi').onclick = () => { viuRecados(RECS); telaInicio(); };
   $('#bNovo').onclick = () => { D = novo(); D.id = D.rid; PARTES = []; pinta(); };
@@ -142,6 +144,40 @@ function telaInicio() {
   $$('[data-ver]').forEach(b => b.onclick = () => telaVer(ENVIADOS.find(e => e.id === b.dataset.ver)));
   $$('[data-aj]').forEach(b => b.onclick = () => dlgItem('depois', b.dataset.aj));
   clearTimeout(tkIni); const px = EV.filter(e => e.aberto && e.status === 'ENVIADO').map(e => em(e.ver_ate) - agoraSrv()); if (px.length) tkIni = setTimeout(async () => { if (D) return; const venceu = px.some(x => x <= 60000); if (venceu) { limpaVencidos(); try { await atualiza(); } catch (e) { } } if (!D && !$('#dlg').open && !VENDO) telaInicio(); }, Math.max(1000, Math.min(60000, ...px)));
+}
+/* ---------- cofre: sangria para o cofre e suprimento do cofre, na hora em que o dinheiro anda ---------- */
+const COFT = { SG: ['⬇', 'Sangria para o cofre', 'sangria'], SP: ['⬆', 'Suprimento do cofre', 'suprimento'] };
+function cofreHtml() {
+  if (!FL('cofre') || LOCAL) return ''; const L = COFL.filter(x => agoraSrv() - COFRE.quando(x) < 20 * 3600000).reverse();
+  return `<div class="card cofre"><h3>Cofre</h3><div class="g2x"><button class="btn sg" data-cof="SG">⬇ Sangria<small>levei para o cofre</small></button><button class="btn sp" data-cof="SP">⬆ Suprimento<small>recebi do cofre</small></button></div>
+   ${L.length ? L.map(x => `<div class="li"><div class="grow"><b class="vv">${fR(x.valor)}</b> <span class="small">${COFT[x.tipo][2]} · ${x.em.slice(11, 16)}</span><div class="small muted">${x.status === 'PENDENTE' ? 'aguardando o gerente conferir' : x.valor_conferido != null ? `<b class="neg">gerente contou ${fR(x.valor_conferido)}</b>` : '✓ conferido pelo gerente'}${x.obs ? ' · ' + h(x.obs) : ''}</div></div>${x.status === 'PENDENTE' ? `<button class="btn sm alt" data-cx="${h(x.id)}">Cancelar</button>` : ''}</div>`).join('') : '<p class="small muted" style="margin:10px 0 0">Lance na hora. No fechamento, o app já confere com a fita.</p>'}</div>`;
+}
+function ligaCofre() {
+  $$('[data-cof]').forEach(b => b.onclick = () => dlgCofre(b.dataset.cof));
+  $$('[data-cx]').forEach(b => b.onclick = async () => { if (!b.dataset.c1) { b.dataset.c1 = 1; b.textContent = 'Cancelar mesmo'; b.classList.add('danger'); return; } b.disabled = true; try { COFL = (await api('pdvCofre', { op: 'cancelar', id: b.dataset.cx })).cofre; toast('Lançamento cancelado'); } catch (e) { toast(e.off ? 'Sem internet. Tente de novo.' : e.message); } if (!D && !NASOMA) telaInicio(); });
+}
+function dlgCofre(tipo) {
+  const T = COFT[tipo], d = $('#dlg'), id = hoje() + '-' + uid(); let vai = false, dup = false;
+  d.innerHTML = `<form method="dialog"><h3>${T[0]} ${T[1]}</h3><label class="f">Valor<input id="c_v" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0,00" style="font:700 30px var(--fd);text-align:right"></label><label class="f">Observação (se precisar)<input id="c_o" maxlength="200" autocomplete="off"></label><div id="c_m"></div><button class="btn ${tipo === 'SG' ? 'sg' : 'sp'} larga" value="ok" id="c_ok" style="min-height:58px">Digite o valor</button><button class="btn alt larga" type="button" id="c_x" style="margin-top:8px">Voltar</button></form>`; d.showModal();
+  const v = () => pBR($('#c_v').value), rot = () => { const x = v(); $('#c_ok').innerHTML = x > 0 ? `Lançar ${T[2]} de ${fR(x)}` : 'Digite o valor'; };
+  $('#c_v').oninput = () => { dup = false; $('#c_m').innerHTML = ''; rot(); }; $('#c_x').onclick = () => d.close(); setTimeout(() => $('#c_v') && $('#c_v').focus(), 60);
+  $('form', d).onsubmit = async ev => { ev.preventDefault(); if (vai) return; const x = v(); if (!(x > 0)) { toast('Digite o valor'); $('#c_v').focus(); return; }
+    const ig = COFL.find(y => y.tipo === tipo && Math.abs(y.valor - x) < 0.005 && agoraSrv() - COFRE.quando(y) < 10 * 60000); if (ig && !dup) { dup = true; $('#c_m').innerHTML = `<div class="aviso">Você já lançou ${T[2]} de ${fR(x)} às ${ig.em.slice(11, 16)}. É outra?</div>`; $('#c_ok').textContent = 'Sim, lançar outra'; return; }
+    vai = true; $('#c_ok').disabled = true; $('#c_ok').textContent = 'Lançando…';
+    try { COFL = (await api('pdvCofre', { op: 'lancar', id, tipo, valor: x, obs: $('#c_o').value.trim() })).cofre; d.close(); toast(`${T[2][0].toUpperCase() + T[2].slice(1)} de ${fR(x)} lançada no cofre`.replace(/^(Suprimento.*) lançada no/, '$1 lançado do')); if (!D && !NASOMA) telaInicio(); }
+    catch (e) { vai = false; $('#c_ok').disabled = false; $('#c_ok').textContent = 'Tentar de novo'; $('#c_m').innerHTML = `<div class="aviso bad">${h(e.off ? 'Sem internet: ainda não foi lançado. Toque em Tentar de novo.' : e.message)}</div>`; } };
+}
+/* no fechamento: marca sozinho a sangria e o suprimento que batem com o que foi lançado no cofre */
+let CON = null;
+function cruzaCofre() {
+  CON = null; if (!FL('cofre') || !D || !COFL.length || !D.data) return; CON = COFRE.concilia(D, COFL); D.cofOk = D.cofOk || {};
+  for (const i in CON.pares) { const k = CON.pares[i] + '|' + i; if (!D.cofOk[k] && D.sangrias[i]) { D.cofOk[k] = 1; D.sangrias[i].visto = true; } }
+  if (CON.sp.ok && !D.cofOk.sp) { D.cofOk.sp = 1; D.supOk = true; } salva();
+}
+const cofFalta = () => CON ? CON.falta.filter(x => !D.ajustes.some(a => a.cofre === x.id || (a.tipo === 'SANGRIA_FALTOU' && Math.abs((a.valor || 0) - COFRE.valor(x)) < 0.005))) : [];
+function cofreAviso() {
+  if (!CON) return ''; const n = Object.keys(CON.pares).length, F = cofFalta();
+  return `${n ? `<div class="aviso ok">✓ ${n} sangria${n > 1 ? 's' : ''} ${n > 1 ? 'batem' : 'bate'} com o que você lançou no cofre. Já marquei.</div>` : ''}${F.map(x => `<div class="aviso bad">Você lançou ${fR(COFRE.valor(x))} para o cofre às ${x.em.slice(11, 16)}, mas não está na fita.<br><button class="btn sm" data-cofa="${h(x.id)}" style="margin-top:8px">Pedir ajuste de ${fR(COFRE.valor(x))}</button></div>`).join('')}`;
 }
 /* ---------- meta e vendas (a mesma conta do Parciais; cada um só vê a própria) ---------- */
 const uni = (v, un) => un === 'L' ? (v || 0).toLocaleString('pt-BR', { maximumFractionDigits: v < 100 ? 1 : 0 }) + ' L' : fR(v || 0);
@@ -382,16 +418,18 @@ function valDesp(L, x) {
 }
 const rotDesp = e => e.v ? fR(e.v) : e.de === 'grupo' ? `${e.n} notas somam ${fR(e.resto)}` : e.de === 'passou' ? 'As notas já passam da sangria' : 'Valor a definir';
 function pSangrias() {
+  cruzaCofre();
   const tot = r2(D.sangrias.reduce((s, x) => s + (x.valor || 0), 0)), dif = r2(tot - (D.val.sangrias || 0)), vis = D.sangrias.filter(s => s.visto).length;
-  $('#tela').innerHTML = `<h2>Sangrias, suprimento e despesas</h2><p class="lead">Marque cada sangria que está com o papel na mão.</p>
-   <div class="card"><h3>Sangrias (${vis} de ${D.sangrias.length})</h3>${D.sangrias.map((s, i) => `<div class="li"><input type="checkbox" id="sg${i}" data-s="${i}" ${s.visto ? 'checked' : ''}><label class="grow" for="sg${i}"><span class="vv">${s.valor == null ? 'valor?' : fR(s.valor)}</span> <span class="small muted">${h(s.hora || '')}${D.despesas.some(d => d.sangria === i) ? ' · despesa' : ''}</span></label><button class="btn sm alt" data-se="${i}">Editar</button></div>`).join('') || '<p class="muted">Nenhuma sangria lida na fita.</p>'}
+  $('#tela').innerHTML = `<h2>Sangrias, suprimento e despesas</h2><p class="lead">Marque cada sangria que está com o papel na mão.</p>${cofreAviso()}
+   <div class="card"><h3>Sangrias (${vis} de ${D.sangrias.length})</h3>${D.sangrias.map((s, i) => `<div class="li"><input type="checkbox" id="sg${i}" data-s="${i}" ${s.visto ? 'checked' : ''}><label class="grow" for="sg${i}"><span class="vv">${s.valor == null ? 'valor?' : fR(s.valor)}</span> <span class="small muted">${h(s.hora || '')}${D.despesas.some(d => d.sangria === i) ? ' · despesa' : ''}${CON && CON.pares[i] ? ' · <b class="pos">no cofre ✓</b>' : ''}</span></label><button class="btn sm alt" data-se="${i}">Editar</button></div>`).join('') || '<p class="muted">Nenhuma sangria lida na fita.</p>'}
      <div class="aviso ${Math.abs(dif) < 0.005 ? 'ok' : 'bad'}" style="margin:10px 0">${Math.abs(dif) < 0.005 ? `As sangrias somam ${fR(tot)}, igual à fita.` : `Somam ${fR(tot)} e a fita mostra ${fR(D.val.sangrias || 0)}: ${dif < 0 ? 'faltam' : 'sobram'} ${fR(dif)}.`}</div>
      <button class="btn alt sm" id="bSg">+ Incluir sangria</button></div>
-   <div class="card"><div class="li"><input type="checkbox" id="supOk" ${D.supOk ? 'checked' : ''}><label class="grow" for="supOk"><b>Suprimento</b> <span class="vv">${fR(D.val.suprimento || 0)}</span><div class="small muted">Está com o papel do suprimento e o valor é esse</div></label></div></div>
+   <div class="card"><div class="li"><input type="checkbox" id="supOk" ${D.supOk ? 'checked' : ''}><label class="grow" for="supOk"><b>Suprimento</b> <span class="vv">${fR(D.val.suprimento || 0)}</span><div class="small muted">${CON && CON.sp.n ? CON.sp.ok ? '<b class="pos">Bate com o que você lançou ✓</b>' : `<b class="neg">Você lançou ${fR(CON.sp.app)} no app. Confira.</b>` : 'Está com o papel do suprimento e o valor é esse'}</div></label></div></div>
    <div class="card"><h3>Despesas pagas com dinheiro do caixa</h3><p class="small muted">Tire a foto e escolha a sangria: o valor vem dela. Várias notas podem usar a mesma sangria.</p>
      ${D.despesas.map((x, i) => `<div class="item"><div class="row"><div class="grow"><b class="vv">${rotDesp(valDesp(D.despesas, x))}</b><div class="small muted">${x.sangria != null && D.sangrias[x.sangria] ? `da sangria das ${h(D.sangrias[x.sangria].hora || '–')}` : 'sem sangria escolhida'}${x.descricao ? ' · ' + h(x.descricao) : ''}</div></div><button class="btn sm alt" data-de="${i}">Editar</button></div>${x.fotos.length ? `<div class="fotos" style="margin:8px 0 0">${x.fotos.map(f => fig(f)).join('')}</div>` : ''}</div>`).join('')}
      <button class="btn" id="bDesp">+ Despesa</button></div>`;
   $$('[data-s]').forEach(c => c.onchange = () => { D.sangrias[+c.dataset.s].visto = c.checked; salva(); const y = scrollY; pinta(); scrollTo(0, y); }); $('#supOk').onchange = e => { D.supOk = e.target.checked; salva(); };
+  $$('[data-cofa]').forEach(b => b.onclick = () => { const x = COFL.find(y => y.id === b.dataset.cofa); dlgItem('ajustes', -1, { tipo: 'SANGRIA_FALTOU', valor: COFRE.valor(x), cofre: x.id, texto: `Lançada no cofre às ${x.em.slice(11, 16)}` }); });
   $$('[data-se]').forEach(b => b.onclick = () => dlgSg(+b.dataset.se)); $('#bSg').onclick = () => dlgSg(-1); $('#bDesp').onclick = () => dlgItem('despesas', -1); $$('[data-de]').forEach(b => b.onclick = () => dlgItem('despesas', +b.dataset.de));
 }
 function dlgSg(i) { const s = D.sangrias[i] || { valor: null, hora: '' }, d = $('#dlg'); d.innerHTML = `<form method="dialog"><h3>${i < 0 ? 'Incluir' : 'Editar'} sangria</h3><div class="g2"><label class="f">Valor<input id="s_v" inputmode="decimal" value="${s.valor == null ? '' : fN(s.valor)}"></label><label class="f">Hora<input type="time" id="s_h" value="${h(s.hora || '')}"></label></div><div class="row"><button class="btn grow" value="ok">Salvar</button>${i >= 0 ? '<button class="btn danger" value="del">Tirar</button>' : ''}<button class="btn alt" value="x">Cancelar</button></div></form>`; d.showModal();
@@ -453,10 +491,10 @@ async function enviaDepois(id, X, d) { if (ENVIANDO) return; ENVIANDO = true; co
 let ENVIANDO = false;
 const limpaF = f => ({ asset: f.asset, mime: f.mime, ...(f.nome ? { nome: f.nome } : {}), ...(f.seg ? { seg: f.seg } : {}) });
 async function sobe(lista, nome, diz) { const F = lista.filter(f => !f.asset); for (const [i, f] of F.entries()) { diz(`Enviando arquivo ${i + 1} de ${F.length}…`); const bl = await op('blob', 'readonly', s => s.get(f.k)); if (!bl) throw new Error('Um arquivo sumiu do aparelho. Anexe de novo antes de enviar.'); const j = await api('pdvArquivo', { nome: `${nome} ${f.k}`, mime: bl.type, b64: await ARQ.b64(bl) }); f.asset = j.id; f.mime = bl.type; if (D) salva(); } }
-function pendencias() { const p = []; const fc = faltaCampo(); if (fc.length) p.push([0, 'Falta preencher: ' + fc.join(', '), 1]); else if (situ(D) === 'bad') p.push([0, 'A conta do dinheiro não fecha com a fita']); if (turnoRuim(D)) p.push([0, turnoRuim(D)]);
+function pendencias() { cruzaCofre(); const p = []; const fc = faltaCampo(); if (fc.length) p.push([0, 'Falta preencher: ' + fc.join(', '), 1]); else if (situ(D) === 'bad') p.push([0, 'A conta do dinheiro não fecha com a fita']); if (turnoRuim(D)) p.push([0, turnoRuim(D)]);
   for (const f of D.formas) { const e = estado(f); if (e.c === 'bad') p.push([1, `${rot(f)}: ${e.t.toLowerCase().replace('r$', 'R$')}`]); else if (!e.c && precisa(f)) p.push([1, `${rot(f)}: ainda não somada`]); } for (const o of D.opnf) if (o.contei !== o.qtd) p.push([1, `${o.nome}: ${o.contei == null ? 'não contada' : `contou ${o.contei}, a fita mostra ${o.qtd}`}`]);
   if (talvezEsqueceu(D)) p.push([3, `Falta de ${fR(D.val.sf)} com valor informado 0,00: esqueceu a sangria ou o dinheiro?`]);
-  const nv = D.sangrias.filter(s => !s.visto).length; if (nv) p.push([2, `${nv} sangria(s) sem marcar`]); const t = r2(D.sangrias.reduce((s, x) => s + (x.valor || 0), 0)); if (D.val.sangrias != null && Math.abs(t - D.val.sangrias) > 0.004) p.push([2, 'As sangrias não somam o total da fita']); return p; }
+  const nv = D.sangrias.filter(s => !s.visto).length; if (nv) p.push([2, `${nv} sangria(s) sem marcar`]); cofFalta().forEach(x => p.push([2, `${fR(COFRE.valor(x))} lançado para o cofre às ${x.em.slice(11, 16)} não está na fita`])); if (CON && CON.sp.n && !CON.sp.ok) p.push([2, `Suprimento: você lançou ${fR(CON.sp.app)} no app e a fita mostra ${fR(CON.sp.fita || 0)}`]); const t = r2(D.sangrias.reduce((s, x) => s + (x.valor || 0), 0)); if (D.val.sangrias != null && Math.abs(t - D.val.sangrias) > 0.004) p.push([2, 'As sangrias não somam o total da fita']); return p; }
 function pEnviar() {
   const v = D.val, sf = v.sf, P = pendencias(), nome = PESSOA.nome || '';
   $('#tela').innerHTML = `<div class="rosto"><span class="e" role="img" aria-label="${sf < 0 ? 'Pensativo' : 'Sorrindo'}">${cara(sf)}</span><div class="q ${sf < 0 ? 'falta' : 'sobra'}">${sf == null ? '' : sf === 0 ? 'Fechou certinho' : quanto(sf) + ' ' + fR(sf)}</div>${pedido(D) ? `<p style="margin:6px 0 0">Com o ajuste pedido de ${fR(pedido(D))}: <b class="${depoisAj(D) < 0 ? 'neg' : 'pos'}">${depoisAj(D) === 0 ? 'fecha certinho' : quanto(depoisAj(D)).toLowerCase() + ' ' + fR(depoisAj(D))}</b>. O gerente ainda vai conferir.</p>` : sf <= -1 ? '<p class="muted" style="margin:6px 0 0">Vale conferir de novo sangria por sangria e as formas abaixo.</p>' : ''}</div>
@@ -492,7 +530,7 @@ function protege() { if (!FL('antiPrint')) return;
 }
 
 /* ---------- começo ---------- */
-async function atualiza() { const j = await api('pdvLista'); OFF = ''; if (j.agora) ATRASO = em(j.agora) - Date.now(); ENVIADOS = j.lista || []; PESSOA = { ...PESSOA, ...(j.pessoa || {}) }; if (j.cfg) { LEITOR.aprender(Object.entries(j.cfg.formas || {})); RECS = j.recados || []; SOMAS = j.somas || []; CFG = { ...j.cfg, def: j.cfg.def || {}, formas: j.cfg.formas || {}, tol: j.cfg.tol > 0 ? +j.cfg.tol : 1 }; LEITOR.aprender(Object.keys(CFG.def).filter(n => CFG.def[n].m !== 'igual')); try { localStorage.setItem('pdv-cfg', JSON.stringify(CFG)); } catch (e) { } } }
+async function atualiza() { const j = await api('pdvLista'); OFF = ''; if (j.agora) ATRASO = em(j.agora) - Date.now(); ENVIADOS = j.lista || []; PESSOA = { ...PESSOA, ...(j.pessoa || {}) }; if (j.cfg) { LEITOR.aprender(Object.entries(j.cfg.formas || {})); RECS = j.recados || []; SOMAS = j.somas || []; COFL = j.cofre || []; CFG = { ...j.cfg, def: j.cfg.def || {}, formas: j.cfg.formas || {}, tol: j.cfg.tol > 0 ? +j.cfg.tol : 1 }; LEITOR.aprender(Object.keys(CFG.def).filter(n => CFG.def[n].m !== 'igual')); try { localStorage.setItem('pdv-cfg', JSON.stringify(CFG)); } catch (e) { } } }
 (async () => {
   $('#bApps').onclick = () => LU.menuApps(); LU.config({ app: 'pdvfechamento', nome: 'PDV Fechamento', servidor: C.API_URL, aoSair: () => { }, aoMudar: () => location.reload() });
   const s = LOCAL ? { pessoa: {} } : sess() || await LU.entrar(); if (!s) { $('#tela').innerHTML = '<div class="aviso">Entre com o seu código para usar o app.</div>'; return; } PESSOA = DOBANHO ? {} : (LU.sessao() || s).pessoa || {}; if (DOBANHO) $('#bApps').hidden = true;

@@ -103,3 +103,7 @@ dialog{background-image:var(--mk)}dialog img.gr{opacity:.94}
 #calc .kpre button{min-height:50px}#calc .kpre #kF{background:#fff;font-weight:700}#calc .kpre #kSI{flex:1.6;background:#13509B;border-color:#13509B;color:#fff;font-weight:700}#calc .kpre #kIc,#calc .kpre #kR{flex:0 0 46px;font-size:20px}
 #calc .ftd input{width:100%;box-sizing:border-box;min-height:50px;border:2px solid #E98300;border-radius:10px;background:#fff;color:#1d1a14;font:600 18px var(--fb);padding:0 12px;margin-bottom:7px}#calc .ftd input:focus{outline:3px solid rgba(233,131,0,.35)}#calc .ftd .nada{font:600 14px/44px var(--fb);color:#8a2018}#calc .ftd .ft b{color:#1d1a14}
 #calc .ct .kd{color:#A3241B;border-color:#A3241B}.lin{display:flex;gap:8px;align-items:stretch}.lin .forma{flex:1;min-width:0}.lixo{flex:0 0 50px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:20px;cursor:pointer;margin-bottom:10px}.desf{display:flex;align-items:center;justify-content:space-between;gap:10px}
+
+/* cofre */
+.g2x{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g2x .btn{flex-direction:column;gap:1px;min-height:66px;font-size:18px}.g2x .btn small{font:500 13px/1.2 var(--fb);opacity:.92}
+.btn.sg{background:#1C7A42;color:#fff}.btn.sp{background:#13509B;color:#fff}.cofre .li{margin-top:8px}
