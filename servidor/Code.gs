@@ -12,7 +12,7 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.9.0';   // 28/12/2026: 1.9.0 acesso ao PDV pela central de usuários do Parciais. Antes: 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
+var VERSAO = '1.10.0';   // 28/12/2026: 1.10.0 tela Fechamentos: José e gerente conferem item por item e devolvem (conferirPdv); fechamentos antigos por período (historicoPdv). Antes: 28/12/2026: 1.9.0 acesso ao PDV pela central de usuários do Parciais. Antes: 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
   razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos', rec: 'Recados', som: 'Somas', cof: 'Cofre' };
 var PDV_DIAS = 45;   // o app do gerente recebe os fechamentos dos operadores dos últimos 45 dias (e os que ainda não foram conferidos)
@@ -169,6 +169,8 @@ function doPost(e) {
         return json_(grava || soRel ? salvar_(b.ops, quem, gerencia, relPode_(p, nv)) : negado);
       }
       case 'cofreConferir': return json_(grava || ehGerente_(p) ? cofreConferir_(b, p, quem) : negado);
+      case 'conferirPdv': return json_(grava || ehGerente_(p) ? pdvConferir_(b, quem) : soGerente);
+      case 'historicoPdv': return json_(grava || ehGerente_(p) ? pdvHistorico_(b) : soGerente);
       case 'excluirPdv': return json_(gerencia || ehGerente_(p) ? pdvExcluir_(b, p, quem) : soGerente);
       case 'apagadosListar': return json_(gerencia || ehGerente_(p) ? apagadosListar_() : soGerente);
       case 'relAcessos': return json_(gerencia || ehGerente_(p) ? relAcessos_(b, quem) : soGerente);
@@ -504,6 +506,29 @@ function pdvExcluir_(b, p, quem) {
     d.status_antes = d.status; d.status = 'EXCLUIDO'; d.excluido_em = agora_(); d.excluido_por = quem; d.excluido_motivo = String(b.motivo || '').slice(0, 300); }
   ops.push({ col: 'pdv', id: id, data: d }); var g = salvar_(ops, quem, true, false); if (g.ok) log_(quem, b.restaurar ? 'pdvRestaurar' : 'pdvExcluir', id + ' ' + (b.motivo || '')); return g;
 }
+/** 1.10.0: conferência do gerente. Só mexe na situação e na conferência; os valores do operador não mudam. status: CONFERIDO, DEVOLVIDO ou ENVIADO (reabrir). */
+function pdvConferir_(b, quem) {
+  var st = String(b.status || ''); if (['CONFERIDO', 'DEVOLVIDO', 'ENVIADO'].indexOf(st) < 0) return { ok: false, erro: 'Situação inválida.' };
+  var d = pdvLer_('pdv').filter(function (x) { return x.id === String(b.id); })[0]; if (!d) return { ok: false, erro: 'Fechamento não encontrado.' };
+  if (d.status === 'EXCLUIDO') return { ok: false, erro: 'Este fechamento foi excluído.' };
+  if (d.status === 'RECEBIDO') return { ok: false, erro: 'O operador ainda não enviou este fechamento.' };
+  if (st === 'CONFERIDO' && d.status === 'DEVOLVIDO') return { ok: false, erro: 'Está com o operador para corrigir. Espere ele reenviar ou reabra a conferência.' };
+  var mot = String(b.motivo || '').trim().slice(0, 400); if (st === 'DEVOLVIDO' && !mot) return { ok: false, erro: 'Escreva o que o operador precisa corrigir.' };
+  var id = d.id, em = agora_(), it = {}; delete d.id;
+  Object.keys(b.itens || {}).slice(0, 12).forEach(function (k) { var v = b.itens[k]; if (/^[a-z]{2,8}$/.test(k) && (v === 'ok' || v === 'ruim')) it[k] = v; });
+  if (st === 'CONFERIDO' && Object.keys(it).some(function (k) { return it[k] === 'ruim'; })) return { ok: false, erro: 'Há item marcado como errado.' };
+  var hist = ((d.conf || {}).hist || []).concat([{ em: em, por: quem, st: st, mot: mot }]).slice(-15);
+  d.conf = { itens: it, obs: b.obs != null ? String(b.obs).slice(0, 300) : (d.conf || {}).obs || '', hist: hist };
+  d.status = st; d.motivo = st === 'DEVOLVIDO' ? mot : ''; d[st.toLowerCase() + '_em'] = st === 'ENVIADO' ? d.enviado_em || em : em;
+  if (st === 'CONFERIDO') d.conferido_por = quem; else { delete d.conferido_por; delete d.conferido_em; }
+  var g = salvar_([{ col: 'pdv', id: id, data: d }], quem, true, false); if (g.ok) log_(quem, 'pdvConferir', id + ' ' + st + (mot ? ': ' + mot : '')); return g;
+}
+/** 1.10.0: fechamentos de um período (até 62 dias), inclusive os já conferidos que o app não recebe mais. */
+function pdvHistorico_(b) {
+  var de = String(b.de || ''), ate = String(b.ate || ''), re = /^20\d{2}-\d{2}-\d{2}$/; if (!re.test(de) || !re.test(ate)) return { ok: false, erro: 'Período inválido.' };
+  if ((new Date(ate) - new Date(de)) / 86400000 > 62) return { ok: false, erro: 'Escolha no máximo 2 meses.' };
+  return { ok: true, lista: pdvLer_('pdv').filter(function (d) { return d.data >= de && d.data <= ate && d.status !== 'EXCLUIDO'; }) };
+}
 /** Histórico do que foi apagado no app (só gerente e administrador). */
 function apagadosListar_() { var sh = aba_(ABA_APAGADOS, CAB_APAGADOS), n = sh.getLastRow(); if (n < 2) return { ok: true, lista: [] }; var q = Math.min(150, n - 1);
   return { ok: true, lista: sh.getRange(n - q + 1, 1, q, 5).getValues().reverse().filter(function (r) { return r[0] !== 'cfg' && r[0] !== 'fq'; }).map(function (r) { var x = {}; try { x = JSON.parse(r[4]); } catch (e) { } return { col: String(r[0]), id: String(r[1]), em: String(r[2]), por: String(r[3]), data: x.data || '', nome: x.nome || (x.operador || {}).nome || x.historico || x.texto || '', valor: x.sf != null ? x.sf : x.valor != null ? x.valor : null, cod: x.cod || null }; }) }; }
@@ -511,7 +536,7 @@ function pdvAberto_(d) { return d.status === 'RECEBIDO' || d.status === 'DEVOLVI
 function pdvVisao_(d) {
   if (d.status === 'EXCLUIDO') return { id: d.id, data: d.data, cod: d.cod, status: 'EXCLUIDO', val: {}, enviado_em: d.enviado_em || d.recebido_em, aberto: false };   // o operador só sabe que foi excluído
   var aj = pdvAjAte_(d), pode = !!aj && agora_().slice(0, 19) <= aj, extra = { ver_ate: pdvAte_(d), ajuste_ate: pode ? aj : '', aberto: pdvAberto_(d) };
-  if (extra.aberto) { var c = JSON.parse(JSON.stringify(d)); for (var k in extra) c[k] = extra[k]; return c; }
+  if (extra.aberto) { var c = JSON.parse(JSON.stringify(d)); delete c.conf; for (var k in extra) c[k] = extra[k]; return c; }
   return { id: d.id, data: d.data, cod: d.cod, status: d.status, val: { sf: d.val && d.val.sf }, mensagem: d.mensagem || '', enviado_em: d.enviado_em, n_ajustes: (d.ajustes || []).length, ver_ate: extra.ver_ate, ajuste_ate: extra.ajuste_ate, aberto: false };
 }
 function pdvArqs_(d) { var o = {}, add = function (l) { (l || []).forEach(function (f) { if (f && f.asset) o[f.asset] = 1; }); };
