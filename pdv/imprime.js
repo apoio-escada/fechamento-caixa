@@ -25,14 +25,17 @@ function rawbt(L) { let s = ''; for (const b of escpos(L)) s += String.fromCharC
 const LG = c => /[0-9$?]/.test(c) ? 556 : /[.,:;\/ i'|!lIj]/.test(c) ? (c === ':' || c === ';' || c === '!' ? 333 : 278) : /[+=<>~]/.test(c) ? 584 : /[()\-]/.test(c) ? 333 : /[mwMW@%]/.test(c) ? 889 : /[A-Z]/.test(c) ? 722 : 611;
 const larg = (s, n) => [...s].reduce((t, c) => t + LG(c), 0) * n / 1000;
 function pdfSoma(L) {
-  const M = 9, R = 210, util = R - M, out = [], lin = []; let H = 8;
-  for (const l of L) { const o = typeof l === 'string' ? { t: l } : l, t = asc(o.t).slice(0, COL); if (!t.trim()) { H += 6; continue; } if (/^-+$/.test(t)) { lin.push({ y: H + 4, traco: 1 }); H += 9; continue; }
+  const M = 9, R = 210, util = R - M, out = [], lin = [], LC = L.filter(l => l && l.c); let H = 8, nCol = 16; while (nCol > 9 && !LC.every(l => l.c.every(x => !x || larg('+ ' + x[1], nCol) <= (l.c.length === 1 ? 120 : util / l.c.length - 12)))) nCol -= 0.5;
+  for (const l of L) { const o = typeof l === 'string' ? { t: l } : l, t = asc(o.t).slice(0, COL); if (o.c) { /* colunas separadas por um traço, sinal na frente, todas as linhas com a mesma letra */
+      const nc = o.c.length, W = nc === 1 ? 120 : util / nc, P = [], n = nCol; H += n * 1.25;
+      o.c.forEach((x, k) => { const e = nc === 1 ? R - W : M + W * k + (k ? 6 : 0), d = nc === 1 ? R : M + W * (k + 1) - (k < nc - 1 ? 6 : 0); if (k) P.push({ t: '|', e: M + W * k - n * 0.139 }); if (x) { if (x[0]) P.push({ t: x[0], e }); P.push({ t: x[1], d }); } }); lin.push({ y: H - n * 0.27, n, P }); continue; } if (!t.trim()) { H += 6; continue; } if (/^-+$/.test(t)) { lin.push({ y: H + 4, traco: 1 }); H += 9; continue; }
     const P = []; let n = 14, m; const tot = /^TOTAL/.test(t), nums = /^[\s\d.,+\-]+$/.test(t);
     if (nums) { const v = t.trim().split(/\s+/), k = Math.max(3, v.length); v.forEach((z, i) => P.push({ t: z, d: M + util * (i + 1) / k })); }
     else if (t.length >= COL - 1 && (m = /^(.*?\S)\s+(\d\d\/\d\d \d\d:\d\d|-?[\d.]+,\d\d(?: \+)?)$/.exec(t))) P.push({ t: m[1], e: M }, { t: m[2], d: R }); else P.push({ t: t.trim(), ...(t.startsWith('  ') ? { c: 1 } : { e: M }) });
     if (tot) n = 19; else if (o.b && P.length === 1) n = 16; else if (!nums) n = 13; const cabe = () => P.length === 2 && !nums ? larg(P[0].t, n) + larg(P[1].t, n) + 8 <= util : P.every((p, i) => larg(p.t, n) <= (nums ? p.d - (i ? P[i - 1].d : M - 4) - 3 : util)); while (n > 9 && !cabe()) n -= 0.5;
     if (tot) { lin.push({ y: H + 3, traco: 1 }); H += 6; } H += n * 1.22; lin.push({ y: H - n * 0.27, n, P }); }
-  H += 12; const f = v => v.toFixed(2), esc = s => s.replace(/([()\\])/g, '\\$1');
+  H = Math.max(H + 12, 240);   /* 1.8.2: a folha tem que ser mais comprida que larga (80 mm); mais curta, o Windows gira e a soma sai de lado */
+  const f = v => v.toFixed(2), esc = s => s.replace(/([()\\])/g, '\\$1');
   for (const q of lin) if (q.traco) out.push(`1.4 w ${M} ${f(H - q.y)} m ${R} ${f(H - q.y)} l S`); else for (const p of q.P) { const w = larg(p.t, q.n), x = p.d != null ? p.d - w : p.c ? (M + R - w) / 2 : p.e; out.push(`BT /F1 ${q.n} Tf ${f(x)} ${f(H - q.y)} Td (${esc(p.t)}) Tj ET`); }
   const TX = { v: 1, w: 226.77, h: H, linhas: lin.filter(q => q.traco).map(q => [M, q.y, R, q.y, 1.4]), itens: lin.filter(q => !q.traco).flatMap(q => q.P.map(p => { const w = larg(p.t, q.n); return [p.t, p.d != null ? p.d - w : p.c ? (M + R - w) / 2 : p.e, q.y, q.n, 'Arial', 1, w]; })) };
   const s = out.join('\n'), O = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 226.77 ${f(H)}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>`, `<< /Length ${s.length} >>\nstream\n${s}\nendstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>']; let pdf = '%PDF-1.4\n'; const pos = [];
