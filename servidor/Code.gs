@@ -12,7 +12,7 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.7.0';   // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
+var VERSAO = '1.8.0';   // 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
   razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos', rec: 'Recados', som: 'Somas', cof: 'Cofre' };
 var PDV_DIAS = 45;   // o app do gerente recebe os fechamentos dos operadores dos últimos 45 dias (e os que ainda não foram conferidos)
@@ -139,7 +139,7 @@ function acessosSalvar_(lista, quem) {
 function doGet(e) {
   var a = (e && e.parameter && e.parameter.acao) || '';
   if (a === 'acessos') return json_({ ok: true, codigos: lerAcessos_().map(function (x) { return x.codigo; }).concat(codigosGerentes_()) });   // só os códigos (menu Apps)
-  if (a === 'recursos') { var fc = pdvCfg_(); return json_({ ok: true, banhoPergunta: pdvFl_(fc, 'banhoPergunta'), fogBanho: pdvFl_(fc, 'fogBanho'), somar: pdvFl_(fc, 'somar') && pdvFl_(fc, 'banhoSomar') }); }   // o Banho só pergunta o que está ligado
+  if (a === 'recursos') { var fc = pdvCfg_(); return json_({ ok: true, banhoPergunta: pdvFl_(fc, 'banhoPergunta'), banhoAbre: pdvFl_(fc, 'banhoAbre'), fogBanho: pdvFl_(fc, 'fogBanho'), somar: pdvFl_(fc, 'somar') && pdvFl_(fc, 'banhoSomar') }); }   // o Banho só pergunta o que está ligado
   return json_({ ok: true, app: 'Conferência de Caixas', versao: VERSAO, hora: agora_() });
 }
 
@@ -391,6 +391,7 @@ function pdvRecs_(p) {
 function pdvSomas_(p) {
   var id = 'som-' + String(p.codigo).toLowerCase(), d = pdvLer_('som').filter(function (x) { return x.id === id; })[0] || { formas: [] }, lim = Utilities.formatDate(new Date(Date.now() - 3 * 86400000), 'America/Recife', "yyyy-MM-dd'T'HH:mm:ss");
   d.formas = (d.formas || []).map(function (f) { return { cod: f.cod || null, nome: f.nome, lotes: (f.lotes || []).filter(function (l) { return l.em > lim; }), antes: (f.antes || []).filter(function (l) { return l.em > lim; }) }; }).filter(function (f) { return f.lotes.length || f.antes.length; });
+  d.desp = (d.desp || []).filter(function (x) { return x.em > lim; });   // 1.8.0: despesas lançadas durante o turno
   delete d.id; d.codigo = String(p.codigo); return d;
 }
 function pdvSoma_(b, p, quem) {
@@ -404,7 +405,35 @@ function pdvSoma_(b, p, quem) {
   var g = salvar_([{ col: 'som', id: 'som-' + String(p.codigo).toLowerCase(), data: d }], quem, false, false); return g.ok ? { ok: true, somas: d.formas } : g;
 }
 /** Fechamento enviado: tira da lista as somas que entraram nele. */
-function pdvSomasUsadas_(ids, p) { if (!Array.isArray(ids) || !ids.length) return null; var d = pdvSomas_(p); d.formas.forEach(function (f) { var n = f.lotes.length; f.lotes = f.lotes.filter(function (l) { return ids.indexOf(l.id) < 0; }); if (f.lotes.length < n) f.antes = []; }); d.formas = d.formas.filter(function (f) { return f.lotes.length || f.antes.length; }); return { col: 'som', id: 'som-' + String(p.codigo).toLowerCase(), data: d }; }
+function pdvSomasUsadas_(ids, p) { if (!Array.isArray(ids) || !ids.length) return null; var d = pdvSomas_(p); d.desp = d.desp.filter(function (x) { return ids.indexOf(x.id) < 0; }); d.formas.forEach(function (f) { var n = f.lotes.length; f.lotes = f.lotes.filter(function (l) { return ids.indexOf(l.id) < 0; }); if (f.lotes.length < n) f.antes = []; }); d.formas = d.formas.filter(function (f) { return f.lotes.length || f.antes.length; }); return { col: 'som', id: 'som-' + String(p.codigo).toLowerCase(), data: d }; }
+/** 1.8.0: despesa lançada durante o turno (pela calculadora). Fica guardada e entra sozinha no fechamento da própria pessoa. */
+function pdvDespesa_(b, p, quem) {
+  var d = pdvSomas_(p), x = b.item || {}, id = String(b.op === 'cancelar' ? b.id : x.id || '').slice(0, 40), g, chave = 'som-' + String(p.codigo).toLowerCase();
+  if (b.op === 'cancelar') { var n = d.desp.length; d.desp = d.desp.filter(function (y) { return y.id !== id; }); if (d.desp.length === n) return { ok: true, desp: d.desp }; }
+  else {
+    if (!/^[a-z0-9-]{6,40}$/.test(id)) return { ok: false, erro: 'Lançamento sem identificação. Atualize a página.' };
+    if (d.desp.some(function (y) { return y.id === id; })) return { ok: true, desp: d.desp };   // repetiu o envio
+    var v = Math.round((Number(x.valor) || 0) * 100) / 100; if (!(v > 0) || v > 99999.99) return { ok: false, erro: 'Confira o valor da despesa.' };
+    d.desp.push({ id: id, em: agora_().slice(0, 19), valor: v, descricao: String(x.descricao || '').slice(0, 120), fotos: (Array.isArray(x.fotos) ? x.fotos : []).slice(0, 6).filter(function (f) { return f && f.asset; }).map(function (f) { return { asset: String(f.asset), mime: String(f.mime || ''), nome: String(f.nome || '').slice(0, 80) }; }) });
+    if (JSON.stringify(d).length > 45000) return { ok: false, erro: 'Muitos lançamentos guardados. Fale com o gerente.' };
+  }
+  g = salvar_([{ col: 'som', id: chave, data: d }], quem, false, false); if (!g.ok) return g; log_(quem, 'pdvDespesa', (b.op === 'cancelar' ? 'cancelou ' : 'lançou ') + id); return { ok: true, desp: d.desp };
+}
+/** 1.8.0: guarda o que já foi conferido no fechamento que chegou por arquivo, para continuar em outro aparelho. Não envia nem mexe nos valores do caixa. */
+function pdvGuarda_(b, p, quem) {
+  var d = pdvMeus_(p).filter(function (x) { return x.id === String(b.id); })[0]; if (!d) return { ok: false, erro: 'Não achei esse fechamento.' };
+  if (d.status !== 'RECEBIDO') return { ok: false, erro: 'Esse fechamento já foi enviado.' };
+  var id = d.id; delete d.id; d.rasc = b.rasc && typeof b.rasc === 'object' ? b.rasc : null; d.rasc_em = agora_();
+  var g = salvar_([{ col: 'pdv', id: id, data: d }], quem, false, false); if (!g.ok) return g; log_(quem, 'pdvGuarda', id); return { ok: true };
+}
+/** 1.8.0: quem tem fechamento anexado e ainda não terminou. Só nome e código, nenhum valor. */
+function pdvCaixas_() {
+  var v = {}, lim = Utilities.formatDate(new Date(Date.now() - 2 * 86400000), 'America/Recife', "yyyy-MM-dd'T'HH:mm:ss");
+  pdvLer_('pdv').forEach(function (x) { if (x.status === 'RECEBIDO' && String(x.recebido_em) > lim && x.operador) v[x.operador.codigo] = { codigo: String(x.operador.codigo), nome: String(x.operador.nome).split(' ').slice(0, 2).join(' ') }; });
+  return { ok: true, caixas: Object.keys(v).map(function (k) { return v[k]; }) };
+}
+/** 1.8.0: computador onde a pessoa costuma trabalhar (agente impressor), para aparecer primeiro na lista de impressoras do celular. */
+function pdvPc_(p, pc) { var pr = PropertiesService.getScriptProperties(), k = 'PC_' + String(p.codigo).toLowerCase(), v = String(pc || '').replace(/[^\w .-]/g, '').slice(0, 40); if (v && pr.getProperty(k) !== v) pr.setProperty(k, v); return v || pr.getProperty(k) || ''; }
 /* ---------- 1.7.0: cofre. O operador lança a sangria que levou ao cofre (SG) e o suprimento que recebeu dele (SP); o gerente confere o dinheiro.
  * Não cria lançamento no fluxo: o app do gerente soma o que a fita ainda não trouxe (cofre.js). Nada é apagado: cancelar deixa marcado. */
 function pdvCofreMeus_(p) {
@@ -490,14 +519,17 @@ function pdvAcao_(b, p) {
   var c = pdvCfg_(); pdvRegras_(c); if (b.action === 'pdvMeta') return pdvMeta_(p, c);   // cada um só vê a própria meta
   if (!pdvPode_(p, c)) return { ok: false, erro: 'SEM_ACESSO', msg: 'O PDV Fechamento é para os operadores de caixa. Peça ao gerente para liberar o seu código.' };
   var quem = p.nome + ' (' + p.codigo + ')';
-  if (b.action === 'pdvLista') return { ok: true, versao: VERSAO, pessoa: { codigo: p.codigo, nome: p.nome }, recados: pdvFl_(c, 'recados') ? pdvRecs_(p) : [], somas: pdvFl_(c, 'somar') ? pdvSomas_(p).formas : [], cofre: pdvFl_(c, 'cofre') ? pdvCofreMeus_(p) : [], cfg: { fl: c.fl || {}, ver_min: PDV_VER_MIN, aj_hora: PDV_AJ_HORA, campos: c.campos || {}, def: c.def || {}, formas: pdvFormas_([]), tol: c.tol || 1 }, agora: agora_().slice(0, 19), lista: pdvMeus_(p).slice(0, 12).map(pdvVisao_) };
+  if (b.action === 'pdvLista') return { ok: true, versao: VERSAO, pc: pdvPc_(p, b.pc), desp: pdvFl_(c, 'despCalc') ? pdvSomas_(p).desp : [], pessoa: { codigo: p.codigo, nome: p.nome }, recados: pdvFl_(c, 'recados') ? pdvRecs_(p) : [], somas: pdvFl_(c, 'somar') ? pdvSomas_(p).formas : [], cofre: pdvFl_(c, 'cofre') ? pdvCofreMeus_(p) : [], cfg: { fl: c.fl || {}, ver_min: PDV_VER_MIN, aj_hora: PDV_AJ_HORA, campos: c.campos || {}, def: c.def || {}, formas: pdvFormas_([]), tol: c.tol || 1 }, agora: agora_().slice(0, 19), lista: pdvMeus_(p).slice(0, 12).map(pdvVisao_) };
   if (b.action === 'pdvArquivo') return pdvArquivo_(b, quem, ehGerente_(p) || nivel_(p) === 'GERENCIAR');
   if (b.action === 'pdvSenha') { var es = pdvSenha_(p, b.senha); return es ? { ok: false, erro: es, senha: true } : { ok: true }; }
   if (b.action === 'pdvSomas') return { ok: true, somas: pdvSomas_(p).formas };
   if (b.action === 'pdvSoma') return pdvFl_(c, 'somar') ? pdvSoma_(b, p, quem) : { ok: false, erro: 'O gerente desligou as somas adiantadas.' };
+  if (b.action === 'pdvDespesa') return pdvFl_(c, 'despCalc') ? pdvDespesa_(b, p, quem) : { ok: false, erro: 'O gerente desligou a despesa pela calculadora.' };
+  if (b.action === 'pdvGuarda') return pdvGuarda_(b, p, quem);
+  if (b.action === 'pdvCaixas') return pdvFl_(c, 'calcCel') ? pdvCaixas_() : { ok: true, caixas: [] };
   if (b.action === 'pdvCofre') return pdvFl_(c, 'cofre') ? pdvCofre_(b, p, quem) : { ok: false, erro: 'O gerente desligou os lançamentos do cofre.' };
   if (b.action === 'pdvVisto') return pdvVisto_(b, p, quem);
-  if (b.action === 'pdvBaixar') { var id = String(b.id || ''); return pdvMeus_(p).some(function (d) { return pdvAberto_(d) && pdvArqs_(d)[id]; }) || pdvRecs_(p).some(function (x) { return x.arquivos.some(function (f) { return f.asset === id; }); }) ? arquivoBaixar_(id) : { ok: false, erro: 'Arquivo não encontrado nos seus fechamentos.' }; }
+  if (b.action === 'pdvBaixar') { var id = String(b.id || ''); return pdvMeus_(p).some(function (d) { return pdvAberto_(d) && (pdvArqs_(d)[id] || (d.rasc && pdvArqs_(d.rasc)[id])); }) || pdvSomas_(p).desp.some(function (x) { return x.fotos.some(function (f) { return f.asset === id; }); }) || pdvRecs_(p).some(function (x) { return x.arquivos.some(function (f) { return f.asset === id; }); }) ? arquivoBaixar_(id) : { ok: false, erro: 'Arquivo não encontrado nos seus fechamentos.' }; }
   if (b.action === 'pdvEnviar') { if (pdvFl_(c, 'senhaEnvio')) { var ev = pdvSenha_(p, b.senha); if (ev) return { ok: false, erro: ev, senha: true }; } return pdvEnviar_(b, p, quem); }
   if (b.action === 'pdvAjuste') return pdvAjuste_(b, p, quem);
   if (b.action === 'pdvSubir') return pdvSubir_(b, p, quem, c);
@@ -553,7 +585,7 @@ function pdvEnviar_(b, p, quem) {
   /* o que o gerente já tratou (despesa lançada, ajuste feito, cheque levado) continua tratado quando o operador corrige */
   ['despesas', 'cheques', 'ajustes'].forEach(function (k) { (d[k] || []).forEach(function (x) { delete x.feito; delete x.feito_em; var y = ant ? (ant[k] || []).filter(function (z) { return z.id === x.id; })[0] : null; if (y && y.feito) { x.feito = y.feito; x.feito_em = y.feito_em || ''; } }); });
   if (ant) (ant.ajustes || []).forEach(function (y) { if (y.depois && !(d.ajustes || []).some(function (x) { return x.id === y.id; })) (d.ajustes = d.ajustes || []).push(y); });
-  var ops = pdvMov_(d, id, p.nome, ant); ops.push({ col: 'pdv', id: id, data: d }); var us = pdvSomasUsadas_(d.pre_ids, p); if (us) ops.push(us);
+  var ops = pdvMov_(d, id, p.nome, ant); ops.push({ col: 'pdv', id: id, data: d }); var us = pdvSomasUsadas_((d.pre_ids || []).concat((d.despesas || []).map(function (x) { return x.id; })), p); if (us) ops.push(us);
   var g = salvar_(ops, quem, false, false); if (!g.ok) return g; log_(quem, 'pdvEnviar', d.data + ' turno ' + d.cod + ' sf ' + d.val.sf + (ant ? ' (correção)' : ''));
   return { ok: true, id: id };
 }
@@ -594,6 +626,7 @@ function pdvSubir_(b, p, quem, c) {
   var id = ant ? ant.id : d.data + '-' + d.cod + '-' + Utilities.getUuid().slice(0, 6), num = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; }, val = {}; PDV_NUM.forEach(function (k) { val[k] = num((d.val || {})[k]); });
   x = { data: d.data, cod: Number(d.cod), caixa: num(d.caixa), turno: num(d.turno), abertura: String(d.abertura || '').slice(0, 8), fechamento: String(d.fechamento || '').slice(0, 8), nomeFita: String(d.nomeFita || '').slice(0, 80), val: val, lido: val, duvida: (d.duvida || []).slice(0, 10), sangrias: (d.sangrias || []).slice(0, 80), opnf: (d.opnf || []).slice(0, 20), formas: (d.formas || []).slice(0, 80).map(function (f) { return { cod: num(f.cod), nome: String(f.nome || '').slice(0, 40), qtd: num(f.qtd), total: num(f.total) || 0, lido: num(f.total) || 0, ok: !!f.ok, nova: !!f.nova, origem: 'arquivo', itens: [], papel: false }; }),
     despesas: [], cheques: [], ajustes: [], fotos: [], obs: '', arquivos: (ant && ant.arquivos || []).concat(arqs).slice(-20), operador: { codigo: String(dono.codigo), nome: dono.nome }, status: 'RECEBIDO', recebido_em: em, recebido_por: quem, recebido_de: String(b.de || 'link').slice(0, 10) };
+  if (ant && ant.rasc) { x.rasc = ant.rasc; x.rasc_em = ant.rasc_em; }   // não perde o que já foi conferido
   var completo = PDV_NUM.every(function (k) { return PDV_OPC[k] || val[k] != null; }), g = salvar_((completo ? pdvMov_(x, id, dono.nome, ant) : []).concat([{ col: 'pdv', id: id, data: x }]), quem, false, false); if (!g.ok) return g;
   log_(quem, 'pdvSubir', d.data + ' turno ' + d.cod + ' para ' + dono.codigo); return { ok: true, dono: curto, cod: d.cod, data: d.data, completo: completo };
 }
