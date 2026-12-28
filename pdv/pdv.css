@@ -107,3 +107,21 @@ dialog{background-image:var(--mk)}dialog img.gr{opacity:.94}
 /* cofre */
 .g2x{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g2x .btn{flex-direction:column;gap:1px;min-height:66px;font-size:18px}.g2x .btn small{font:500 13px/1.2 var(--fb);opacity:.92}
 .btn.sg{background:#1C7A42;color:#fff}.btn.sp{background:#13509B;color:#fff}.cofre .li{margin-top:8px}
+
+/* 1.8.0: calculadora do celular, anexar no computador e tela de canto a canto dentro do Banho */
+.top .bt{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;min-width:44px;height:44px;font:600 20px/1 var(--fb);cursor:pointer}.top .anx{position:relative;overflow:hidden;display:inline-flex;align-items:center;padding:0 14px;font-size:15px;background:#E98300;border-color:#E98300;color:#1b1206}.top .anx input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.calcc{border:2px solid var(--blue)}.cl{display:flex;align-items:center;gap:12px;margin-bottom:12px}.cl h3{margin:0;font-size:24px}.calogo{display:grid;place-items:center;width:60px;height:60px;border-radius:14px;background:var(--blue-soft);font-size:36px;flex:none}
+.cxs{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;margin-bottom:10px}.cxs button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:60px;padding:8px 12px;text-align:left;cursor:pointer}.cxs b{display:block;font:700 18px/1.15 var(--fd)}.cxs small{color:var(--muted);font-size:13px}.cxs .eu{background:var(--blue);border-color:var(--blue);color:#fff}.cxs .eu small{color:inherit;opacity:.92}
+.solta{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:150px;border:3px dashed var(--orange);border-radius:14px;background:var(--orange-soft);text-align:center;padding:16px;margin-bottom:10px;cursor:pointer}.solta .ic{font-size:40px;line-height:1}.solta b{font:700 25px/1.15 var(--fd)}.solta.em{background:var(--blue-soft);border-color:var(--blue)}.solta input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.anxd{text-align:center;max-width:620px;margin:0 auto 12px}.anxd .okz{font-size:52px;line-height:1.2}.anxd h2{margin:4px 0}
+.qrc{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.qrc svg{width:190px;height:190px;flex:none}.qrc ol{flex:1 1 220px;margin:0;padding-left:20px}.qrc li{margin-bottom:8px}
+.sfc{display:flex;align-items:center;gap:14px}.sfc span{font-size:44px;line-height:1}.sfc small{display:block;color:var(--muted)}.sfc b{font:700 28px/1.1 var(--fd)}
+#calc .limp{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;color:#1d1a14;font:500 14px/1.3 var(--fb);min-height:36px;padding:0 4px;cursor:pointer;text-align:left}#calc .limp b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#calc .limp u{margin-left:auto;color:#13509B;font-weight:700}
+#calc .kcel button{min-height:56px;font-size:16px;font-weight:700}#calc .kcel #kF,#calc .kcel #kLi{background:#13509B;border-color:#13509B;color:#fff}#calc .kcel #kDe{background:#E98300;border-color:#E98300}#calc .kcel #kLa{color:#A3241B;border-color:#A3241B}#calc .kcel #kR{flex:0 0 48px;font-size:20px}
+@media (min-width:900px){
+.largo .top{padding-left:20px;padding-right:20px}.largo .top .l1,.largo #passos,.largo #rodape>div{max-width:none}
+.largo main{max-width:none;padding:14px 20px 0;columns:2;column-gap:16px}.largo main>*{break-inside:avoid}.largo main>h2,.largo main>.lead,.largo main>.aviso,.largo main>.rosto,.largo main>.anxd,.largo main>.sfc,.largo main>details.outras{column-span:all}.largo main>details.outras[open]{columns:2;column-gap:16px}.largo main>details.outras>*{break-inside:avoid}
+.largo main>.solta{margin-top:0}.largo #rodape{padding-left:20px;padding-right:20px}
+.largo #calc .cx{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,520px);grid-template-rows:repeat(9,auto) 1fr;column-gap:20px;padding:0 20px 12px}.largo #calc .cx>*{grid-column:2}.largo #calc .cx>.ct{grid-column:1/-1}.largo #calc .cx>.bob{grid-column:1;grid-row:2/-1;margin:0 0 4px}}
+/* desenvolvedor sempre logo abaixo do nome do app */
+.top h1{display:flex;flex-direction:column;align-items:flex-start}.top h1 .pc-cred{order:1;display:block}.top h1 small{order:2}.top h1 small:empty{display:none}

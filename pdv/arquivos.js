@@ -41,6 +41,23 @@
   const AG = 'http://127.0.0.1:17890';
   async function agente() { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 2500); const r = await (await fetch(AG + '/info', { signal: c.signal, cache: 'no-store' })).json(); clearTimeout(t); return r.ok ? r : null; } catch (e) { return null; } }
   const b64 = async b => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
-  async function imprimir(f, formato, impressora, curto) { const corpo = { app: 'FECHAMENTO', titulo: 'Fechamento B2Click', formato, impressora: impressora || '' }; if (formato === 'A4' && /pdf/i.test(f.type)) corpo.pdf = await b64(f); else corpo.png = await LEITOR.paraTermica(f, formato === 'A4' ? 1600 : 1100, curto && formato !== 'A4'); const r = await (await fetch(AG + '/imprimir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })).json(); if (!r.ok) throw new Error(r.erro || 'A impressora não respondeu.'); return r; }
-  window.ARQ = { expandir, camera, agente, imprimir, b64, ACEITA: 'image/*,application/pdf,.pdf,.zip,.rar' };
+  /* 1.8.0: o fechamento sai igual ao arquivo anexado. Térmica recebe o próprio PDF (o do B2Click já tem 80 mm); impressora de folha recebe a mesma fita em colunas */
+  const FOLHA = /ecosys|kyocera|laserjet|deskjet|officejet|laser|brother|canon|lexmark|xerox|ricoh|pantum|ecotank|epson l\d|xps|print to pdf|fax/i;
+  const ehFolha = n => FOLHA.test(n || '');
+  /** canvas → PDF de uma imagem por página, na largura pedida em mm */
+  async function pdfDe(cs, larg) {
+    const enc = new TextEncoder(), B = []; let n = 0; const off = [], poe = x => { const b = typeof x === 'string' ? enc.encode(x) : x; B.push(b); n += b.length; }, obj = (i, ...p) => { off[i] = n; poe(i + ' 0 obj\n'); p.forEach(poe); poe('\nendobj\n'); };
+    poe('%PDF-1.4\n'); obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, `<< /Type /Pages /Kids [${cs.map((_, i) => 3 + i * 3 + ' 0 R').join(' ')}] /Count ${cs.length} >>`);
+    for (const [i, c] of cs.entries()) { const j = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', 0.72))).arrayBuffer()), w = larg * 72 / 25.4, h = w * c.height / c.width, k = 3 + i * 3, t = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} 0 0 cm /I Do Q`;
+      obj(k, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w.toFixed(2)} ${h.toFixed(2)}] /Contents ${k + 1} 0 R /Resources << /XObject << /I ${k + 2} 0 R >> >> >>`); obj(k + 1, `<< /Length ${t.length} >>\nstream\n${t}\nendstream`); obj(k + 2, `<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.length} >>\nstream\n`, j, '\nendstream'); }
+    const x = n; poe(`xref\n0 ${off.length}\n0000000000 65535 f \n${off.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${off.length} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`); return new Blob(B, { type: 'application/pdf' });
+  }
+  const canvasDe = async b64 => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); return c; };
+  /** O que vai para a impressora: PDF em base64, já no tamanho do papel dela */
+  async function pronto(f, folha, curto) {
+    if (f.qr) return b64(await pdfDe([f.qr], 80));   /* papel do QR code */
+    if (folha) return b64(await pdfDe(await LEITOR.colunas(f), 200)); if (/pdf/i.test(f.type) && !curto) return b64(f); return b64(await pdfDe([await canvasDe(await LEITOR.paraTermica(f, 832, curto))], 80));
+  }
+  async function imprimir(f, formato, impressora, curto) { const folha = formato === 'A4'; const r = await (await fetch(AG + '/imprimir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'FECHAMENTO', titulo: 'Fechamento B2Click', formato: folha && !f.qr ? 'A4' : '80mm', impressora: impressora || '', pdf: await pronto(f, folha, curto) }) })).json(); if (!r.ok) throw new Error(r.erro || 'A impressora não respondeu.'); return r; }
+  window.ARQ = { expandir, camera, agente, imprimir, pronto, ehFolha, b64, ACEITA: 'image/*,application/pdf,.pdf,.zip,.rar' };
 })();

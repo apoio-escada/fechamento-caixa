@@ -185,7 +185,8 @@
 
   /* ---------- PDF do B2Click (texto do arquivo; se for só imagem, lê como foto) ---------- */
   let pj = null; const pdfjs = () => window.pdfjsLib ? Promise.resolve(window.pdfjsLib) : pj || (pj = script('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(() => { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; return pdfjsLib; }).catch(e => { pj = null; throw e; }));
-  async function abrirPdf(f) { const lib = await pdfjs(); return lib.getDocument({ data: await f.arrayBuffer() }).promise; }
+  /* o PDF do B2Click não traz as fontes: "Arial,Bold" virava outras letras na tela ("ESCADA BR" ilegível). Troca só o nome da fonte, do mesmo tamanho, na cópia usada para ver */
+  async function abrirPdf(f) { const lib = await pdfjs(), d = new Uint8Array(await f.arrayBuffer()), a = [...'/Arial,Bold'].map(c => c.charCodeAt(0)), n = [...'/ArialBold '].map(c => c.charCodeAt(0)); for (let i = d.indexOf(47); i >= 0 && i < d.length - 10; i = d.indexOf(47, i + 1)) if (a.every((c, k) => d[i + k] === c)) d.set(n, i); return lib.getDocument({ data: d }).promise; }
   async function paginaCanvas(pg, larg, giro) { const v0 = pg.getViewport({ scale: 1, rotation: ((pg.rotate + (giro || 0)) % 360 + 360) % 360 }); let k = larg / v0.width; k = Math.min(k, 14000 / v0.height); const v = pg.getViewport({ scale: k, rotation: v0.rotation }), c = tela(Math.ceil(v.width), Math.ceil(v.height)), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: v }).promise; return { c, v }; }
   function linhasPdf(tc, v) { // pedaços de texto → palavras com posição → linhas
     const W = []; for (const it of tc.items) { if (!it.str || !it.str.trim()) continue; const t = pdfjsLib.Util.transform(v.transform, it.transform), h = Math.hypot(t[2], t[3]) || 10, larg = it.width * v.scale, cw = larg / Math.max(1, it.str.length); let re = /\S+/g, m; while (m = re.exec(it.str)) W.push({ text: m[0], bbox: { x0: t[4] + m.index * cw, x1: t[4] + (m.index + m[0].length) * cw, y0: t[5] - h * 0.75, y1: t[5] + h * 0.15 }, y: t[5], h }); }
@@ -215,6 +216,12 @@
     if (!R.length) throw new Error('O arquivo está em branco.'); const mw = Math.max(...R.map(q => q.w)); let k = larg / mw; const H = R.reduce((s, q) => s + q.h, 0); if (H * k > 15000) k = 15000 / H; const o = tela(Math.round(mw * k), Math.round(H * k) + 20), x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.imageSmoothingQuality = 'high'; let y = 0; for (const q of R) { x.drawImage(q.c, q.x0, q.y0, q.w, q.h, 0, y, q.w * k, q.h * k); y += q.h * k; } return o.toDataURL('image/png').split(',')[1];
   }
 
+  /* impressora de folha: a mesma fita, em colunas numa página A4 (corta só em linha em branco) */
+  async function colunas(f) {
+    const im = new Image(); im.src = 'data:image/png;base64,' + await paraTermica(f, 1100, false); await im.decode(); const W = im.width, H = im.height, max = Math.round(W * 265 / 88), src = tela(W, H); const x = src.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+    const vazia = y => { const d = x.getImageData(0, y, W, 1).data; for (let i = 0; i < d.length; i += 8) if (d[i] < 170) return false; return true; }, P = []; let y = 0; while (y < H) { let b = Math.min(H, y + max); if (b < H) { const z = b; while (b > y + max * 0.7 && !vazia(b)) b--; if (b <= y + max * 0.7) b = z; } P.push([y, b]); y = b; }
+    const pg = []; for (let i = 0; i < P.length; i += 2) { const o = tela(W * 2 + 90, Math.round((W * 2 + 90) * 273 / 186)), z = o.getContext('2d'); z.fillStyle = '#fff'; z.fillRect(0, 0, o.width, o.height); P.slice(i, i + 2).forEach(([a, b], k) => z.drawImage(src, 0, a, W, b - a, k * (W + 90), 0, W, b - a)); pg.push(o); } return pg;
+  }
   /* junta as fotos, usa as contas da própria fita para corrigir e diz o que ficou em dúvida */
   function juntar(P) {
     const R = { cab: {}, val: {}, sangrias: [], opnf: [], formas: [], duvida: new Set(), fecha: false };
@@ -245,5 +252,5 @@
     R.duvida = [...R.duvida]; return R;
   }
   const aprender = l => (l || []).forEach(x => { const c = Array.isArray(x) ? +x[0] || 0 : 0, n = N(Array.isArray(x) ? x[1] : x); if (n.length < 3) return; const j = c && FORMAS.find(f => f[0] === c); if (j) j[1] = n; else if (!FORMAS.some(f => N(f[1]) === n)) FORMAS.push([c, n]); });
-  window.LEITOR = { lerPdf, verPdf, paraTermica, aprender, achaForma, BASE: FORMAS.map(f => f.slice()), ler, juntar, preparar: worker, FORMAS, valor, _limpar: limpar, _abrir: abrir };
+  window.LEITOR = { lerPdf, verPdf, paraTermica, colunas, aprender, achaForma, BASE: FORMAS.map(f => f.slice()), ler, juntar, preparar: worker, FORMAS, valor, _limpar: limpar, _abrir: abrir };
 })();
