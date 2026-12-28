@@ -552,13 +552,13 @@ main{max-width:1560px}
   .g2{grid-template-columns:minmax(0,1fr)}
 }
 </style>
-<script>window.APP_VERSAO = '1.11.0';</script>
+<script>window.APP_VERSAO = '1.12.0';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js?v=1.10.0"></script>
 <script src="../parciais-venda/login-unico.js?v=1.2.2"></script>
 <script src="adaptador.js?v=1.10.0"></script>
 <script src="calc.js?v=1.10.0"></script>
-<script src="pdv/leitor.js?v=1.1.0"></script>
+<script src="pdv/leitor.js?v=1.8.0"></script>
 <script src="pdv/cofre.js?v=1.7.0"></script>
 <script>
 {
@@ -2450,10 +2450,10 @@ const pdvChefe=()=>!!(S.admin||(S.eu&&S.eu.ehGerente)||(window.FC_INFO&&FC_INFO.
 const pdvFlC=k=>((S.cfg_docs.get('pdv')||{}).fl||{})[k]!==false;
 /* cada recurso tem liga/desliga, separado por bloco. Recurso novo entra aqui. */
 const PDV_BLOCOS=[
- ['Fechamento e envio',[['cofre','Botões do cofre para o caixa: sangria para o cofre e suprimento do cofre'],['turnoConf','Avisar quando o número do turno parecer errado ou incompleto'],['senhaEnvio','Pedir a senha do operador para concluir o envio'],['somar','Adiantar somas durante o turno'],['formaTopo','Digitar o código ou o nome da forma no topo da calculadora'],['excluirSoma','Excluir soma (salva ou durante a conta)'],['papelCurto','Impressão econômica (menos papel)'],['imprimirSoma','Imprimir a soma da calculadora'],['impRede','Imprimir a soma também nas impressoras dos outros computadores'],['esqueci','Com valor informado 0,00 e falta, perguntar se esqueceu a sangria ou o dinheiro'],['conferiFora','Botão "Já conferi na calculadora impressa"'],['chequeFoto','Foto dos cheques junto da soma'],['transcrever','Opção "Também transcrever" no áudio'],['anexar','Anexar foto, PDF, ZIP ou RAR (além da câmera)'],['antiPrint','Nome por cima da tela e bloqueio de cópia e impressão']]],
+ ['Fechamento e envio',[['calcCel','Celular: calculadora com os caixas abertos e "calcular sem salvar"'],['despCalc','Lançar despesa durante o turno (entra sozinha no fechamento)'],['autoImp','Computador do caixa: imprimir sozinho assim que o PDF for anexado'],['fitaIgual','Imprimir o fechamento igual ao PDF anexado (desligado: versão curta, menos papel)'],['contCel','Botão "Continuar no celular"'],['qrCel','Imprimir o QR code "continue no celular" depois do fechamento'],['cofre','Botões do cofre para o caixa: sangria para o cofre e suprimento do cofre'],['turnoConf','Avisar quando o número do turno parecer errado ou incompleto'],['senhaEnvio','Pedir a senha do operador para concluir o envio'],['somar','Adiantar somas durante o turno'],['formaTopo','Digitar o código ou o nome da forma no topo da calculadora'],['excluirSoma','Excluir soma (salva ou durante a conta)'],['papelCurto','Impressão econômica (menos papel)'],['imprimirSoma','Imprimir a soma da calculadora'],['impRede','Imprimir a soma também nas impressoras dos outros computadores'],['esqueci','Com valor informado 0,00 e falta, perguntar se esqueceu a sangria ou o dinheiro'],['conferiFora','Botão "Já conferi na calculadora impressa"'],['chequeFoto','Foto dos cheques junto da soma'],['transcrever','Opção "Também transcrever" no áudio'],['anexar','Anexar foto, PDF, ZIP ou RAR (além da câmera)'],['antiPrint','Nome por cima da tela e bloqueio de cópia e impressão']]],
  ['Meta e vendas do operador',[['metaDia','Meta do dia'],['metaMes','Meta do mês'],['parciais','Cada parcial do dia'],['rank','Posição no ranking (sem nome dos outros)'],['metaPosto','Meta do posto inteiro'],['fogPdv','Foguete quando bater a meta']]],
  ['Recados',[['recados','Mostrar recados do gerente ao operador']]],
- ['App do Banho',[['banhoPergunta','Ao fechar o turno, perguntar se quer anexar o PDF do B2Click'],['fogBanho','Foguete no painel quando o caixa bater a meta']]],
+ ['App do Banho',[['banhoAbre','Ao fechar o turno, abrir o PDV Fechamento já com o login do caixa'],['banhoPergunta','Só perguntar se quer anexar o PDF (quando a opção de cima estiver desligada)'],['fogBanho','Foguete no painel quando o caixa bater a meta']]],
  ['Computador do caixa (página Subir fechamento)',[['imprimir','Imprimir o arquivo (térmica ou A4)'],['pasta','Pasta automática: subir o PDF assim que for salvo']]]];
 const cfgCk=(at,k,on,t)=>`<label class="cfck"><input type="checkbox" data-${at}="${k}" ${on?'checked':''}><span>${t}</span></label>`;
 function pdvCfgHtml(){const c=S.cfg_docs.get('pdv')||{};const g=Array.isArray(c.grupos)?c.grupos:['caixa','lider'];const bl=(t,x,ab)=>`<details class="cfbl" ${ab?'open':''}><summary>${t}</summary><div>${x}</div></details>`;const fl=i=>PDV_BLOCOS[i][1].map(([k,t])=>cfgCk('pfl',k,pdvFlC(k),t)).join('');
