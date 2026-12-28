@@ -12,9 +12,9 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.6.0';   // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
+var VERSAO = '1.7.0';   // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
-  razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos', rec: 'Recados', som: 'Somas' };
+  razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos', rec: 'Recados', som: 'Somas', cof: 'Cofre' };
 var PDV_DIAS = 45;   // o app do gerente recebe os fechamentos dos operadores dos últimos 45 dias (e os que ainda não foram conferidos)
 var CAB = ['Id', 'Data', 'Dados', 'Versao', 'AtualizadoEm', 'Por'];
 var ABA_APAGADOS = 'Apagados', CAB_APAGADOS = ['Colecao', 'Id', 'ApagadoEm', 'Por', 'DadosAntes'];
@@ -164,10 +164,11 @@ function doPost(e) {
       case 'relTarefa': return json_(relPode_(p, nv) ? relTarefa_(p) : soGerente);
       case 'banhoComparar': return json_(relPode_(p, nv) ? banhoComparar_(b) : soGerente);
       case 'salvar': {
-        if (Array.isArray(b.ops) && b.ops.some(function (o) { return o && (o.col === 'rec' || o.col === 'som'); }) && !gerencia && !ehGerente_(p)) return json_(soGerente);
+        if (Array.isArray(b.ops) && b.ops.some(function (o) { return o && (o.col === 'rec' || o.col === 'som' || o.col === 'cof'); }) && !gerencia && !ehGerente_(p)) return json_(soGerente);
         var soRel = !grava && relPode_(p, nv) && Array.isArray(b.ops) && b.ops.every(function (o) { return o && o.col === 'rel' && o.data != null; });   // líder de caixa e gerente anexam relatórios, sem apagar
         return json_(grava || soRel ? salvar_(b.ops, quem, gerencia, relPode_(p, nv)) : negado);
       }
+      case 'cofreConferir': return json_(grava || ehGerente_(p) ? cofreConferir_(b, p, quem) : negado);
       case 'excluirPdv': return json_(gerencia || ehGerente_(p) ? pdvExcluir_(b, p, quem) : soGerente);
       case 'apagadosListar': return json_(gerencia || ehGerente_(p) ? apagadosListar_() : soGerente);
       case 'relAcessos': return json_(gerencia || ehGerente_(p) ? relAcessos_(b, quem) : soGerente);
@@ -269,6 +270,7 @@ function carregar_(desde, p, nv) {
       var d = null; try { d = JSON.parse(r[2]); } catch (e) { return; }
       if (c === 'pdv' && !desde && (d.status === 'CONFERIDO' || d.status === 'EXCLUIDO') && String(d.data) < corte) return;
       if (c === 'pdv' && d.status === 'EXCLUIDO' && nv !== 'GERENCIAR' && !ehGerente_(p)) d = { status: 'EXCLUIDO', data: d.data, cod: d.cod, val: {}, operador: {} };   // só o gerente e o administrador consultam o que foi excluído
+      if (c === 'cof' && !desde && d.status !== 'PENDENTE' && String(d.data) < corte) return;
       if (c === 'som') return;   // somas em andamento são só do próprio operador
       if (c === 'rec' && nv !== 'GERENCIAR' && !ehGerente_(p)) return;
       if (c === 'rel' && !rel && cv === 'proprio') d.linhas = (d.linhas || []).filter(function (x) { return mesmoNome_(x[5], p.nome); });
@@ -303,6 +305,7 @@ function salvar_(ops, quem, gerencia, rel) {
     ops.forEach(function (o) {
       if (!COLS[o.col]) throw new Error('Coleção inválida: ' + o.col);
       if (o.col === 'pdv' && o.data == null) throw new Error('Use Excluir no fechamento: ele fica guardado no histórico.');
+      if (o.col === 'cof' && o.data == null) throw new Error('Lançamento do cofre não se apaga: cancele.');
       if (o.col === 'rel' && !rel) throw new Error('Os relatórios financeiros são só para o gerente e quem foi liberado.');
       if (!o.id || String(o.id).length > 120) throw new Error('Id inválido.');
       (porCol[o.col] = porCol[o.col] || []).push(o);
@@ -402,6 +405,38 @@ function pdvSoma_(b, p, quem) {
 }
 /** Fechamento enviado: tira da lista as somas que entraram nele. */
 function pdvSomasUsadas_(ids, p) { if (!Array.isArray(ids) || !ids.length) return null; var d = pdvSomas_(p); d.formas.forEach(function (f) { var n = f.lotes.length; f.lotes = f.lotes.filter(function (l) { return ids.indexOf(l.id) < 0; }); if (f.lotes.length < n) f.antes = []; }); d.formas = d.formas.filter(function (f) { return f.lotes.length || f.antes.length; }); return { col: 'som', id: 'som-' + String(p.codigo).toLowerCase(), data: d }; }
+/* ---------- 1.7.0: cofre. O operador lança a sangria que levou ao cofre (SG) e o suprimento que recebeu dele (SP); o gerente confere o dinheiro.
+ * Não cria lançamento no fluxo: o app do gerente soma o que a fita ainda não trouxe (cofre.js). Nada é apagado: cancelar deixa marcado. */
+function pdvCofreMeus_(p) {
+  var lim = Utilities.formatDate(new Date(Date.now() - 2 * 86400000), 'America/Recife', "yyyy-MM-dd'T'HH:mm:ss"), eu = String(p.codigo);
+  return pdvLer_('cof').filter(function (x) { return x.id && x.status !== 'CANCELADO' && String((x.operador || {}).codigo) === eu && x.em > lim; }).sort(function (a, b) { return a.em < b.em ? -1 : 1; })
+    .map(function (x) { return { id: x.id, data: x.data, em: x.em, tipo: x.tipo, valor: x.valor, obs: x.obs || '', status: x.status, valor_conferido: x.valor_conferido == null ? null : x.valor_conferido }; });
+}
+function pdvCofre_(b, p, quem) {
+  var id = String(b.id || ''), t = pdvLer_('cof'), ja = t.filter(function (x) { return x.id === id; })[0], g;
+  if (b.op === 'cancelar') {
+    if (!ja || String((ja.operador || {}).codigo) !== String(p.codigo)) return { ok: false, erro: 'Não achei esse lançamento.' };
+    if (ja.status === 'CANCELADO') return { ok: true, cofre: pdvCofreMeus_(p) }; if (ja.status !== 'PENDENTE') return { ok: false, erro: 'O gerente já conferiu esse valor. Fale com ele para corrigir.' };
+    delete ja.id; ja.status = 'CANCELADO'; ja.cancelado_em = agora_(); g = salvar_([{ col: 'cof', id: id, data: ja }], quem, false, false); if (!g.ok) return g;
+    log_(quem, 'cofreCancelar', id + ' ' + ja.tipo + ' ' + ja.valor); return { ok: true, cofre: pdvCofreMeus_(p) };
+  }
+  if (!/^[a-z0-9-]{8,60}$/.test(id)) return { ok: false, erro: 'Lançamento sem identificação. Atualize a página.' };
+  if (ja) return String((ja.operador || {}).codigo) === String(p.codigo) ? { ok: true, cofre: pdvCofreMeus_(p) } : { ok: false, erro: 'Tente de novo.' };   // repetiu o envio: não lança duas vezes
+  var v = Math.round((Number(b.valor) || 0) * 100) / 100; if (b.tipo !== 'SG' && b.tipo !== 'SP') return { ok: false, erro: 'Escolha sangria ou suprimento.' }; if (!(v > 0) || v > 99999.99) return { ok: false, erro: 'Confira o valor.' };
+  var em = agora_(); g = salvar_([{ col: 'cof', id: id, data: { data: em.slice(0, 10), em: em.slice(0, 19), tipo: b.tipo, valor: v, obs: String(b.obs || '').slice(0, 200), operador: { codigo: String(p.codigo), nome: p.nome }, status: 'PENDENTE' } }], quem, false, false); if (!g.ok) return g;
+  log_(quem, 'cofreLancar', b.tipo + ' ' + v); return { ok: true, cofre: pdvCofreMeus_(p) };
+}
+/** Gerente: confere (com o valor certo, se for diferente), cancela ou volta para "a conferir". */
+function cofreConferir_(b, p, quem) {
+  var ids = (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 100), em = agora_(), ops = [], v = b.valor == null ? null : Math.round((Number(b.valor) || 0) * 100) / 100;
+  if (v != null && (ids.length !== 1 || !(v >= 0) || v > 99999.99)) return { ok: false, erro: 'Confira o valor contado.' };
+  pdvLer_('cof').forEach(function (x) { if (ids.indexOf(x.id) < 0) return; var id = x.id; delete x.id;
+    if (b.op === 'voltar') { x.status = 'PENDENTE'; delete x.valor_conferido; delete x.conferido_em; delete x.conferido_por; delete x.conferido_obs; delete x.cancelado_em; delete x.cancelado_por; }
+    else if (b.op === 'cancelar') { x.status = 'CANCELADO'; x.cancelado_em = em; x.cancelado_por = quem; x.cancelado_motivo = String(b.obs || '').slice(0, 200); }
+    else { if (x.status !== 'PENDENTE') return; x.status = 'CONFERIDO'; x.conferido_em = em; x.conferido_por = quem; if (v != null && v !== x.valor) x.valor_conferido = v; if (b.obs) x.conferido_obs = String(b.obs).slice(0, 200); }
+    ops.push({ col: 'cof', id: id, data: x }); });
+  if (!ops.length) return { ok: true, n: 0 }; var g = salvar_(ops, quem, false, false); if (!g.ok) return g; log_(quem, 'cofreConferir', (b.op || 'conferir') + ' ' + ops.length + (v != null ? ' valor ' + v : '')); return { ok: true, n: ops.length };
+}
 function pdvVisto_(b, p, quem) {
   var eu = String(p.codigo).toLowerCase(), r = pdvLer_('rec').filter(function (x) { return x.id === String(b.id); })[0]; if (!r || !(r.para || []).some(function (x) { return x === '*' || String(x).toLowerCase() === eu; })) return { ok: false, erro: 'Recado não encontrado.' };
   r.vistos = r.vistos || {}; if (r.vistos[eu]) return { ok: true }; r.vistos[eu] = agora_().slice(0, 16); var id = r.id; delete r.id; return salvar_([{ col: 'rec', id: id, data: r }], quem, false, false);
@@ -455,11 +490,12 @@ function pdvAcao_(b, p) {
   var c = pdvCfg_(); pdvRegras_(c); if (b.action === 'pdvMeta') return pdvMeta_(p, c);   // cada um só vê a própria meta
   if (!pdvPode_(p, c)) return { ok: false, erro: 'SEM_ACESSO', msg: 'O PDV Fechamento é para os operadores de caixa. Peça ao gerente para liberar o seu código.' };
   var quem = p.nome + ' (' + p.codigo + ')';
-  if (b.action === 'pdvLista') return { ok: true, versao: VERSAO, pessoa: { codigo: p.codigo, nome: p.nome }, recados: pdvFl_(c, 'recados') ? pdvRecs_(p) : [], somas: pdvFl_(c, 'somar') ? pdvSomas_(p).formas : [], cfg: { fl: c.fl || {}, ver_min: PDV_VER_MIN, aj_hora: PDV_AJ_HORA, campos: c.campos || {}, def: c.def || {}, formas: pdvFormas_([]), tol: c.tol || 1 }, agora: agora_().slice(0, 19), lista: pdvMeus_(p).slice(0, 12).map(pdvVisao_) };
+  if (b.action === 'pdvLista') return { ok: true, versao: VERSAO, pessoa: { codigo: p.codigo, nome: p.nome }, recados: pdvFl_(c, 'recados') ? pdvRecs_(p) : [], somas: pdvFl_(c, 'somar') ? pdvSomas_(p).formas : [], cofre: pdvFl_(c, 'cofre') ? pdvCofreMeus_(p) : [], cfg: { fl: c.fl || {}, ver_min: PDV_VER_MIN, aj_hora: PDV_AJ_HORA, campos: c.campos || {}, def: c.def || {}, formas: pdvFormas_([]), tol: c.tol || 1 }, agora: agora_().slice(0, 19), lista: pdvMeus_(p).slice(0, 12).map(pdvVisao_) };
   if (b.action === 'pdvArquivo') return pdvArquivo_(b, quem, ehGerente_(p) || nivel_(p) === 'GERENCIAR');
   if (b.action === 'pdvSenha') { var es = pdvSenha_(p, b.senha); return es ? { ok: false, erro: es, senha: true } : { ok: true }; }
   if (b.action === 'pdvSomas') return { ok: true, somas: pdvSomas_(p).formas };
   if (b.action === 'pdvSoma') return pdvFl_(c, 'somar') ? pdvSoma_(b, p, quem) : { ok: false, erro: 'O gerente desligou as somas adiantadas.' };
+  if (b.action === 'pdvCofre') return pdvFl_(c, 'cofre') ? pdvCofre_(b, p, quem) : { ok: false, erro: 'O gerente desligou os lançamentos do cofre.' };
   if (b.action === 'pdvVisto') return pdvVisto_(b, p, quem);
   if (b.action === 'pdvBaixar') { var id = String(b.id || ''); return pdvMeus_(p).some(function (d) { return pdvAberto_(d) && pdvArqs_(d)[id]; }) || pdvRecs_(p).some(function (x) { return x.arquivos.some(function (f) { return f.asset === id; }); }) ? arquivoBaixar_(id) : { ok: false, erro: 'Arquivo não encontrado nos seus fechamentos.' }; }
   if (b.action === 'pdvEnviar') { if (pdvFl_(c, 'senhaEnvio')) { var ev = pdvSenha_(p, b.senha); if (ev) return { ok: false, erro: ev, senha: true }; } return pdvEnviar_(b, p, quem); }
