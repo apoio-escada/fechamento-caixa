@@ -12,7 +12,7 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.8.0';   // 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
+var VERSAO = '1.9.0';   // 28/12/2026: 1.9.0 acesso ao PDV pela central de usuários do Parciais. Antes: 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
   razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos', rec: 'Recados', som: 'Somas', cof: 'Cofre' };
 var PDV_DIAS = 45;   // o app do gerente recebe os fechamentos dos operadores dos últimos 45 dias (e os que ainda não foram conferidos)
@@ -93,7 +93,7 @@ function relAcessos_(b, quem) {
 }
 /* 1.2.0: vendas canceladas – o gerente/admin define, por grupo (caixa, líder, frentista, trocador), se vê: nao | proprio | todos */
 var REL_GRUPOS = ['caixa', 'lider', 'frentista', 'trocador'];
-function grupoDe_(p) { var pf = (p && p.perfis) || {}; if (pf.comanda === 'LIDER') return 'lider'; if (pf.comanda === 'CAIXA') return 'caixa'; if (pf.troca === 'TROCADOR') return 'trocador'; return 'frentista'; }
+function grupoDe_(p) { var pf = (p && p.perfis) || {}, cm = (p && p.base) || pf.comanda; if (cm === 'LIDER') return 'lider'; if (cm === 'CAIXA') return 'caixa'; if ((p && p.baseT !== undefined ? p.baseT : pf.troca) === 'TROCADOR') return 'trocador'; return 'frentista'; }
 function relCancCfg_() { var o = {}; try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty('REL_CANC_VIS') || '{}') || {}; } catch (e) { } var r = {}; REL_GRUPOS.forEach(function (g) { r[g] = /^(proprio|todos)$/.test(o[g]) ? o[g] : 'nao'; }); return r; }
 function relCancVer_(p) { if (!p || p.admin || ehGerente_(p)) return ''; var v = relCancCfg_()[grupoDe_(p)]; return v === 'nao' ? '' : v; }
 function relCancSalvar_(b, quem) { var o = relCancCfg_(); REL_GRUPOS.forEach(function (g) { if (b.vis && /^(nao|proprio|todos)$/.test(b.vis[g])) o[g] = b.vis[g]; });
@@ -353,6 +353,7 @@ function pdvFormas_(ops) {
 }
 function pdvPode_(p, c) {
   if (p.admin || ehGerente_(p)) return true;
+  if (p.apps && typeof p.apps.pdv === 'string') return p.apps.pdv === 'sim';   // 1.9.0: central de usuários
   var cod = String(p.codigo).toLowerCase();
   if ((c.codigos || []).some(function (x) { return String(x).toLowerCase() === cod; })) return true;
   if (lerAcessos_().some(function (x) { return x.codigo.toLowerCase() === cod; })) return true;
@@ -700,7 +701,7 @@ function teams_(b, quem) {
  * ao trocar a senha ou quando o colaborador é desativado.
  * Frentista, caixa e trocador: PIN de 4 números. Líder, gerente, triagem e admin: senha de 6 ou mais.
  */
-const LU_VERSAO = '1.0.0';
+const LU_VERSAO = '1.1.0';
 const LU_ABAS = {
   LoginSenhas: ['Codigo', 'Nome', 'Posto', 'Alg', 'Sal', 'Hash', 'Extra', 'TrocarSenha', 'Erros', 'BloqueadoAte', 'Apelidos', 'AlteradoEm', 'Ativo'],
   LoginSessoes: ['Token', 'Codigo', 'Pessoa', 'Criada', 'UltimoUso', 'App', 'Aparelho']
@@ -751,11 +752,11 @@ function luLinhasParciais_(nome) {
   const v = sh.getDataRange().getValues(); return { cab: v[0].map(function (c) { return String(c).trim(); }), rows: v.slice(1) };
 }
 function luCfgs_() {
-  const c = CacheService.getScriptCache(), em = c.get('lu_cfgs');
+  const c = CacheService.getScriptCache(), em = c.get('lu_cfgs2');
   if (em) { try { return JSON.parse(em); } catch (e) { } }
   const t = luLinhasParciais_('Config'), o = {};
-  t.rows.forEach(function (r) { try { const j = JSON.parse(r[1]); o[String(r[0])] = { nome: j.nome || '', colaboradores: (j.colaboradores || []).map(function (k) { return { cod: String(k.cod || '').trim(), nome: k.nome || '', funcao: k.funcao || '', lider: k.lider || '', ativo: k.ativo !== false }; }), emailCodigos: j.emailCodigos || {}, gerenteEmail: (j.destinos && j.destinos.gerente && j.destinos.gerente.email) || '' }; } catch (e) { } });
-  try { const s = JSON.stringify(o); if (s.length < 90000) c.put('lu_cfgs', s, 300); } catch (e) { }
+  t.rows.forEach(function (r) { try { const j = JSON.parse(r[1]); o[String(r[0])] = { nome: j.nome || '', colaboradores: (j.colaboradores || []).map(function (k) { return { cod: String(k.cod || '').trim(), nome: k.nome || '', funcao: k.funcao || '', lider: k.lider || '', ativo: k.ativo !== false }; }), emailCodigos: j.emailCodigos || {}, central: !(j.rec && j.rec.central === false), acesso: j.acessoApps || {}, gerenteEmail: (j.destinos && j.destinos.gerente && j.destinos.gerente.email) || '' }; } catch (e) { } });
+  try { const s = JSON.stringify(o); if (s.length < 90000) c.put('lu_cfgs2', s, 300); } catch (e) { }
   return o;
 }
 function luUsuariosParciais_() {
@@ -773,6 +774,18 @@ function luPerfis_(papel, funcao) {
   if (/caixa/.test(f)) return { parciais: 'pista', comanda: 'CAIXA', troca: 'CAIXA', encerrante: '' };
   if (/troca|lubrific/.test(f)) return { parciais: 'pista', comanda: 'FRENTISTA', troca: 'TROCADOR', encerrante: '' };
   return { parciais: 'pista', comanda: 'FRENTISTA', troca: '', encerrante: '' };
+}
+/* Login único 1.1.0 (28/12/2026) – CENTRAL DE USUÁRIOS (Parciais › Ajustes). Cada pessoa segue a função dela; o gerente pode liberar, mudar o nível ou bloquear app por app.
+ * Fica no cadastro do posto: cfg.acessoApps = { codigo: { comanda:'CAIXA', troca:'' (bloqueado) … } }. Sem a chave = padrão da função. cfg.rec.central = false desliga.
+ * Gerente e administrador não entram na regra. GERENTE e ADMIN nunca são dados por aqui (vêm do cadastro). p.base = perfil da função, antes da regra. */
+const LU_NIVEIS = { comanda: ['FRENTISTA', 'CAIXA', 'LIDER'], troca: ['TROCADOR', 'CAIXA', 'IMPORTACAO'], encerrante: ['lider'], recolha: ['sim'], relatorios: ['sim'], pdv: ['sim'] };
+function luAcesso_(p, cfg) {
+  p.base = p.perfis.comanda; p.baseT = p.perfis.troca;
+  if (!cfg || !cfg.central || p.admin || p.papel === 'gerente' || p.perfis.comanda === 'GERENTE') return p;
+  const a = (cfg.acesso || {})[String(p.codigo).toLowerCase()]; if (!a) return p;
+  const n = {}; Object.keys(LU_NIVEIS).forEach(function (k) { if (typeof a[k] === 'string' && (a[k] === '' || LU_NIVEIS[k].indexOf(a[k]) >= 0)) { p.perfis[k] = a[k]; n[k] = a[k]; } });
+  if (Object.keys(n).length) p.apps = n;
+  return p;
 }
 /** Devolve a pessoa do código, ou null se não existe/inativa. */
 function luPessoa_(codigo) {
@@ -792,7 +805,7 @@ function luPessoa_(codigo) {
   };
   p.perfis = luPerfis_(papel, funcao);
   p.tipo = /^(gerente|lider|triagem|auditoria|financeiro)$/.test(papel) || /^(GERENTE|LIDER)$/.test(p.perfis.comanda) || /@/.test(p.codigo) ? 'senha' : 'pin';
-  return p;
+  return luAcesso_(p, cfgs[p.posto]);
 }
 function luRegraSenha_(tipo, nova) {
   nova = String(nova || '');
@@ -847,7 +860,7 @@ function luApagarSessoes_(filtro) {
 }
 /** Encerra as sessões de quem foi desativado no Parciais (o Parciais chama ao salvar o cadastro). */
 function luLimparInativos_() {
-  CacheService.getScriptCache().remove('lu_cfgs');
+  CacheService.getScriptCache().remove('lu_cfgs2');
   const vistos = {};
   return luApagarSessoes_(function (s) { if (s.Codigo === 'admin') return false; if (!(s.Codigo in vistos)) vistos[s.Codigo] = !!luPessoa_(s.Codigo); return !vistos[s.Codigo]; });
 }
