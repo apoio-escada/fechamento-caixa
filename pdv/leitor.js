@@ -216,6 +216,19 @@
     if (!R.length) throw new Error('O arquivo está em branco.'); const mw = Math.max(...R.map(q => q.w)); let k = larg / mw; const H = R.reduce((s, q) => s + q.h, 0); if (H * k > 15000) k = 15000 / H; const o = tela(Math.round(mw * k), Math.round(H * k) + 20), x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.imageSmoothingQuality = 'high'; let y = 0; for (const q of R) { x.drawImage(q.c, q.x0, q.y0, q.w, q.h, 0, y, q.w * k, q.h * k); y += q.h * k; } return o.toDataURL('image/png').split(',')[1];
   }
 
+  /** As letras do PDF, com a posição, o tamanho e a fonte de cada uma, para a impressora escrever em texto (sem virar imagem). null = PDF com imagem ou texto virado */
+  async function textoPdf(f) {
+    try { const doc = await abrirPdf(f), itens = []; let w = 0, Y = 0; if (doc.numPages > 12) return null;
+      for (let n = 1; n <= doc.numPages; n++) { const pg = await doc.getPage(n), v = pg.getViewport({ scale: 1 }), op = await pg.getOperatorList(), O = pdfjsLib.OPS; if (pg.rotate || op.fnArray.some(x => [O.paintImageXObject, O.paintInlineImageXObject, O.paintImageMaskXObject, O.paintJpegXObject].includes(x))) return null;
+        const tc = await pg.getTextContent({ disableCombineTextItems: true }); w = Math.max(w, v.width);
+        /* o B2Click deixa texto escondido (cortado) dentro do PDF: só vai o que aparece quando ele é aberto */
+        const k = 3, vk = pg.getViewport({ scale: k }), cv = tela(Math.ceil(vk.width), Math.ceil(vk.height)), cx = cv.getContext('2d', { willReadFrequently: true }); await pg.render({ canvasContext: cx, viewport: vk }).promise;
+        const aparece = (x, y, s, larg) => { const X = Math.max(0, Math.floor(x * k)), T = Math.max(0, Math.floor((y - s * 0.78) * k)), W = Math.min(cv.width - X, Math.ceil(larg * k)), H = Math.min(cv.height - T, Math.ceil(s * 1.0 * k)); if (W < 1 || H < 1) return false; const d = cx.getImageData(X, T, W, H).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 90 && d[i] + d[i + 1] + d[i + 2] < 480) return true; return false; };
+        for (const i of tc.items) { if (!i.str || !i.str.trim()) continue; const t = pdfjsLib.Util.transform(v.transform, i.transform); if (Math.abs(t[1]) > 0.01 || t[0] <= 0) return null; { const s0 = Math.hypot(t[2], t[3]), a = i.width / 3; if (!aparece(t[4], t[5], s0, i.width) || (/^[\s_=.*-]+$/.test(i.str) && !(aparece(t[4], t[5], s0, a) && aparece(t[4] + 2 * a, t[5], s0, a)))) continue; } let nome = ''; try { nome = pg.commonObjs.get(i.fontName).name || ''; } catch (e) { } const mono = /courier|mono/i.test(nome), s = Math.hypot(t[2], t[3]), b = /bold/i.test(nome) ? 1 : 0, fo = mono ? 'Courier New' : /times/i.test(nome) ? 'Times New Roman' : 'Arial', y = Y + t[5];
+          if (mono) for (const m of i.str.matchAll(/\S+/g)) itens.push([m[0], t[4] + m.index * i.width / i.str.length, y, s, fo, b, m[0].length * i.width / i.str.length]); else itens.push([i.str, t[4], y, s, fo, b, i.width]); }
+        Y += v.height; }
+      return itens.reduce((t, i) => t + i[0].length, 0) > 60 ? { v: 1, w, h: Y, itens, linhas: [] } : null; } catch (e) { console.error(e); return null; }
+  }
   /* impressora de folha: a mesma fita, em colunas numa página A4 (corta só em linha em branco) */
   async function colunas(f) {
     const im = new Image(); im.src = 'data:image/png;base64,' + await paraTermica(f, 1100, false); await im.decode(); const W = im.width, H = im.height, max = Math.round(W * 265 / 88), src = tela(W, H); const x = src.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
@@ -252,5 +265,5 @@
     R.duvida = [...R.duvida]; return R;
   }
   const aprender = l => (l || []).forEach(x => { const c = Array.isArray(x) ? +x[0] || 0 : 0, n = N(Array.isArray(x) ? x[1] : x); if (n.length < 3) return; const j = c && FORMAS.find(f => f[0] === c); if (j) j[1] = n; else if (!FORMAS.some(f => N(f[1]) === n)) FORMAS.push([c, n]); });
-  window.LEITOR = { lerPdf, verPdf, paraTermica, colunas, aprender, achaForma, BASE: FORMAS.map(f => f.slice()), ler, juntar, preparar: worker, FORMAS, valor, _limpar: limpar, _abrir: abrir };
+  window.LEITOR = { lerPdf, verPdf, paraTermica, colunas, textoPdf, aprender, achaForma, BASE: FORMAS.map(f => f.slice()), ler, juntar, preparar: worker, FORMAS, valor, _limpar: limpar, _abrir: abrir };
 })();

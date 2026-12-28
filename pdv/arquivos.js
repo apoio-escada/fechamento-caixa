@@ -53,11 +53,13 @@
     const x = n; poe(`xref\n0 ${off.length}\n0000000000 65535 f \n${off.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${off.length} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`); return new Blob(B, { type: 'application/pdf' });
   }
   const canvasDe = async b64 => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); return c; };
+  /** Leva as letras junto do PDF: o agente 1.4.0 escreve em texto; o antigo ignora e imprime o PDF como antes */
+  const comTexto = (pdf64, t) => { if (!t) return pdf64; const u = new TextEncoder().encode(JSON.stringify(t)); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(atob(pdf64) + '\n%PICHILAU-TEXTO:' + btoa(s) + '\n'); };
   /** O que vai para a impressora: PDF em base64, já no tamanho do papel dela */
   async function pronto(f, folha, curto) {
     if (f.qr) return b64(await pdfDe([f.qr], 80));   /* papel do QR code */
-    if (folha) return b64(await pdfDe(await LEITOR.colunas(f), 200)); if (/pdf/i.test(f.type) && !curto) return b64(f); return b64(await pdfDe([await canvasDe(await LEITOR.paraTermica(f, 832, curto))], 80));
+    const t = /pdf/i.test(f.type) && !(curto && !folha) ? await LEITOR.textoPdf(f) : null; if (folha) return comTexto(await b64(await pdfDe(await LEITOR.colunas(f), 200)), t && { ...t, folha: 1 }); if (/pdf/i.test(f.type) && !curto) return comTexto(await b64(f), t); return b64(await pdfDe([await canvasDe(await LEITOR.paraTermica(f, 832, curto))], 80));
   }
   async function imprimir(f, formato, impressora, curto) { const folha = formato === 'A4'; const r = await (await fetch(AG + '/imprimir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'FECHAMENTO', titulo: 'Fechamento B2Click', formato: folha && !f.qr ? 'A4' : '80mm', impressora: impressora || '', pdf: await pronto(f, folha, curto) }) })).json(); if (!r.ok) throw new Error(r.erro || 'A impressora não respondeu.'); return r; }
-  window.ARQ = { expandir, camera, agente, imprimir, pronto, ehFolha, b64, ACEITA: 'image/*,application/pdf,.pdf,.zip,.rar' };
+  window.ARQ = { expandir, camera, agente, imprimir, pronto, comTexto, ehFolha, b64, ACEITA: 'image/*,application/pdf,.pdf,.zip,.rar' };
 })();
