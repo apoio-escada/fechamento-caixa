@@ -12,7 +12,7 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.12.2';   // 29/12/2026: 1.12.2 fechamento de dia anterior separado do caixa aberto (lançamento retroativo), registro de acessos (aba AcessosPdv), ranking dos caixas por quantidade e hora da última atualização das vendas. Antes: 29/12/2026: 1.12.1 meta do dia de quem já bateu o mês (igual ao Parciais 2.69.0) e escala que começa no meio do mês. Antes: 29/12/2026: 1.12.0 fichas de banho do fechamento conferidas com o EVO; fechamento de dia já enviado no Forms fica só como registro (so_registro) e o print lançado sempre vale mais que o PDF do operador. Antes: 28/12/2026: 1.10.0 tela Fechamentos: José e gerente conferem item por item e devolvem (conferirPdv); fechamentos antigos por período (historicoPdv). Antes: 28/12/2026: 1.9.0 acesso ao PDV pela central de usuários do Parciais. Antes: 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
+var VERSAO = '1.13.0';   // 29/12/2026: 1.13.0 substituto nas férias (da lista ou de outra filial). Antes: 29/12/2026: 1.12.2 fechamento de dia anterior separado do caixa aberto (lançamento retroativo), registro de acessos (aba AcessosPdv), ranking dos caixas por quantidade e hora da última atualização das vendas. Antes: 29/12/2026: 1.12.1 meta do dia de quem já bateu o mês (igual ao Parciais 2.69.0) e escala que começa no meio do mês. Antes: 29/12/2026: 1.12.0 fichas de banho do fechamento conferidas com o EVO; fechamento de dia já enviado no Forms fica só como registro (so_registro) e o print lançado sempre vale mais que o PDF do operador. Antes: 28/12/2026: 1.10.0 tela Fechamentos: José e gerente conferem item por item e devolvem (conferirPdv); fechamentos antigos por período (historicoPdv). Antes: 28/12/2026: 1.9.0 acesso ao PDV pela central de usuários do Parciais. Antes: 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
   razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos', rec: 'Recados', som: 'Somas', cof: 'Cofre' };
 var PDV_DIAS = 45;   // o app do gerente recebe os fechamentos dos operadores dos últimos 45 dias (e os que ainda não foram conferidos)
@@ -65,7 +65,10 @@ function lerAcessos_() {
 function nivel_(p) {
   if (!p) return '';
   if (p.admin) return 'GERENCIAR';
+  if (p.externo) return subDe_(p) ? 'SUBSTITUTO' : '';
   var c = String(p.codigo).toLowerCase(), a = lerAcessos_().filter(function (x) { return x.codigo.toLowerCase() === c; })[0];
+  if (a && a.nivel === 'GERENCIAR') return a.nivel;
+  if (subDe_(p)) return 'SUBSTITUTO';
   if (a) return a.nivel;
   if (ehGerente_(p)) return 'VER';
   if (ehLiderCaixa_(p)) return 'REL';   // 1.3.0: líder de caixa entra só na tela Relatórios, para anexar os relatórios do B2Click
@@ -85,7 +88,7 @@ function relTarefa_(p) {
 /* 1.2.0: gerente (Parciais) vê o app; relatórios financeiros só para gerente, quem gerencia e códigos liberados (propriedade REL_CODIGOS) */
 function ehGerente_(p) { return !!p && (p.papel === 'gerente' || (p.perfis && p.perfis.comanda === 'GERENTE')); }
 function relCodigos_() { return String(PropertiesService.getScriptProperties().getProperty('REL_CODIGOS') || '').split(/[,;\s]+/).filter(String); }
-function relPode_(p, nv) { if (!p) return false; if (p.admin || nv === 'GERENCIAR' || ehGerente_(p) || ehLiderCaixa_(p)) return true; var c = String(p.codigo).toLowerCase(); return relCodigos_().some(function (x) { return x.toLowerCase() === c; }); }
+function relPode_(p, nv) { if (!p) return false; if (nv === 'SUBSTITUTO') { var sb = subDe_(p); return !!sb && sb.menus.indexOf('relatorios') >= 0; } if (p.admin || nv === 'GERENCIAR' || ehGerente_(p) || ehLiderCaixa_(p)) return true; var c = String(p.codigo).toLowerCase(); return relCodigos_().some(function (x) { return x.toLowerCase() === c; }); }
 function relAcessos_(b, quem) {
   var pr = PropertiesService.getScriptProperties();
   if (b.codigos != null) { var l = String(b.codigos).split(/[,;\s]+/).filter(String).map(function (x) { return x.trim(); }); pr.setProperty('REL_CODIGOS', l.join(',')); log_(quem, 'relAcessos', l.join(',')); }
@@ -112,6 +115,126 @@ function banhoComparar_(b) { var u = parciaisUrl_(); if (!u) return { ok: false,
     var j = JSON.parse(r.getContentText()); if (j && j.r && typeof j.r === 'object' && !('erro' in j)) j = j.r; if (j && j.erro) out[ac] = { erro: j.msg || j.erro }; else out[ac] = j; } catch (e) { out[ac] = { erro: 'O Parciais não respondeu.' }; } });
   return out; }
 function codigosGerentes_() { try { return luUsuariosParciais_().filter(function (u) { return u.ativo && u.papel === 'gerente' && u.codigo; }).map(function (u) { return u.codigo; }); } catch (e) { return []; } }
+/* ---------- 1.13.0: SUBSTITUTO (férias). Quem gerencia escolhe um usuário da lista ou cria nome, login e senha para pessoa de outra filial.
+ * Vale só entre as datas e só neste app. Fica na propriedade SUBST (fora da aba Acessos, que a Central de usuários regrava). A senha guardada é só o hash e nunca volta para a tela.
+ * A sessão do login de fora é própria (começa com S): os outros apps não a aceitam. ---------- */
+var SUB_MENUS = ['painel', 'fechamentos', 'caixas', 'numerario', 'extrato', 'ajustes', 'envio', 'fundo', 'razao', 'relatorios'], SUB_MAX = 8, SUB_MAIS = ['excluir', 'formas', 'recados'];   // SUB_MAIS: só com a permissão marcada, seja qual for a função da pessoa
+function subTem_(s, k) { return !!s && (s.mais || []).indexOf(k) >= 0; }
+function subLer_() { var o = null; try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty('SUBST') || 'null'); } catch (e) { } o = o || {}; return { on: o.on !== false, lista: Array.isArray(o.lista) ? o.lista : [] }; }
+function subGravar_(o) { PropertiesService.getScriptProperties().setProperty('SUBST', JSON.stringify(o)); }
+function subHoje_() { return agora_().slice(0, 10); }
+function subSit_(x) { var h = subHoje_(); return x.fim ? 'ENCERRADO' : h < x.de ? 'AGUARDANDO' : h > x.ate ? 'TERMINOU' : 'ATIVO'; }
+/** substituto valendo hoje para esta pessoa (ou null) */
+function subDe_(p) { if (!p) return null; var o = subLer_(); if (!o.on) return null; var c = String(p.codigo).toLowerCase(); return o.lista.filter(function (x) { return !!x.ext === !!p.externo && x.cod.toLowerCase() === c && subSit_(x) === 'ATIVO'; })[0] || null; }
+function subPessoa_(x) { return { codigo: x.cod, nome: x.nome, posto: '', funcao: 'Substituto (outra filial)', papel: '', usuario: '', lider: '', admin: false, externo: true, tipo: 'senha', apps: { pdv: '' }, perfis: { parciais: '', comanda: '', troca: '', encerrante: '' } }; }
+function subExt_(o, cod) { cod = String(cod || '').trim().toLowerCase(); return o.lista.filter(function (x) { return x.ext && !x.fim && x.cod === cod; })[0] || null; }
+function sessao_(tok) {
+  tok = String(tok || ''); if (!/^S[0-9a-f]{40}$/.test(tok)) return luSessao_(tok);
+  var o = subLer_(); if (!o.on) return null; var h = luB64_(tok);
+  var x = o.lista.filter(function (y) { return y.ext && subSit_(y) === 'ATIVO' && (y.ses || []).some(function (s) { return s.h === h; }); })[0];
+  if (!x) return null; var p = subPessoa_(x); if (x.troca) p.trocar = true; return p;
+}
+/** login, sessão e troca de senha de quem é de outra filial. Devolve null quando não é com ele (segue no login único). */
+function subAcao_(b) {
+  var A = String(b.action || ''); if (A.indexOf('lu') !== 0) return null;
+  if (A === 'luLogin' || A === 'luPedirCodigo' || A === 'luRedefinir') {
+    if (!subExt_(subLer_(), b.codigo)) return null;
+    if (A !== 'luLogin') return { erro: 'Este login é de substituto. Para trocar a senha, fale com quem cuida da Conferência de Caixas.' };
+    return luTrava_(function () {
+      var o = subLer_(), x = subExt_(o, b.codigo), ag = agora_(); if (!x) return { erro: 'Código ou senha incorretos.' };
+      if (x.bloq && x.bloq > ag) return { erro: 'Muitas tentativas erradas. Tente de novo às ' + x.bloq.slice(11, 16) + '.' };
+      if (!luConfere_({ alg: 'C', sal: x.sal, hash: x.hash }, b.senha || '')) {
+        x.erros = (x.erros || 0) + 1; var tr = x.erros >= LU_MAX_ERROS;
+        if (tr) { x.erros = 0; x.bloq = Utilities.formatDate(new Date(Date.now() + LU_BLOQUEIO_MIN * 60000), 'America/Recife', "yyyy-MM-dd'T'HH:mm:ss.SSS"); log_(x.nome + ' (' + x.cod + ')', 'substituto', 'bloqueado por senha errada'); }
+        subGravar_(o); return { erro: tr ? 'Muitas tentativas erradas. Bloqueado por ' + LU_BLOQUEIO_MIN + ' minutos.' : 'Código ou senha incorretos.' };
+      }
+      x.erros = 0; x.bloq = ''; var st = subSit_(x), dm = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7); };
+      if (!o.on || st !== 'ATIVO') { subGravar_(o); return { erro: !o.on ? 'O acesso de substituto está desligado.' : st === 'AGUARDANDO' ? 'Seu acesso começa em ' + dm(x.de) + '.' : 'Seu acesso terminou em ' + dm(x.ate) + '.' }; }
+      var tok = 'S' + luHex_(Utilities.getUuid() + Utilities.getUuid()).slice(0, 40);
+      x.ses = (x.ses || []).concat([{ h: luB64_(tok), em: ag.slice(0, 16) }]).slice(-4); x.visto = ag.slice(0, 16); subGravar_(o); log_(x.nome + ' (' + x.cod + ')', 'substituto', 'entrou');
+      return { ok: true, tok: tok, pessoa: subPessoa_(x), trocar: !!x.troca, apelido: '' };
+    });
+  }
+  if (!/^S[0-9a-f]{40}$/.test(String(b.tok || ''))) return null;
+  var p = sessao_(b.tok);
+  if (A === 'luSair') { luTrava_(function () { var o = subLer_(), h = luB64_(String(b.tok)); o.lista.forEach(function (x) { if (x.ses) x.ses = x.ses.filter(function (s) { return s.h !== h; }); }); subGravar_(o); }); return { ok: true }; }
+  if (!p) return { erro: 'SESSAO', msg: 'Sua sessão terminou. Entre de novo.' };
+  if (A === 'luSessao') return { ok: true, pessoa: p };
+  if (A === 'luTrocar') return luTrava_(function () {
+    var o = subLer_(), x = subExt_(o, p.codigo), e = subSenhaRuim_(p.codigo, b.nova); if (e) return { erro: e };
+    if (!x.troca && !luConfere_({ alg: 'C', sal: x.sal, hash: x.hash }, b.atual || '')) return { erro: 'Senha atual incorreta.' };
+    var n = luNovoHash_(String(b.nova)), h = luB64_(String(b.tok)); x.sal = n.sal; x.hash = n.hash; x.troca = false; x.ses = (x.ses || []).filter(function (s) { return s.h === h; }); subGravar_(o); return { ok: true };
+  });
+  return { erro: 'Este login não faz isso.' };
+}
+/** fichas do Banho para o substituto: o Parciais só mostra a gerente, auditoria e administrador. Usa uma sessão de leitura (auditoria) criada na hora, que não sai do servidor e é apagada em seguida. */
+function subBanho_(b) {
+  var po = String(pdvCfg_().posto || '16'), tok = luTrava_(function () { return luCriarSessao_({ codigo: 'conferencia-leitura', nome: 'Conferência de Caixas (leitura)', posto: po, funcao: 'Auditoria', papel: 'auditoria', leitura: 'banho', usuario: '', lider: '', admin: false, tipo: 'senha', perfis: luPerfis_('auditoria', '') }, 'fechamento', 'servidor'); });
+  try { return banhoComparar_({ so: b.so, tok: tok, posto: po, de: b.de, ate: b.ate }); }
+  finally { try { luTrava_(function () { luApagarSessoes_(function (s) { return s.Token === tok; }); }); } catch (e) { } }
+}
+function subSenhaRuim_(cod, s) { s = String(s || ''); if (s.length < 6) return 'A senha precisa ter 6 caracteres ou mais.'; if (/^(.)\1+$/.test(s) || '01234567890123456789'.indexOf(s) >= 0 || '98765432109876543210'.indexOf(s) >= 0 || s.toLowerCase() === String(cod).toLowerCase()) return 'Senha fácil demais. Escolha outra.'; return ''; }
+function subTela_() {
+  var o = subLer_(), us = [], v = {};
+  try { var c = luCfgs_()[String(pdvCfg_().posto || '16')]; ((c && c.colaboradores) || []).forEach(function (k) { if (k.ativo && k.cod && !v[k.cod.toLowerCase()]) { v[k.cod.toLowerCase()] = 1; us.push({ codigo: k.cod, nome: k.nome, funcao: k.funcao }); } }); } catch (e) { }
+  try { luUsuariosParciais_().forEach(function (u) { if (u.ativo && u.codigo && !v[u.codigo.toLowerCase()] && String(u.posto) === String(pdvCfg_().posto || '16')) { v[u.codigo.toLowerCase()] = 1; us.push({ codigo: u.codigo, nome: u.nome, funcao: u.papel }); } }); } catch (e) { }
+  us.sort(function (a, b) { return a.nome < b.nome ? -1 : 1; });
+  return { ok: true, on: o.on, usuarios: us, lista: o.lista.map(function (x) { return { id: x.id, ext: !!x.ext, cod: x.cod, nome: x.nome, filial: x.filial || '', de: x.de, ate: x.ate, menus: x.menus, mais: x.mais || [], sit: subSit_(x), visto: x.visto || '', troca: !!x.troca, por: x.por, em: x.em }; }) };
+}
+function subSalvar_(b, quem) {
+  return luTrava_(function () {
+    var o = subLer_(), d = b.dado || {}, erro = function (m) { return { ok: false, erro: m }; };
+    if (b.op === 'ligar') { o.on = !!b.on; subGravar_(o); log_(quem, 'substituto', o.on ? 'ligado' : 'desligado'); return subTela_(); }
+    var x = o.lista.filter(function (y) { return y.id === d.id; })[0];
+    if (d.id && !x) return erro('Substituto não encontrado. Atualize a tela.');
+    if (b.op === 'encerrar') { if (!x) return erro('Escolha quem encerrar.'); x.fim = agora_(); x.ses = []; delete x.hash; delete x.sal; subGravar_(o); log_(quem, 'substituto', 'encerrou ' + x.cod); return subTela_(); }
+    if (x && x.fim) return erro('Este já foi encerrado. Crie outro.');
+    if (b.op === 'senha') { if (!x || !x.ext) return erro('Só quem é de outra filial tem senha aqui.'); var e = subSenhaRuim_(x.cod, d.senha); if (e) return erro(e); var n = luNovoHash_(String(d.senha)); x.sal = n.sal; x.hash = n.hash; x.troca = d.troca !== false; x.ses = []; x.erros = 0; x.bloq = ''; subGravar_(o); log_(quem, 'substituto', 'senha nova de ' + x.cod); return subTela_(); }
+    var dt = /^\d{4}-\d{2}-\d{2}$/; if (!dt.test(d.de) || !dt.test(d.ate)) return erro('Informe o primeiro e o último dia.');
+    if (d.ate < d.de) return erro('O último dia está antes do primeiro.'); if (d.ate < subHoje_()) return erro('O último dia já passou.');
+    if ((new Date(d.ate) - new Date(d.de)) / 86400000 > 92) return erro('O período pode ter até 3 meses.');
+    var mn = SUB_MENUS.filter(function (m) { return Array.isArray(d.menus) && d.menus.indexOf(m) >= 0; }); if (!mn.length) return erro('Marque pelo menos uma tela.');
+    if (!x) {
+      x = { id: Utilities.getUuid().slice(0, 8), ext: !!d.ext, por: quem, em: agora_().slice(0, 16) };
+      if (x.ext) {
+        x.cod = String(d.cod || '').trim().toLowerCase(); x.nome = String(d.nome || '').replace(/[<>]/g, '').trim().slice(0, 60).toUpperCase(); x.filial = String(d.filial || '').replace(/[<>]/g, '').trim().slice(0, 40);
+        if (x.nome.length < 3) return erro('Escreva o nome da pessoa.');
+        if (!/^(?=.*[a-z])[a-z0-9._@-]{4,40}$/.test(x.cod)) return erro('O login precisa ter de 4 a 40 caracteres, com pelo menos uma letra, sem espaço nem acento. Ex.: tiago.ferias');
+        if (x.cod === 'admin' || luPessoa_(x.cod) || luLinhaSenha_(x.cod, true)) return erro('Esse login já existe nos apps do posto. Escolha outro.');
+        var es = subSenhaRuim_(x.cod, d.senha); if (es) return erro(es); var h = luNovoHash_(String(d.senha)); x.sal = h.sal; x.hash = h.hash; x.troca = d.troca !== false;
+      } else { var pe = luPessoa_(d.cod); if (!pe) return erro('Escolha a pessoa na lista.'); x.cod = pe.codigo; x.nome = pe.nome; }
+      if (o.lista.some(function (y) { return !y.fim && !!y.ext === x.ext && y.cod.toLowerCase() === x.cod.toLowerCase() && subSit_(y) !== 'TERMINOU'; })) return erro('Essa pessoa já está como substituta. Edite ou encerre a que existe.');
+      if (x.ext) o.lista.forEach(function (y) { if (y.ext && y.cod === x.cod && !y.fim) { y.fim = agora_(); y.ses = []; delete y.hash; delete y.sal; } });
+      o.lista.unshift(x);
+    }
+    x.de = d.de; x.ate = d.ate; x.menus = mn; x.mais = SUB_MAIS.filter(function (m) { return Array.isArray(d.mais) && d.mais.indexOf(m) >= 0; });
+    var viva = 0; o.lista = o.lista.filter(function (y) { return !y.fim && subSit_(y) !== 'TERMINOU' || ++viva <= SUB_MAX; });
+    if (o.lista.length > SUB_MAX * 2) return erro('Muitos substitutos abertos. Encerre os antigos.');
+    subGravar_(o); log_(quem, 'substituto', x.cod + ' de ' + x.de + ' a ' + x.ate + ': ' + mn.concat(x.mais).join(',')); return subTela_();
+  });
+}
+/** o que o substituto gravou no período (para a volta) */
+function subResumo_(b) {
+  var x = subLer_().lista.filter(function (y) { return y.id === b.id; })[0]; if (!x) return { ok: false, erro: 'Não encontrado.' };
+  var q = x.nome + ' (' + x.cod + ')', fim = (x.fim ? x.fim.slice(0, 10) : x.ate) + 'T99', L = [], n = {}, ok = function (em, quem) { em = String(em); return String(quem) === q && em >= x.de && em <= fim; };
+  Object.keys(COLS).forEach(function (c) { if (c === 'fq' || c === 'som') return; lerAba_(c).forEach(function (r) { if (!ok(r[4], r[5])) return; n[c] = (n[c] || 0) + 1; var d = {}; try { d = JSON.parse(r[2]); } catch (e) { } L.push({ em: String(r[4]).slice(0, 16), col: c, dia: String(r[1]).slice(0, 10), t: String(d.nome || d.tipo || d.titulo || (d.operador && d.operador.nome) || d.texto || '').slice(0, 80) }); }); });
+  var sh = aba_(ABA_APAGADOS, CAB_APAGADOS), u = sh.getLastRow(); if (u > 1) sh.getRange(2, 1, u - 1, 4).getValues().forEach(function (r) { if (ok(r[2], r[3])) { n.apagados = (n.apagados || 0) + 1; L.push({ em: String(r[2]).slice(0, 16), col: String(r[0]), dia: '', t: 'apagou', ap: 1 }); } });
+  L.sort(function (a, b) { return a.em < b.em ? 1 : -1; }); return { ok: true, total: L.length, n: n, lista: L.slice(0, 150) };
+}
+/** o que o substituto pode gravar: null = pode; texto = motivo */
+function subNega_(s, ops) {
+  var m = function (k) { return s.menus.indexOf(k) >= 0; }, r = '';
+  (Array.isArray(ops) ? ops : []).forEach(function (o) {
+    if (!o) return; var c = o.col;
+    if (c === 'cfg' && !(o.data != null && (o.id === 'lembretes' || o.id === 'verifica' || (o.id === 'geral' && m('fundo')) || (o.id === 'pdv' && subTem_(s, 'formas'))))) r = 'O substituto não muda as configurações.';
+    if (c === 'cfg' && o.id === 'pdv' && o.data) { var pc = {}; lerAba_('cfg').forEach(function (x) { if (String(x[0]) === 'pdv') try { pc = JSON.parse(x[2]); } catch (e) { } }); pc.def = o.data.def || pc.def || {}; o.data = pc; }   // da configuração do PDV, só as formas que o caixa confere
+    if ((c === 'ff' || c === 'ffd') && !m('fundo')) r = 'O fundo fixo não foi liberado para você.';
+    if (/^(razao|rzh|rzarq)$/.test(c) && !m('razao')) r = 'O razão não foi liberado para você.';
+    if (c === 'rel' && !m('relatorios')) r = 'Os relatórios não foram liberados para você.';
+    if (c === 'cfg' && o.id === 'geral' && o.data) { var g = {}; lerAba_('cfg').forEach(function (x) { if (String(x[0]) === 'geral') try { g = JSON.parse(x[2]); } catch (e) { } }); g.ff_proximo = Math.max(+g.ff_proximo || 1, Math.min((+g.ff_proximo || 1) + 1, +o.data.ff_proximo || 1)); o.data = g; }   // do geral, só o próximo número do fundo fixo
+  });
+  return r;
+}
 function acessosListar_() { return { ok: true, lista: lerAcessos_() }; }
 /** lista: [{codigo, nivel}] (lista completa; o nome vem do cadastro do Parciais). */
 function acessosSalvar_(lista, quem) {
@@ -138,7 +261,7 @@ function acessosSalvar_(lista, quem) {
 /* ---------- web ---------- */
 function doGet(e) {
   var a = (e && e.parameter && e.parameter.acao) || '';
-  if (a === 'acessos') return json_({ ok: true, codigos: lerAcessos_().map(function (x) { return x.codigo; }).concat(codigosGerentes_()) });   // só os códigos (menu Apps)
+  if (a === 'acessos') return json_({ ok: true, codigos: lerAcessos_().map(function (x) { return x.codigo; }).concat(codigosGerentes_()).concat(subLer_().on ? subLer_().lista.filter(function (x) { return !x.ext && subSit_(x) === 'ATIVO'; }).map(function (x) { return x.cod; }) : []) });   // só os códigos (menu Apps)
   if (a === 'recursos') { var fc = pdvCfg_(); return json_({ ok: true, banhoPergunta: pdvFl_(fc, 'banhoPergunta'), banhoAbre: pdvFl_(fc, 'banhoAbre'), fogBanho: pdvFl_(fc, 'fogBanho'), somar: pdvFl_(fc, 'somar') && pdvFl_(fc, 'banhoSomar') }); }   // o Banho só pergunta o que está ligado
   return json_({ ok: true, app: 'Conferência de Caixas', versao: VERSAO, hora: agora_() });
 }
@@ -147,15 +270,18 @@ function doPost(e) {
   try {
     var b = JSON.parse(e.postData.contents);
     if (b.robo) return json_(robo_(b));
-    var lu = luAcao_(b, 'fechamento'); if (lu) return json_(lu);
-    var p = luSessao_(b.tok);
+    var lu = subAcao_(b) || luAcao_(b, 'fechamento'); if (lu) return json_(lu);
+    var p = sessao_(b.tok);
     if (!p) return json_({ ok: false, erro: 'SESSAO', msg: 'Sua sessão terminou. Entre de novo.' });
+    if (b.action === 'pdvArquivo' && nivel_(p) === 'SUBSTITUTO' && subTem_(subDe_(p), 'recados')) return json_(pdvArquivo_(b, p.nome + ' (' + p.codigo + ')', true));
     if (String(b.action || '').indexOf('pdv') === 0) return json_(pdvAcao_(b, p));   // 1.3.0: app dos operadores
     var nv = nivel_(p);
     if (!nv) return json_({ ok: false, erro: 'SEM_ACESSO', msg: 'Você ainda não tem acesso ao app Conferência de Caixas. Peça ao gerente para liberar o seu código.' });
     var quem = p.nome + ' (' + p.codigo + ')', grava = nv !== 'VER' && nv !== 'CANC' && nv !== 'REL', gerencia = nv === 'GERENCIAR';
     if (nv === 'CANC' && b.action !== 'carregar') return json_({ ok: false, erro: 'SO_LEITURA', msg: 'Seu acesso é só para ver o relatório de vendas canceladas.' });
     if (nv === 'REL' && ['carregar', 'salvar', 'banhoComparar'].indexOf(b.action) < 0 && b.action !== 'relTarefa') return json_({ ok: false, erro: 'SO_RELATORIOS', msg: 'Seu acesso é só para os relatórios do B2Click.' });
+    var sub = nv === 'SUBSTITUTO' ? subDe_(p) : null; if (sub && b.action === 'salvar') { var ng = subNega_(sub, b.ops); if (ng) return json_({ ok: false, erro: 'SUBSTITUTO', msg: ng }); }
+    if (sub && b.action === 'banhoComparar') return json_(sub.menus.indexOf(b.so === 'opnf' ? 'fechamentos' : 'relatorios') >= 0 ? subBanho_(b) : { ok: false, erro: 'SUBSTITUTO', msg: 'Essa tela não foi liberada para você.' });
     var negado = { ok: false, erro: 'SO_LEITURA', msg: 'Seu acesso é só para ver. Peça ao gerente para liberar a edição.' };
     var soGerente = { ok: false, erro: 'SO_GERENTE', msg: 'Só quem gerencia o app pode fazer isso.' };
     switch (b.action) {
@@ -164,7 +290,7 @@ function doPost(e) {
       case 'relTarefa': return json_(relPode_(p, nv) ? relTarefa_(p) : soGerente);
       case 'banhoComparar': return json_(relPode_(p, nv) ? banhoComparar_(b) : soGerente);
       case 'salvar': {
-        if (Array.isArray(b.ops) && b.ops.some(function (o) { return o && (o.col === 'rec' || o.col === 'som' || o.col === 'cof'); }) && !gerencia && !ehGerente_(p)) return json_(soGerente);
+        if (Array.isArray(b.ops) && b.ops.some(function (o) { return o && (o.col === 'rec' || o.col === 'som' || o.col === 'cof'); }) && !gerencia && !ehGerente_(p) && !(subTem_(sub, 'recados') && b.ops.every(function (o) { return o && o.col !== 'som' && o.col !== 'cof'; }))) return json_(soGerente);
         var soRel = !grava && relPode_(p, nv) && Array.isArray(b.ops) && b.ops.every(function (o) { return o && o.col === 'rel' && o.data != null; });   // líder de caixa e gerente anexam relatórios, sem apagar
         return json_(grava || soRel ? salvar_(b.ops, quem, gerencia, relPode_(p, nv)) : negado);
       }
@@ -173,7 +299,7 @@ function doPost(e) {
       case 'historicoPdv': return json_(grava || ehGerente_(p) ? pdvHistorico_(b) : soGerente);
       case 'verColega': return json_(gerencia || ehGerente_(p) ? (b.codigo ? verColegaMuda_(b) : verColegaLista_()) : soGerente);
       case 'rankPdv': return json_(gerencia || ehGerente_(p) ? pdvRankGer_(b) : soGerente);
-      case 'excluirPdv': return json_(gerencia || ehGerente_(p) ? pdvExcluir_(b, p, quem) : soGerente);
+      case 'excluirPdv': return json_(gerencia || ehGerente_(p) || subTem_(sub, 'excluir') ? pdvExcluir_(b, p, quem) : soGerente);
       case 'apagadosListar': return json_(gerencia || ehGerente_(p) ? apagadosListar_() : soGerente);
       case 'relAcessos': return json_(gerencia || ehGerente_(p) ? relAcessos_(b, quem) : soGerente);
       case 'arquivoEnviar': return json_(grava ? arquivoEnviar_(b, quem) : negado);
@@ -181,6 +307,9 @@ function doPost(e) {
       case 'arquivoApagar': return json_(grava ? arquivoApagar_(b.id, quem) : negado);
       case 'teams': return json_(grava ? teams_(b, quem) : negado);
       case 'teamsConfig': return json_(gerencia ? teamsConfig_(b, quem) : soGerente);
+      case 'substListar': return json_(gerencia ? subTela_() : soGerente);
+      case 'substSalvar': return json_(gerencia ? subSalvar_(b, quem) : soGerente);
+      case 'substResumo': return json_(gerencia ? subResumo_(b) : soGerente);
       case 'acessosListar': return json_(gerencia ? acessosListar_() : soGerente);
       case 'acessosSalvar': return json_(gerencia ? acessosSalvar_(b.lista, quem) : soGerente);
       case 'agenda': return json_(agenda_(b));
@@ -260,7 +389,7 @@ function lerAba_(col) {
   return sh.getRange(2, 1, n - 1, CAB.length).getValues();
 }
 function carregar_(desde, p, nv) {
-  var docs = {}, max = desde || '', rel = relPode_(p, nv), cv = rel ? 'todos' : relCancVer_(p);
+  var sbx = nv === 'SUBSTITUTO' ? subDe_(p) : null, docs = {}, max = desde || '', rel = relPode_(p, nv), cv = rel ? 'todos' : relCancVer_(p);
   var corte = Utilities.formatDate(new Date(Date.now() - PDV_DIAS * 86400000), 'America/Recife', 'yyyy-MM-dd');
   Object.keys(COLS).forEach(function (c) {
     docs[c] = [];
@@ -276,7 +405,7 @@ function carregar_(desde, p, nv) {
       if (c === 'pdv' && d.status === 'EXCLUIDO' && nv !== 'GERENCIAR' && !ehGerente_(p)) d = { status: 'EXCLUIDO', data: d.data, cod: d.cod, val: {}, operador: {} };   // só o gerente e o administrador consultam o que foi excluído
       if (c === 'cof' && !desde && d.status !== 'PENDENTE' && String(d.data) < corte) return;
       if (c === 'som') return;   // somas em andamento são só do próprio operador
-      if (c === 'rec' && nv !== 'GERENCIAR' && !ehGerente_(p)) return;
+      if (c === 'rec' && nv !== 'GERENCIAR' && !ehGerente_(p) && !subTem_(sbx, 'recados')) return;
       if (c === 'rel' && !rel && cv === 'proprio') d.linhas = (d.linhas || []).filter(function (x) { return mesmoNome_(x[5], p.nome); });
       if (nv === 'REL' && c === 'mov') { if (d.tipo !== 'CAIXA') return; d = { data: d.data, tipo: d.tipo, cod: d.cod, turno: d.turno, nome: d.nome }; }   // só o nome do operador de cada abertura
       if (nv === 'REL' && c === 'cfg' && String(r[0]) !== 'geral') return;
@@ -290,12 +419,12 @@ function carregar_(desde, p, nv) {
     var sh = aba_(ABA_APAGADOS, CAB_APAGADOS), n = sh.getLastRow();
     if (n > 1) sh.getRange(2, 1, n - 1, 3).getValues().forEach(function (r) { var em = String(r[2]); if (em > desde) { apagados.push({ col: r[0], id: String(r[1]) }); if (em > max) max = em; } });
   }
-  var pr = PropertiesService.getScriptProperties();
+  var pr = PropertiesService.getScriptProperties(), sb = sbx;
   return { ok: true, versao: VERSAO, ate: max || agora_(), completo: !desde, docs: docs, apagados: apagados,
-    pessoa: { codigo: p.codigo, nome: p.nome, nivel: nv, gerente: nv === 'GERENCIAR', admin: !!p.admin, edita: nv !== 'VER' && nv !== 'CANC' && nv !== 'REL', rel: rel, liderCaixa: ehLiderCaixa_(p), relCanc: cv || '', grupo: grupoDe_(p), ehGerente: ehGerente_(p) },
+    pessoa: { codigo: p.codigo, nome: p.nome, nivel: nv, gerente: nv === 'GERENCIAR', admin: !!p.admin, edita: nv !== 'VER' && nv !== 'CANC' && nv !== 'REL', rel: rel, liderCaixa: ehLiderCaixa_(p), relCanc: cv || '', grupo: grupoDe_(p), ehGerente: ehGerente_(p), externo: !!p.externo, menus: sb ? sb.menus : null, mais: sb ? sb.mais || [] : null, subst: sb ? { de: sb.de, ate: sb.ate } : null },
     relCodigos: (nv === 'GERENCIAR' || ehGerente_(p)) ? relCodigos_() : [],
     relCancVis: (nv === 'GERENCIAR' || ehGerente_(p)) ? relCancCfg_() : null,
-    colabs: rel ? colabsRel_(p) : [], operadores: (nv === 'GERENCIAR' || ehGerente_(p)) ? pdvOperadores_(pdvCfg_()) : [],
+    colabs: rel ? colabsRel_(p) : [], operadores: (nv === 'GERENCIAR' || ehGerente_(p) || subTem_(sbx, 'recados')) ? pdvOperadores_(pdvCfg_()) : [],
     teams: { grupo: !!pr.getProperty('TEAMS_GRUPO'), eu: !!pr.getProperty('TEAMS_EU') },
     robo: { visto: pr.getProperty('ROBO_VISTO') || '', versao: pr.getProperty('ROBO_VERSAO') || '', chave: !!pr.getProperty('ROBO_CHAVE_H') } };
 }
