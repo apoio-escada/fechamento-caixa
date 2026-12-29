@@ -12,7 +12,7 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.12.0';   // 29/12/2026: 1.12.0 fichas de banho do fechamento conferidas com o EVO; fechamento de dia já enviado no Forms fica só como registro (so_registro) e o print lançado sempre vale mais que o PDF do operador. Antes: 28/12/2026: 1.10.0 tela Fechamentos: José e gerente conferem item por item e devolvem (conferirPdv); fechamentos antigos por período (historicoPdv). Antes: 28/12/2026: 1.9.0 acesso ao PDV pela central de usuários do Parciais. Antes: 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
+var VERSAO = '1.12.1';   // 29/12/2026: 1.12.1 meta do dia de quem já bateu o mês (igual ao Parciais 2.69.0) e escala que começa no meio do mês. Antes: 29/12/2026: 1.12.0 fichas de banho do fechamento conferidas com o EVO; fechamento de dia já enviado no Forms fica só como registro (so_registro) e o print lançado sempre vale mais que o PDF do operador. Antes: 28/12/2026: 1.10.0 tela Fechamentos: José e gerente conferem item por item e devolvem (conferirPdv); fechamentos antigos por período (historicoPdv). Antes: 28/12/2026: 1.9.0 acesso ao PDV pela central de usuários do Parciais. Antes: 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
   razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos', rec: 'Recados', som: 'Somas', cof: 'Cofre' };
 var PDV_DIAS = 45;   // o app do gerente recebe os fechamentos dos operadores dos últimos 45 dias (e os que ainda não foram conferidos)
@@ -483,12 +483,14 @@ function pdvVendas_(aba, posto, de, ate) {
     i = j + 1; }
   return o;
 }
+/** Metas do dia que o líder definiu no Parciais para quem já bateu o mês (só leitura). Se falhar, vale a automática. */
+function pdvMarcas_(id) { try { var sh = luSS_().getSheetByName('Marcas'), n = sh ? sh.getLastRow() : 0; if (n < 2) return {}; var c = sh.getRange(2, 1, n - 1, 1).createTextFinder(id).matchEntireCell(true).findNext(); return c ? JSON.parse(sh.getRange(c.getRow(), 4).getValue() || '{}') : {}; } catch (e) { return {}; } }
 function pdvMeta_(p, c) {
   var posto = String(p.posto && p.posto !== '*' ? p.posto : c.posto || '16'), t = agora_(), h = t.slice(0, 10), cc = CacheService.getScriptCache(), ck = 'pdvmeta_' + posto + '_' + h, T = null, em = cc.get(ck);
   if (em) try { T = JSON.parse(em); } catch (e) { }
   if (!T) { var lin = luLinhasParciais_('Config').rows.filter(function (r) { return String(r[0]) === posto; })[0]; if (!lin) return { ok: false, erro: 'Posto não encontrado no Parciais.' };
     var cfg = JSON.parse(lin[1]); cfg.codigo = posto; var m0 = h.slice(0, 8) + '01', ini = Utilities.formatDate(new Date(new Date(m0 + 'T12:00:00Z').getTime() - 86400000), 'UTC', 'yyyy-MM-dd');
-    T = METAS_.tudo(cfg, pdvVendas_('Vendedores', posto, ini, h), pdvVendas_('Parciais', posto, m0, h), h, (+t.slice(11, 13)) * 60 + (+t.slice(14, 16))); T.em = t.slice(0, 16);
+    T = METAS_.tudo(cfg, pdvVendas_('Vendedores', posto, ini, h), pdvVendas_('Parciais', posto, m0, h), h, (+t.slice(11, 13)) * 60 + (+t.slice(14, 16)), pdvMarcas_(posto + '_' + m0)); T.em = t.slice(0, 16);
     try { var s = JSON.stringify(T); if (s.length < 95000) cc.put(ck, s, 90); } catch (e) { } }
   var eu = T.p[String(p.codigo)] || null, r = { ok: true, em: T.em, cod: String(p.codigo), nome: p.nome, fl: { fogBanho: pdvFl_(c, 'fogBanho'), fogPdv: pdvFl_(c, 'fogPdv') } };
   if (eu) { r.vende = eu.vende; if (pdvFl_(c, 'metaDia')) r.dia = eu.dia; if (pdvFl_(c, 'metaMes')) r.mes = eu.mes; if (pdvFl_(c, 'parciais')) r.parciais = eu.parciais; if (pdvFl_(c, 'rank')) r.rank = eu.rank; } if (pdvFl_(c, 'metaPosto')) r.posto = T.posto; return r;
@@ -1110,7 +1112,8 @@ const _cm=new Map();
 function cfgMes(cfg,data){ if(!cfg||!data) return cfg; const mm=cfg.metasMes?.[data.slice(0,7)]?.cat; if(!mm) return cfg; let mp=_cm.get(cfg); if(!mp){mp={};_cm.set(cfg,mp)}
   const key=data.slice(0,7); if(!mp[key]) mp[key]=Object.assign({},cfg,{categorias:cfg.categorias.map(x=>mm[x.id]!=null&&mm[x.id]!==''?Object.assign({},x,{meta:+mm[x.id]}):x)}); return mp[key] }
 function escList(k){ return k?.escalas?.length?k.escalas:[{desde:'',tipo:k?.escala||'diario',base:''}] }
-function escalaDe(k,d){ const L=escList(k).filter(e=>!e.desde||e.desde<=d).sort((a,b)=>(a.desde||'')<(b.desde||'')?-1:1); return L[L.length-1]||{tipo:'diario'} }
+function escalaDe(k,d){ const L=escList(k).filter(e=>!e.desde||e.desde<=d).sort((a,b)=>(a.desde||'')<(b.desde||'')?-1:1); if(L.length) return L[L.length-1];
+  const P=escList(k).filter(e=>e.desde&&e.desde.slice(0,7)===String(d).slice(0,7)).sort((a,b)=>a.desde<b.desde?-1:1)[0]; return P||{tipo:'diario'} }
 const trabalha=(k,d)=>{ const e=escalaDe(k,d), t=e.tipo||'diario'; if(t==='diario') return true; const dia=+d.slice(8); if(t==='lista') return !(e.folgas||[]).includes(dia); if(t==='par') return dia%2===0; if(t==='impar') return dia%2===1; if(t==='5x2'){ const ds=diaSemana(d); return ds>=1&&ds<=5 }
   const c=CICLO[t]; if(!c||!e.base) return true; const n=Math.round((new Date(d+'T12:00:00')-new Date(e.base+'T12:00:00'))/864e5); return ((n%c[0])+c[0])%c[0]<c[1] };
 const diasMes=(k,mes)=>{let n=0;for(let d=mes+'-01';d<=fimMes(mes+'-01');d=addDias(d,1)) if(trabalha(k,d)) n++;return n};
@@ -1138,18 +1141,27 @@ function colabAgg(cfg,de,ate){ const o={}, ph=porHorario(cfg), vist={};
         if(m) add(vd,dv,addDias(d,-1),m,s(m)>0.5); add(vd,dv,d,r,s(r)>0.5) }
       else add(vd,dv,d,pv[vd],true) } } return o }
 function somaPeriodoVend(cfg,de,ate){ const t=zeros(cfg); for(let d=de;d<=ate;d=addDias(d,1)){ const u=ultimo(S.dias[cfg.codigo+'_'+d])||ultimo(S.vend[cfg.codigo+'_'+d]); if(!u) continue; const v=calc(cfgMes(cfg,d),u.itens).v; cfg.categorias.forEach(c=>t[c.id]+=v[c.id]||0) } return t }
+/* meta de quem já bateu o mês: cópia de parciais-venda/metasup.js (marcas = linha do dia 1º na aba Marcas do Parciais) */
+function supDe(cfg,k,d){ const rc=cfg.rec||{}, out={}; if(!k||rc.metaSup===false||!vendeK(cfg,k)) return out; const m0=d.slice(0,8)+'01', vd=String(k.cod);
+  S.sup=S.sup||{}; if(!S.sup[d]){ const o={}; for(let x=m0;x<d;x=addDias(x,1)){ const a=colabAgg(cfg,x,x); for(const v in a) (o[v]=o[v]||[]).push({d:x,v:a[v].v}) } S.sup[d]=o }
+  const D=S.sup[d][vd]||[]; if(!D.length) return out; const M=metaColPer(cfg,k,m0,fimMes(d)), lid=(S.marcas||{})['md_'+vd]||{}, modo=rc.metaSupModo||'tres'; let n=0; for(let x=m0;x<=fimMes(d);x=addDias(x,1)) if(trabalha(k,x)) n++;
+  ['comb','lub','adt','car','pec','arla'].forEach(id=>{ const val=o=>id==='comb'?somaG(cfg,o,'comb'):(+(o||{})[id]||0), mes=val(M), feito=D.reduce((a,x)=>a+val(x.v),0); if(!(mes>0&&feito>=mes)) return;
+    const V=D.map(x=>({d:x.d,v:val(x.v)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v), med=L=>L.length?L.reduce((a,x)=>a+x.v,0)/L.length:0; let auto=0;
+    if(modo==='melhor') auto=V.length?V[0].v:0; else if(modo==='semana'){ const G={}; V.forEach(x=>(G[diaSemana(x.d)]=G[diaSemana(x.d)]||[]).push(x)); auto=Math.max(0,...Object.values(G).map(med)) } else auto=med(V.slice(0,3));
+    const l=+lid[id]||0; out[id]=l>0?l:Math.max(auto,mes/Math.max(1,n)) }); return out }
+function metaDiaSupP(cfg,k,d,s){ const b=metaColPer(cfg,k,d,d), t=somaG(cfg,b,'comb'); if(!trabalha(k,d)||!cfg.categorias.some(c=>b[c.id]>0)) return b; if(s.comb&&t>0) grupo(cfg,'comb').forEach(c=>b[c.id]=b[c.id]*s.comb/t); for(const id in s) if(id!=='comb'&&b[id]!=null) b[id]=s[id]; return b }
 /* daqui para baixo é só do Fechamento */
 function pes(cfg,v,m){ var g=function(q){ return {v:somaG(cfg,v||{},q),m:somaG(cfg,m||{},q)}; };
   return {comb:g('comb'),mix:g('mix'),itens:cfg.categorias.map(function(c){ return {id:c.id,nome:c.nome,un:c.un,g:c.grupo,v:(v||{})[c.id]||0,m:(m||{})[c.id]||0}; }).filter(function(x){ return x.v>0.004||x.m>0; })}; }
 function pos(cfg,ag,vd,q){ var l=Object.keys(ag).map(function(k){ return {k:k,x:somaG(cfg,ag[k].v,q)}; }).filter(function(x){ return x.x>0.004; }).sort(function(a,b){ return b.x-a.x; }); for(var i=0;i<l.length;i++) if(l[i].k===vd) return {p:i+1,de:l.length}; return null; }
 /** Tudo de cada colaborador do posto: meta e venda do dia e do mês, parciais do dia e posição (sem nome de ninguém). */
-function tudo(cfg,vend,dias,t,agoraMin){ S={vend:vend,dias:dias,cfgs:{},curvas:{}}; S.cfgs[cfg.codigo]=cfg; var m0=t.slice(0,8)+'01', fm=fimMes(m0), o={}, agM=colabAgg(cfg,m0,t), agD={}, cm=cfgMes(cfg,t);
+function tudo(cfg,vend,dias,t,agoraMin,marcas){ S={vend:vend,dias:dias,cfgs:{},curvas:{},marcas:marcas||{}}; S.cfgs[cfg.codigo]=cfg; var m0=t.slice(0,8)+'01', fm=fimMes(m0), o={}, agM=colabAgg(cfg,m0,t), agD={}, cm=cfgMes(cfg,t);
   (cfg.colaboradores||[]).forEach(function(k){ if(!k||!k.cod||k.ativo===false) return; var vd=String(k.cod), not=porHorario(cfg)&&noturno(k), d=not&&agoraMin<hmin(k.fim)+60?addDias(t,-1):t;
     var aD=agD[d]=agD[d]||colabAgg(cfg,d,d), P=[], somas=function(v){ return {comb:somaG(cfg,v||{},'comb'),mix:somaG(cfg,v||{},'mix')}; };
     var dv=vend[cfg.codigo+'_'+d], base=not?somas(madrugada(cfg,d,vd,k)):{comb:0,mix:0}, fim0={comb:0,mix:0};
     parciaisOrd(dv).forEach(function(p){ var x=somas(porVend(cfg,p.itens)[vd]), y={h:p.h,comb:x.comb-base.comb,mix:x.mix-base.mix}; fim0=y; if(!not||hmin(p.h)>hmin(k.ini)) P.push(y); });
     if(not) parciaisOrd(vend[cfg.codigo+'_'+addDias(d,1)]).forEach(function(p){ if(hmin(p.h)<=hmin(k.fim)+30){ var x=somas(porVend(cfg,p.itens)[vd]); P.push({h:p.h,comb:fim0.comb+x.comb,mix:fim0.mix+x.mix}); } });
-    o[vd]={dia:Object.assign({data:d,trab:trabalha(k,d)},pes(cm,(aD[vd]||{}).v,metaColPer(cfg,k,d,d))),mes:Object.assign({ate:t},pes(cm,(agM[vd]||{}).v,metaColPer(cfg,k,m0,fm))),parciais:P.filter(function(x){ return x.comb>0.004||x.mix>0.004; }),rank:{dia:{comb:pos(cfg,aD,vd,'comb'),mix:pos(cfg,aD,vd,'mix')},mes:{comb:pos(cfg,agM,vd,'comb'),mix:pos(cfg,agM,vd,'mix')}},vende:vendeK(cfg,k)}; });
+    var sp=supDe(cfg,k,d); o[vd]={dia:Object.assign({data:d,trab:trabalha(k,d),sup:trabalha(k,d)?Object.keys(sp):[]},pes(cm,(aD[vd]||{}).v,metaDiaSupP(cfg,k,d,sp))),mes:Object.assign({ate:t},pes(cm,(agM[vd]||{}).v,metaColPer(cfg,k,m0,fm))),parciais:P.filter(function(x){ return x.comb>0.004||x.mix>0.004; }),rank:{dia:{comb:pos(cfg,aD,vd,'comb'),mix:pos(cfg,aD,vd,'mix')},mes:{comb:pos(cfg,agM,vd,'comb'),mix:pos(cfg,agM,vd,'mix')}},vende:vendeK(cfg,k)}; });
   var u=ultimo(dias[cfg.codigo+'_'+t]), vM=somaPeriodoVend(cfg,m0,t), vD=u?calc(cm,u.itens).v:null, dm=+fm.slice(8), g=function(v,q,n){ return {v:somaG(cfg,v,q),m:metaG(cm,q)*n}; };
   return {p:o,posto:{nome:cfg.nome||'',h:u?u.h:'',dia:vD?{comb:g(vD,'comb',1),mix:g(vD,'mix',1)}:null,mes:{comb:g(vM,'comb',dm),mix:g(vM,'mix',dm)}}}; }
 return {tudo:tudo};
