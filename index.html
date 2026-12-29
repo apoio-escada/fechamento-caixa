@@ -536,7 +536,7 @@ table.ext tr.vf>td{background:var(--bad-soft)!important}table.ext tr.vf.medio>td
 .pdvl{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:9px 0;flex-wrap:wrap}.pdvl:last-child{border-bottom:0}.pdvl .e{font-size:30px;line-height:1}
 .pdvf{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.pdvf>div{width:128px}.pdvf img{width:128px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;background:var(--paper);cursor:zoom-in}.pdvf select{width:100%;margin-top:4px;padding:6px 4px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:13px}
 .pdvpdf{width:128px;height:120px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:700 22px var(--fd);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px}.pdvpdf small{font:500 11.5px var(--fb);overflow-wrap:anywhere}
-.cfbl{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}.cfbl>summary{cursor:pointer;padding:12px 14px;font-weight:700;min-height:46px}.cfbl>div{padding:0 14px 12px}.cfck{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px}.cfck input{width:22px;height:22px;flex:none;accent-color:var(--blue)}.pdvg{border:1.5px solid var(--blue);border-radius:12px;padding:4px 12px;margin:8px 0}.pdvgt{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}.pdvgt .e{font-size:30px;line-height:1}
+.subc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px}.subu{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}.subu button{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;min-height:46px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.subu button[aria-selected=true]{background:var(--orange);color:#111}.subn{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px}.subn b{display:block;font:700 24px/1.1 var(--fd)}.subr{max-height:46vh;overflow:auto;margin-bottom:12px}.cfbl{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}.cfbl>summary{cursor:pointer;padding:12px 14px;font-weight:700;min-height:46px}.cfbl>div{padding:0 14px 12px}.cfck{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px}.cfck input{width:22px;height:22px;flex:none;accent-color:var(--blue)}.pdvg{border:1.5px solid var(--blue);border-radius:12px;padding:4px 12px;margin:8px 0}.pdvgt{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}.pdvgt .e{font-size:30px;line-height:1}
 dialog.pdv{width:min(860px,calc(100vw - 20px));max-width:none}dialog.pdv h4{font:700 17px/1.2 var(--fd);margin:16px 0 6px}dialog.pdv table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}dialog.pdv td,dialog.pdv th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:14.5px}dialog.pdv td.num,dialog.pdv th.num{text-align:right}
 #ajNovo,#ffNova{scroll-margin-top:90px}
 #relAbas{max-width:100%;overflow-x:auto}#relAbas button{flex:0 0 auto;white-space:nowrap}
@@ -575,7 +575,7 @@ main{max-width:1560px}
   .g2{grid-template-columns:minmax(0,1fr)}
 }
 </style>
-<script>window.APP_VERSAO = '1.16.2';</script>
+<script>window.APP_VERSAO = '1.17.0';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js?v=1.10.0"></script>
 <script src="../parciais-venda/login-unico.js?v=1.2.2"></script>
@@ -583,7 +583,7 @@ main{max-width:1560px}
 <script src="calc.js?v=1.10.0"></script>
 <script src="pdv/leitor.js?v=1.8.1"></script>
 <script src="pdv/cofre.js?v=1.9.7"></script>
-<script src="verifica.js?v=1.13.0"></script>
+<script src="verifica.js?v=1.17.0"></script>
 <script src="pdv/arquivos.js?v=1.8.1"></script>
 <script src="pdv/imprime.js?v=1.8.2"></script>
 <script>
@@ -631,10 +631,14 @@ function ajustesDia(dia){return [...S.aj.values()].filter(a=>a.data===dia&&a.sta
 function supAuto(dia){const t=linhas(addD(dia,1)).filter(m=>m.tipo==='CAIXA'),l=t.filter(m=>!m.cof);if(l.length)return r2(l[0].suprimento);
   /* o caixa de amanhã ainda não fechou: vale o suprimento do cofre que o 1º operador já lançou */
   const c=t.filter(m=>m.suprimento);return c.length?r2(c.filter(m=>m.op===c[0].op).reduce((s,m)=>s+m.suprimento,0)):null}
+/* 1.17.0: razão do posto sem todos os turnos: o saldo dele não serve para comparar */
+let RZF=null;function rzFalta(d){if(!RZF){RZF=new Map();if(vfCfg().parcial&&self.VERIFICA&&VERIFICA.faltam&&S.razao.size)try{RZF=VERIFICA.faltam({movs:[...S.mov.values()],razao:[...S.razao.values()],saldo:saldoAte})}catch(e){console.error(e)}}return RZF.get(d)||null}
+const rzFaltaTx=f=>`${f.n} turno${f.n>1?'s':''} (${fRs(f.valor)})`;
+const rzFaltaL=f=>`<details class="small" style="margin-top:4px"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Ver os turnos que faltam no razão</summary>${f.L.map(m=>`<div>${dDM(m.data)} · ${h(m.cod??'–')} ${h(m.nome||'')} <b>${h(fRs(movi(m)))}</b></div>`).join('')}</details>`;
 function nume(dia){const d=S.dia.get(dia)||{};const v=k=>+d[k]||0;
   const esp=r2(v('cofre_gerente')+v('cofre_lider')+v('adm_especie')+v('valor_informado')+v('outros'));
   const moe=r2(v('adm_moeda'));const sa=supAuto(dia);const sup=(d.suprimento_manual!=null&&d.suprimento_manual!=='')?r2(d.suprimento_manual):(sa??0);
-  const total=r2(esp+moe+sup);const razao=saldoAte(dia);const tem=Math.abs(esp)+Math.abs(moe)>0.004;const rz=S.razao.get(dia);const rof=rz&&rz.saldo!=null?r2(rz.saldo):null;
+  const total=r2(esp+moe+sup);const razao=saldoAte(dia);const tem=Math.abs(esp)+Math.abs(moe)>0.004;const rz=S.razao.get(dia);const rof=rz&&rz.saldo!=null&&!rzFalta(dia)?r2(rz.saldo):null;
   return {d,esp,moe,sup,supAuto:sa,dep:r2(v('depositado')),total,razao,dif:r2(total-razao),tem,rof,difOf:rof==null?null:r2(total-rof)}}
 function periodo(dia){const p=[dia];const ini=cfg().data_saldo_ini;let d=addD(dia,-1);
   const ev=S.dia.get(dia)||{};if(ev.envio_desde&&/^\d{4}-\d{2}-\d{2}$/.test(ev.envio_desde)&&ev.envio_desde<dia){const q=[];for(let x=ev.envio_desde>ini?ev.envio_desde:addD(ini,1);x<=dia&&q.length<62;x=addD(x,1))q.push(x);return q}
@@ -734,7 +738,7 @@ $('#dSel').addEventListener('change',e=>{if(e.target.value)setDia(e.target.value
 $('#dPrev').onclick=()=>setDia(addD(S.dia_sel,-1));$('#dNext').onclick=()=>setDia(addD(S.dia_sel,1));
 
 /* ================= render ================= */
-function render(){const d=S.dia_sel;if(!d)return;VF.r=null;
+function render(){const d=S.dia_sel;if(!d)return;VF.r=null;RZF=null;
   $('#sub').textContent=`${cfg().unidade} · ${semana(d)} ${dBR(d)}`+(S.podeGravar?'':' · somente leitura');
   ({painel:rPainel,fechamentos:rFechamentos,caixas:rCaixas,numerario:rNumerario,extrato:rExtrato,ajustes:rAjustes,envio:rEnvio,fundo:rFundo,razao:rRazao,config:rCfg,relatorios:rRelatorios})[S.view]();try{pdvRender()}catch(e){console.error(e)}try{vfRender()}catch(e){console.error(e)}}
 
@@ -783,6 +787,7 @@ function rCfg(){const c=cfg();const pode=S.admin&&S.podeGravar;
      <label class="f">Chat Apoio Escada (Você) – prévias ${window.FC_INFO&&FC_INFO.teams.eu?'<span class="pill ok">ligado</span>':'<span class="pill warn">não ligado</span>'}<input id="tmE" autocomplete="off" placeholder="cole o link para ligar ou trocar"></label></div>
      <button class="btn alt" id="tmSalvar">Salvar Teams</button>
      ${vfCfgHtml()}${agCfgHtml()}${cfgRoboHtml()}${pdvCfgHtml()}${relCfgHtml()}
+     ${subCfgHtml()}
      <h3 style="margin-top:18px">Quem pode usar o app</h3><p class="small muted">Só quem está nesta lista vê o app no menu e consegue entrar. <b>Ver</b>: só olha. <b>Editar</b>: lança caixas, numerário, ajustes, fichas e envia. <b>Gerenciar</b>: também Configurações, Teams e esta lista.</p>
      <div id="acLista"><p class="small muted">Carregando…</p></div>
      <div class="row" style="gap:6px;margin-top:6px"><input id="acCod" placeholder="Código do colaborador" inputmode="numeric" style="max-width:190px"><select id="acNv"><option value="VER">Ver</option><option value="EDITAR" selected>Editar</option><option value="GERENCIAR">Gerenciar</option></select><button class="btn alt sm" id="acAdd">Adicionar</button></div>
@@ -795,7 +800,7 @@ function rCfg(){const c=cfg();const pode=S.admin&&S.podeGravar;
     try{await grava('cfg/geral',n);await grava('cfg/modelos',{lista:ms});toast('Configurações salvas');$('#cfgForm').dataset.ok=''}catch{}};
   const tm=$('#tmSalvar');if(tm)tm.onclick=async()=>{const g=$('#tmG').value.trim(),e=$('#tmE').value.trim();if(!g&&!e){toast('Cole pelo menos um link');return}
     try{const j=await FC_API('teamsConfig',{grupo:g,eu:e});FC_INFO.teams={grupo:j.grupo,eu:j.eu};toast('Teams salvo');$('#cfgForm').dataset.ok='';rCfg()}catch(err){toast(err.message||'Não consegui salvar')}};
-  if($('#acLista'))carregaAcessos();vfCfgLigar();agCfgLigar();ligarCfgRobo();ligarRelCfg();pdvCfgLigar();
+  if($('#acLista'))carregaAcessos();subCarrega();vfCfgLigar();agCfgLigar();ligarCfgRobo();ligarRelCfg();pdvCfgLigar();
   const bk=$('#bkBaixar');if(bk)bk.onclick=async()=>{const o={app:'fechamento-caixa',em:new Date().toISOString(),docs:{}};for(const c of COLS){o.docs[c]=[...dados(c).values()].filter(x=>!x.cof).map(x=>{const y={...x};const id=y.id;delete y.id;return {id,data:y}})}
     const dl=await claude.use('downloads');dl.save({filename:`fechamento-caixa-copia-${isoL(new Date())}.json`,data:new Blob([JSON.stringify(o)],{type:'application/json'})})};
   const bi=$('#bkImp');if(bi)bi.onchange=async()=>{const f=bi.files[0];bi.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch{toast('Arquivo inválido');return}
@@ -933,7 +938,7 @@ function calcNu_v130(){const d=S.dia_sel;const v=id=>r2(pBR($('#'+id).value));co
   const sa=supAuto(d);const sup=$('#n_sup').value.trim()?v('n_sup'):(sa??0);const tot=r2(esp+moe+sup),raz=saldoAte(d),dif=r2(tot-raz);const tem=esp+moe>0;
   $('#nuCalc').innerHTML=`<div><span>💵 Espécie</span><b>${fR(esp)}</b></div><div><span>🪙 Moeda</span><b>${fR(moe)}</b></div><div><span>➕ Suprimento</span><b>${fR(sup)}</b></div><div><span>➖ Depositado (informativo)</span><b>${fR(v('n_dep'))}</b></div>
    <div class="t"><span>🔵 Total</span><b>${fR(tot)}</b></div><div><span>📘 Razão previsto</span><b>${fR(raz)}</b></div>
-   <div class="t"><span>${!tem?'⚪':Math.abs(dif)<0.005?'🟢':'🔴'} Diferença prevista</span><b class="${!tem?'':Math.abs(dif)<0.005?'pos':'neg'}">${!tem?'–':Math.abs(dif)<0.005?'BATENDO':h(fRs(dif))}</b></div>`+(()=>{const rz=S.razao.get(d);if(!rz||rz.saldo==null)return `<div><span>📗 Razão do posto</span><b class="muted">aguardando</b></div>`;const df=r2(tot-rz.saldo);return `<div><span>📗 Razão do posto (oficial)</span><b>${fR(rz.saldo)}</b></div><div><span>Diferença × razão do posto</span><b class="${!tem?'':Math.abs(df)<0.005?'pos':'neg'}">${!tem?'–':Math.abs(df)<0.005?'BATENDO':h(fRs(df))}</b></div>`})()}
+   <div class="t"><span>${!tem?'⚪':Math.abs(dif)<0.005?'🟢':'🔴'} Diferença prevista</span><b class="${!tem?'':Math.abs(dif)<0.005?'pos':'neg'}">${!tem?'–':Math.abs(dif)<0.005?'BATENDO':h(fRs(dif))}</b></div>`+(()=>{const rz=S.razao.get(d);if(!rz||rz.saldo==null)return `<div><span>📗 Razão do posto</span><b class="muted">aguardando</b></div>`;if(rzFalta(d))return `<div><span>📗 Razão do posto</span><b class="muted">incompleto: faltam ${h(rzFaltaTx(rzFalta(d)))}</b></div>`;const df=r2(tot-rz.saldo);return `<div><span>📗 Razão do posto (oficial)</span><b>${fR(rz.saldo)}</b></div><div><span>Diferença × razão do posto</span><b class="${!tem?'':Math.abs(df)<0.005?'pos':'neg'}">${!tem?'–':Math.abs(df)<0.005?'BATENDO':h(fRs(df))}</b></div>`})()}
 $('#nuForm').addEventListener('input',calcNu);
 $('#nuForm').addEventListener('submit',async ev=>{ev.preventDefault();const d=S.dia_sel;const o={...(S.dia.get(d)||{})};delete o.id;o.data=d;
   for(const [id,k] of NU)o[k]=r2(pBR($('#'+id).value));const s=$('#n_sup').value.trim();o.suprimento_manual=s?r2(pBR(s)):null;o.obs=$('#n_obs').value.trim();o.atualizado_em=agora();
@@ -1096,9 +1101,9 @@ function rFichas(ax){const box=$('#anLista');const pode=S.podeGravar;
 
 /* ---------- Caixas para verificar (verifica.js): app × razão e app × fita ---------- */
 const VF={r:null,foco:null};
-const vfCfg=()=>{const c=S.cfg_docs.get('verifica')||{};return {on:c.on!==false,razao:c.razao!==false,fita:c.fita!==false,painel:c.painel!==false}};
+const vfCfg=()=>{const c=S.cfg_docs.get('verifica')||{};return {on:c.on!==false,razao:c.razao!==false,fita:c.fita!==false,painel:c.painel!==false,parcial:c.parcial!==false}};
 function vfAcha(){if(VF.r)return VF.r;const c=vfCfg();let R={itens:[],espera:[],conta:null};
-  if(c.on&&self.VERIFICA&&['mov','razao','pdv','dia','cfg'].every(k=>S.carregado[k]))try{R=VERIFICA.analisa({movs:[...S.mov.values()],razao:[...S.razao.values()],pdv:[...S.pdv.values()].filter(d=>!d.so_registro),saldo:saldoAte,usaRazao:c.razao,usaFita:c.fita,hoje:isoL(new Date())})}catch(e){console.error(e)}
+  if(c.on&&self.VERIFICA&&['mov','razao','pdv','dia','cfg'].every(k=>S.carregado[k]))try{R=VERIFICA.analisa({movs:[...S.mov.values()],razao:[...S.razao.values()],pdv:[...S.pdv.values()].filter(d=>!d.so_registro),saldo:saldoAte,usaRazao:c.razao,usaFita:c.fita,parcial:c.parcial,hoje:isoL(new Date())})}catch(e){console.error(e)}
   for(const i of R.itens){const v=((S.dia.get(i.data)||{}).vf||{})[i.id];i.visto=v&&v.sig===i.sig?v:null}
   R.abertos=R.itens.filter(i=>!i.visto);return VF.r=R}
 const vfDo=id=>vfAcha().abertos.filter(i=>i.mov===id);
@@ -1119,8 +1124,8 @@ function vfContaHtml(R){const c=R.conta;if(!c||Math.abs(c.total)<0.005&&!R.esper
 function vfRender(){const c=vfCfg(),R=vfAcha(),A=R.abertos,V=R.itens.filter(i=>i.visto);
   const p=$('#vfPainel');if(p){const m=c.on&&c.painel&&A.length;p.style.display=m?'':'none';if(m&&S.view==='painel'){p.innerHTML=`<div class="row"><h3 class="grow" style="margin:0">🔎 Caixas para verificar <span class="pill bad">${A.length}</span></h3><a class="btn sm alt" href="#razao">Ver tudo</a></div>${A.slice(0,3).map(vfItem).join('')}${A.length>3?`<p class="small muted">Mais ${A.length-3} em Ver tudo.</p>`:''}`;vfLigar(p)}}
   const b=$('#vfRazao');if(b){b.style.display=c.on?'':'none';if(c.on&&S.view==='razao'){const ab=b.querySelector('details');const op=ab&&ab.open;b.innerHTML=`<h3>🔎 Caixas para verificar ${A.length?`<span class="pill bad">${A.length}</span>`:'<span class="pill ok">nada pendente</span>'}</h3>${vfContaHtml(R)}${A.map(vfItem).join('')}${V.length?`<details ${op?'open':''} style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;padding:8px 0">Já verificados (${V.length})</summary>${V.map(vfItem).join('')}</details>`:''}`;vfLigar(b)}}}
-function vfCfgHtml(){const c=vfCfg();const k=(i,on,t)=>`<label class="cfck"><input type="checkbox" id="${i}" ${on?'checked':''}><span>${t}</span></label>`;return `<h3 style="margin-top:18px">🔎 Caixas para verificar</h3>${k('vfOn',c.on,'Destacar os caixas que precisam de conferência')}${k('vfRz',c.razao,'Comparar o app com o razão do posto')}${k('vfFt',c.fita,'Comparar o app com a fita enviada pelo operador')}${k('vfPn',c.painel,'Mostrar também no Painel')}<div class="row"><button class="btn alt" id="vfSalvar">Salvar verificação</button></div>`}
-function vfCfgLigar(){const b=$('#vfSalvar');if(!b)return;b.onclick=async()=>{b.disabled=true;try{await grava('cfg/verifica',{on:$('#vfOn').checked,razao:$('#vfRz').checked,fita:$('#vfFt').checked,painel:$('#vfPn').checked});toast('Verificação salva')}catch{}b.disabled=false}}
+function vfCfgHtml(){const c=vfCfg();const k=(i,on,t)=>`<label class="cfck"><input type="checkbox" id="${i}" ${on?'checked':''}><span>${t}</span></label>`;return `<h3 style="margin-top:18px">🔎 Caixas para verificar</h3>${k('vfOn',c.on,'Destacar os caixas que precisam de conferência')}${k('vfRz',c.razao,'Comparar o app com o razão do posto')}${k('vfPc',c.parcial,'Não comparar com o razão quando faltam turnos nele')}${k('vfFt',c.fita,'Comparar o app com a fita enviada pelo operador')}${k('vfPn',c.painel,'Mostrar também no Painel')}<div class="row"><button class="btn alt" id="vfSalvar">Salvar verificação</button></div>`}
+function vfCfgLigar(){const b=$('#vfSalvar');if(!b)return;b.onclick=async()=>{b.disabled=true;try{await grava('cfg/verifica',{on:$('#vfOn').checked,razao:$('#vfRz').checked,fita:$('#vfFt').checked,painel:$('#vfPn').checked,parcial:$('#vfPc').checked});toast('Verificação salva')}catch{}b.disabled=false}}
 
 /* ---------- Razão do posto ---------- */
 /* Parser do relatório razão do B2Click (xlsx e pdf). Usado no app e testado aqui. */
@@ -1257,8 +1262,9 @@ function conferencia(){const dz=[...S.razao.values()].filter(x=>x.saldo!=null).m
   const ini=dz[0],ultRz=dz.at(-1);const dm=[...new Set([...S.mov.values()].map(m=>m.data))].sort();const fim=[ultRz,dm.at(-1)||ultRz].sort().at(-1);
   const L=[];for(let d=ini;d<=fim;d=addD(d,1)){const rz=S.razao.get(d);const ap=saldoAte(d);const apAnt=saldoAte(addD(d,-1));const rzAnt=S.razao.get(addD(d,-1));
     const o={data:d,app:ap,movApp:r2(ap-apAnt),rz:rz&&rz.saldo!=null?r2(rz.saldo):null};
-    if(o.rz!=null){o.dif=r2(ap-o.rz);if(rzAnt&&rzAnt.saldo!=null){o.movRz=r2(o.rz-rzAnt.saldo);o.difMov=r2(o.movApp-o.movRz)}}
-    o.status=o.rz!=null?(Math.abs(o.dif)<0.005?'ok':'dif'):(d>ultRz?'aguarda':'falta');L.push(o)}
+    if(o.rz!=null){o.dif=r2(ap-o.rz);if(rzAnt&&rzAnt.saldo!=null){o.movRz=r2(o.rz-rzAnt.saldo);o.difMov=r2(o.movApp-o.movRz)}
+      const f=rzFalta(d);if(f){o.falta=f;o.difAj=r2(o.dif-f.valor);if(o.difMov!=null)o.difMov=r2(o.difMov-f.dia)}}
+    o.status=o.falta?'parcial':o.rz!=null?(Math.abs(o.dif)<0.005?'ok':'dif'):(d>ultRz?'aguarda':'falta');L.push(o)}
   const confer=L.filter(x=>x.rz!=null),dif=confer.filter(x=>x.status==='dif'),aguarda=L.filter(x=>x.status==='aguarda');
   const comeco=L.filter(x=>x.difMov!=null&&Math.abs(x.difMov)>=0.005);
   return {L,ini,ultRz,confer,dif,aguarda,comeco,ultimo:confer.at(-1)}}
@@ -1266,19 +1272,19 @@ function rRzDet(){const d=S.dia_sel;const box=$('#rzDet');const rz=S.razao.get(d
   if(!rz){box.innerHTML=`<p class="small muted" style="margin:12px 0 0">Toque num dia da tabela para ver caixa por caixa. ${dBR(d)}: sem razão gravado.</p>`;return}
   if(!rz.caixas){box.innerHTML=`<p class="small muted" style="margin:12px 0 0">${dBR(d)}: este razão foi lido só com o saldo do dia (sem detalhe por caixa).</p>`;return}
   const app=linhas(d).filter(m=>m.tipo!=='FECHAMENTO');const usados=new Set();const Q=['sangria','informado','suprimento'];const lin=[];
-  for(const c of rz.caixas){const m=app.find(x=>x.cod&&+x.cod===+c.cod&&!usados.has(x.id));if(m)usados.add(m.id);lin.push({cod:c.cod,nome:m?m.nome:'(não lançado no app)',rz:c,ap:m||null})}
-  for(const m of app)if(!usados.has(m.id))lin.push({cod:m.cod,nome:m.nome+(m.tipo==='POSTO'?' · POSTO':''),rz:null,ap:m});
+  const par=self.VERIFICA&&VERIFICA.pares?new Map(VERIFICA.pares(rz.caixas,app.filter(m=>m.tipo==='CAIXA'||m.cod)).filter(p=>p[0]&&p[1]).map(p=>[p[0],p[1]])):null;for(const c of rz.caixas){const m=par?par.get(c):app.find(x=>x.cod&&+x.cod===+c.cod&&!usados.has(x.id));if(m)usados.add(m.id);lin.push({cod:c.cod||(m&&m.cod),nome:m?m.nome:'(não lançado no app)',rz:c,ap:m||null})}
+  for(const m of app)if(!usados.has(m.id))lin.push({cod:m.cod,nome:m.nome+(m.tipo==='POSTO'?' · POSTO':''),rz:null,ap:m,esp:!!rzFalta(d)&&rzFalta(d).L.some(y=>y.id===m.id)});
   const cel=(a,b)=>{const df=r2((a||0)-(b||0));return `<td>${fN(b||0)}</td><td>${fN(a||0)}</td><td>${Math.abs(df)<0.005?'<span class="pos">ok</span>':`<span class="neg">${h(fRs(df))}</span>`}</td>`};
-  const nd=lin.filter(x=>Q.some(q=>Math.abs(((x.ap&&+x.ap[q])||0)-((x.rz&&x.rz[q])||0))>=0.005)).length;
-  box.innerHTML=`<h3 style="margin:16px 0 6px">Caixa por caixa · ${dBR(d)} ${nd?`<span class="pill bad">${nd} com diferença</span>`:'<span class="pill ok">tudo batendo</span>'}</h3>
-   <div class="scroll"><table class="rz"><thead><tr><th>Caixa</th><th>Sangria razão</th><th>app</th><th>dif.</th><th>Informado razão</th><th>app</th><th>dif.</th><th>Suprimento razão</th><th>app</th><th>dif.</th></tr></thead><tbody>${lin.map(x=>`<tr><td>${h(x.cod??'–')} ${h(x.nome||'')}</td>${Q.map(q=>cel(x.ap&&+x.ap[q],x.rz&&x.rz[q])).join('')}</tr>`).join('')}</tbody></table></div>`
+  const ne=lin.filter(x=>x.esp).length,nd=lin.filter(x=>!x.esp&&Q.some(q=>Math.abs(((x.ap&&+x.ap[q])||0)-((x.rz&&x.rz[q])||0))>=0.005)).length;
+  box.innerHTML=`<h3 style="margin:16px 0 6px">Caixa por caixa · ${dBR(d)} ${nd?`<span class="pill bad">${nd} com diferença</span>`:ne?'':'<span class="pill ok">tudo batendo</span>'}${ne?` <span class="pill info">${ne} ainda fora do razão</span>`:''}</h3>
+   <div class="scroll"><table class="rz"><thead><tr><th>Caixa</th><th>Sangria razão</th><th>app</th><th>dif.</th><th>Informado razão</th><th>app</th><th>dif.</th><th>Suprimento razão</th><th>app</th><th>dif.</th></tr></thead><tbody>${lin.map(x=>`<tr><td>${h(x.cod??'–')} ${h(x.nome||'')}</td>${x.esp?Q.map(q=>`<td class="muted">–</td><td>${fN(+x.ap[q]||0)}</td><td class="muted small">fora do razão</td>`).join(''):Q.map(q=>cel(x.ap&&+x.ap[q],x.rz&&x.rz[q])).join('')}</tr>`).join('')}</tbody></table></div>`
    +(rz.outros&&rz.outros.length?`<p class="small" style="margin:8px 0 0"><b>Outros lançamentos no razão:</b> ${rz.outros.map(o=>`${h(o.hist)} (${o.credito?'+'+fN(o.credito):'-'+fN(o.debito)})`).join(' · ')}</p>`:'')
    +(()=>{const H=[...S.rzh.values()].filter(x=>x.data===d).sort((a,b)=>String(b.lido_em).localeCompare(String(a.lido_em)));return H.length>1?`<p class="small muted" style="margin:8px 0 0"><b>Versões do razão deste dia:</b> ${H.map(x=>`${h(new Date(x.lido_em).toLocaleString('pt-BR'))} → ${h(fN(x.saldo))}`).join(' · ')}</p>`:''})()
    +`<div class="row" style="margin-top:8px"><button class="btn sm alt" id="rzIrCx">Abrir caixas do dia</button></div>`;
   $('#rzIrCx').onclick=()=>location.hash='caixas'}
 function rRzResumo(){const C=conferencia();const box=$('#rzResumo');
   if(!C){box.innerHTML='<span class="muted">Nenhum relatório razão enviado ainda. Suba o relatório do B2Click para conferir o saldo do app com o oficial do posto.</span>';return}
-  const u=C.ultimo;box.innerHTML=`<div>Razão do posto até <b>${dBR(C.ultRz)}</b>: ${Math.abs(u.dif)<0.005?'<span class="pill ok">app batendo</span>':`<span class="pill bad">app ${h(fRs(u.dif))}</span>`} ${C.dif.length?`· <span class="neg">${C.dif.length} dia(s) com diferença</span>`:''}</div>`
+  const u=C.ultimo;box.innerHTML=`<div>Razão do posto até <b>${dBR(C.ultRz)}</b>: ${u.falta?`<span class="pill info">incompleto: faltam ${h(rzFaltaTx(u.falta))}</span>`:Math.abs(u.dif)<0.005?'<span class="pill ok">app batendo</span>':`<span class="pill bad">app ${h(fRs(u.dif))}</span>`} ${C.dif.length?`· <span class="neg">${C.dif.length} dia(s) com diferença</span>`:''}</div>`
    +(C.comeco.length?`<div class="small" style="margin-top:4px">🔴 Movimento diferente em: ${C.comeco.slice(-6).map(x=>`<b>${dDM(x.data)}</b> (${h(fRs(x.difMov))})`).join(', ')}</div>`:'')
    +(C.aguarda.length?`<div class="small muted" style="margin-top:4px">🔵 ${C.aguarda.length} dia(s) aguardando razão (${dDM(C.aguarda[0].data)} a ${dDM(C.aguarda.at(-1).data)})</div>`:'')}
 function rRzRel(){const box=$('#rrBox');if(!box)return;const dias=[...S.razao.values()].filter(x=>x.saldo!=null).map(x=>x.data).sort();
@@ -1306,10 +1312,10 @@ Consolidado? SIM</div>
 function rRazao(){rRzLido();rRzRel();const C=conferencia();const tab=$('#rzTab');
   if(!C){$('#rzSum').innerHTML='<div class="aviso">Ainda não há razão gravado.</div>';tab.innerHTML='';}
   else{const u=C.ultimo;
-    $('#rzSum').innerHTML=`<div class="row" style="gap:6px;margin-bottom:8px"><span class="pill info">razão até ${dDM(C.ultRz)}</span><span class="pill ${C.dif.length?'bad':'ok'}">${C.confer.length-C.dif.length} de ${C.confer.length} dias batendo</span>${C.aguarda.length?`<span class="pill warn">${C.aguarda.length} aguardando razão</span>`:''}</div>`
-      +(Math.abs(u.dif)>=0.005?`<div class="aviso bad">Em ${dBR(u.data)} o saldo do app está ${h(fRs(u.dif))} ${u.dif>0?'acima':'abaixo'} do razão do posto.${C.comeco.length?` A diferença de movimento aparece primeiro em ${dBR(C.comeco[0].data)}.`:''}</div>`:'');
+    $('#rzSum').innerHTML=`<div class="row" style="gap:6px;margin-bottom:8px"><span class="pill info">razão até ${dDM(C.ultRz)}</span><span class="pill ${C.dif.length?'bad':'ok'}">${C.confer.filter(x=>x.status==='ok').length} de ${C.confer.length} dias batendo</span>${C.confer.some(x=>x.falta)?`<span class="pill warn">${C.confer.filter(x=>x.falta).length} com razão incompleto</span>`:''}${C.aguarda.length?`<span class="pill warn">${C.aguarda.length} aguardando razão</span>`:''}</div>`
+      +(u.falta?`<div class="aviso"><b>O razão até ${dBR(u.data)} ainda não tem todos os turnos</b>: faltam ${h(rzFaltaTx(u.falta))}. O saldo dele (${fN(u.rz)}) não serve para comparar.<br>Somando os turnos que faltam: <b>${fN(r2(u.rz+u.falta.valor))}</b> × app <b>${fN(u.app)}</b> ${Math.abs(u.difAj)<0.005?'<span class="pill ok">bate</span>':`<span class="pill bad">diferença ${h(fRs(u.difAj))}</span>`}${rzFaltaL(u.falta)}</div>`:Math.abs(u.dif)>=0.005?`<div class="aviso bad">Em ${dBR(u.data)} o saldo do app está ${h(fRs(u.dif))} ${u.dif>0?'acima':'abaixo'} do razão do posto.${C.comeco.length?` A diferença de movimento aparece primeiro em ${dBR(C.comeco[0].data)}.`:''}</div>`:'');
     tab.innerHTML=`<thead><tr><th>Data</th><th>Saldo razão</th><th>Saldo app</th><th>Diferença</th><th>Mov. razão</th><th>Mov. app</th><th>Dif. mov.</th></tr></thead><tbody>`
-      +C.L.slice().reverse().map(x=>`<tr data-d="${x.data}" class="${x.data===S.dia_sel?'sel':''}"><td>${dDM(x.data)} ${semana(x.data)}</td><td>${x.rz==null?'<span class="muted">–</span>':fN(x.rz)}</td><td>${fN(x.app)}</td><td>${x.status==='ok'?'<span class="pill ok">ok</span>':x.status==='dif'?`<span class="neg">${h(fRs(x.dif))}</span>`:x.status==='aguarda'?'<span class="pill info">aguardando</span>':'<span class="pill warn">sem razão</span>'}</td><td>${x.movRz==null?'–':fN(x.movRz)}</td><td>${fN(x.movApp)}</td><td>${x.difMov==null?'–':Math.abs(x.difMov)<0.005?'<span class="pos">ok</span>':`<span class="neg">${h(fRs(x.difMov))}</span>`}</td></tr>`).join('')+'</tbody>';
+      +C.L.slice().reverse().map(x=>`<tr data-d="${x.data}" class="${x.data===S.dia_sel?'sel':''}"><td>${dDM(x.data)} ${semana(x.data)}</td><td>${x.rz==null?'<span class="muted">–</span>':fN(x.rz)}</td><td>${fN(x.app)}</td><td>${x.falta?`<span class="pill info">faltam ${x.falta.n} turno${x.falta.n>1?'s':''}</span>${Math.abs(x.difAj)>=0.005?` <span class="neg">e ${h(fRs(x.difAj))}</span>`:''}`:x.status==='ok'?'<span class="pill ok">ok</span>':x.status==='dif'?`<span class="neg">${h(fRs(x.dif))}</span>`:x.status==='aguarda'?'<span class="pill info">aguardando</span>':'<span class="pill warn">sem razão</span>'}</td><td>${x.movRz==null?'–':fN(x.movRz)}</td><td>${fN(x.movApp)}</td><td>${x.difMov==null?'–':Math.abs(x.difMov)<0.005?'<span class="pos">ok</span>':`<span class="neg">${h(fRs(x.difMov))}</span>`}</td></tr>`).join('')+'</tbody>';
     $$('#rzTab tr[data-d]').forEach(r=>r.onclick=()=>setDia(r.dataset.d))}
   rRzDet();
   const A=[...S.rzarq.values()].sort((a,b)=>String(b.criado).localeCompare(String(a.criado)));
@@ -1541,7 +1547,7 @@ function rFundo(){const p=ffAberta();const c=cfg();const pode=S.podeGravar;
     $('#ffForm').innerHTML=F.length?ffFormHTML(F[0],ffDesp(F[0])):'<div class="vazio">Abra uma prestação para ver o formulário.</div>';
     const b=$('#ffAbrir');if(b)b.onclick=async()=>{const n=parseInt(c.ff_proximo,10)||1;const hj=isoL(new Date());
       try{await grava('ff/'+n,{numero:n,status:'ABERTA',aberta_em:hj,data:hj,mes_ref:hj.slice(0,7),valor_fundo:r2(c.ff_valor),solicitante:String(c.ff_solicitante||'').toUpperCase(),gestor:String(c.ff_gestor||'').toUpperCase(),unidade:String(c.unidade||'').toUpperCase(),...(()=>{const u=ffUltFechada(n);return u&&u.saldo!=null&&!u.liberada_seguinte?{residual_ant:r2(u.saldo),ant_numero:u.numero,liberado:false}:{}})()});
-      if(S.admin){await grava('cfg/geral',{...S.cfg,ff_proximo:n+1})}toast('Prestação nº '+n+' aberta')}catch{}}}
+      if(S.admin||ehSub()){await grava('cfg/geral',{...S.cfg,ff_proximo:n+1})}toast('Prestação nº '+n+' aberta')}catch{}}}
   else{const D=ffDesp(p);const K=ffCalc(p,D);
     $('#ffCab').innerHTML=`<div class="row"><h3 class="grow" style="margin:0">Prestação nº ${h(p.numero)} · ${h(ffTitulo(p))}</h3><span class="pill warn">aberta</span></div><p class="small muted">Data ${dBR(p.data||p.aberta_em)} · solicitante ${h(p.solicitante||'')} · gestor ${h(p.gestor||'')} · ${h(p.unidade||c.unidade)}</p>
       <div class="tot"><div><b>Fundo fixo</b><span>${fN(K.fundo)}</span></div><div><b>Subtotal</b><span>${fN(K.sub)}</span></div><div><b>Saldo em fundo fixo${ffDisp(p,D).ag?' (depois de liberar)':''}</b><span class="${K.saldo<0?'neg':''}">${fN(K.saldo)}</span></div><div><b>Despesas</b><span>${D.length}</span></div></div>${ffLibHTML(p,D)}
@@ -1622,7 +1628,7 @@ $('#btnExp').onclick=()=>comExcel(async E=>{const d=S.dia_sel;const ym=d.slice(0
   const wb=new E.Workbook();wb.creator='App Conferência de Caixas';xNume(E,wb,de,ate);xFluxo(E,wb,de,ate);
   const w2=wb.addWorksheet('RAZÃO POSTO');w2.columns=[{width:11},{width:16},{width:14},{width:13},{width:14},{width:14},{width:12},{width:14},{width:14},{width:15},{width:15},{width:16},{width:15},{width:18}];
   xCab(w2,['DATA','SALDO RAZÃO POSTO','SALDO APP','DIFERENÇA','DÉBITOS','CRÉDITOS','CAIXA (CÓD.)','SANGRIA RAZÃO','SANGRIA APP','INFORMADO RAZÃO','INFORMADO APP','SUPRIMENTO RAZÃO','SUPRIMENTO APP','LIDO EM'],1);
-  let ln=2;for(const x of [...S.razao.values()].filter(x=>x.data.startsWith(ym)).sort((a,b)=>a.data.localeCompare(b.data))){const ap=saldoAte(x.data);w2.getRow(ln++).values=[dataX(x.data),x.saldo,ap,r2(ap-x.saldo),x.debitos,x.creditos,'','','','','','','',new Date(x.lido_em).toLocaleString('pt-BR')];
+  let ln=2;for(const x of [...S.razao.values()].filter(x=>x.data.startsWith(ym)).sort((a,b)=>a.data.localeCompare(b.data))){const ap=saldoAte(x.data);w2.getRow(ln++).values=[dataX(x.data),x.saldo,ap,rzFalta(x.data)?`razão incompleto (${rzFalta(x.data).n} turno(s))`:r2(ap-x.saldo),x.debitos,x.creditos,'','','','','','','',new Date(x.lido_em).toLocaleString('pt-BR')];
     for(const c of (x.caixas||[])){const m=linhas(x.data).find(q=>q.cod&&+q.cod===+c.cod)||{};w2.getRow(ln++).values=[dataX(x.data),null,null,null,null,null,c.cod,c.sangria,+m.sangria||0,c.informado,+m.informado||0,c.suprimento,+m.suprimento||0,'']}}
   w2.eachRow((row,i)=>{if(i>1){row.font={size:9};row.getCell(1).numFmt='dd/mm/yyyy';for(let c=2;c<=13;c++)if(c!==7)row.getCell(c).numFmt=XFMT;for(let c=1;c<=14;c++)row.getCell(c).border=XBORDA}});
   const w3=wb.addWorksheet('AJUSTES');w3.columns=[{width:11},{width:4},{width:24},{width:11},{width:90},{width:18},{width:18},{width:60},{width:18},{width:30}];
@@ -1829,7 +1835,7 @@ function rFFPainel(){const box=$('#hFF');const R=ffResumoPainel();
    ${prev.filter(x=>x.falta>0.004).length?`<div class="small muted" style="margin-top:4px">${prev.filter(x=>x.falta>0.004).map(x=>`${h(x.d.replace(/\s*\(.*\)\s*/,''))}: falta ${fR(x.falta)}`+(x.lanc>0.004?` (lançado ${fR(x.lanc)})`:'')).join(' · ')}</div>`:''}
    <div class="row" style="margin-top:8px"><a class="btn sm alt" href="#fundo">Abrir fundo fixo</a></div>`}
 S.dashDias=+(lsGet('dash')||30);
-function serieDash(fim,nd){const L=[];for(let i=nd-1;i>=0;i--){const d=addD(fim,-i);const n=nume(d);const rz=S.razao.get(d);const of=rz&&rz.saldo!=null?r2(rz.saldo):null;
+function serieDash(fim,nd){const L=[];for(let i=nd-1;i>=0;i--){const d=addD(fim,-i);const n=nume(d);const rz=S.razao.get(d);const of=rz&&rz.saldo!=null&&!rzFalta(d)?r2(rz.saldo):null;
     L.push({d,num:n.tem?n.total:null,prev:saldoAte(d),of,dif:n.tem?(of!=null?r2(n.total-of):r2(n.total-n.razao)):null,real:of!=null})}return L}
 function svgDash(L){const cel=window.innerWidth<700;const W=cel?520:1000,H=cel?260:250,P={l:64,r:12,t:12,b:24},H2=70,gap=18;const xs=i=>P.l+(L.length<2?0:i*(W-P.l-P.r)/(L.length-1));
   const vals=L.flatMap(x=>[x.num,x.prev,x.of]).filter(v=>v!=null);if(!vals.length)return '<p class="small muted">Sem dados no período.</p>';
@@ -1882,7 +1888,7 @@ function rRzDia(){const d=S.dia_sel;$('#rzDiaT').textContent=dBR(d);const box=$(
   if(!C){box.innerHTML='<span class="muted">Nenhum relatório razão enviado ainda.</span>'}
   else if(!x||x.status==='aguarda'){box.innerHTML=`<span class="pill info">aguardando razão</span> <span class="muted">O razão do posto vai até ${dBR(C.ultRz)}.</span>`}
   else if(x.status==='falta'){box.innerHTML='<span class="pill warn">sem razão neste dia</span>'}
-  else box.innerHTML=`<div>Saldo razão do posto <b>${fR(x.rz)}</b> · app <b>${fR(x.app)}</b> · ${x.status==='ok'?'<span class="pill ok">batendo</span>':`<span class="pill bad">diferença ${h(fRs(x.dif))}</span>`}</div>`+(x.difMov!=null&&Math.abs(x.difMov)>=0.005?`<div class="small" style="margin-top:4px">🔴 Movimento do dia diferente: ${h(fRs(x.difMov))} (razão ${fN(x.movRz)} × app ${fN(x.movApp)})</div>`:'');
+  else box.innerHTML=`<div>Saldo razão do posto <b>${fR(x.rz)}</b> · app <b>${fR(x.app)}</b> · ${x.falta?`<span class="pill info">razão incompleto</span></div><div class="small" style="margin-top:4px">Faltam ${h(rzFaltaTx(x.falta))} no razão. Somando esses turnos: ${Math.abs(x.difAj)<0.005?'<b class="pos">bate com o app</b>':`<b class="neg">diferença ${h(fRs(x.difAj))}</b>`}${rzFaltaL(x.falta)}`:x.status==='ok'?'<span class="pill ok">batendo</span>':`<span class="pill bad">diferença ${h(fRs(x.dif))}</span>`}</div>`+(x.difMov!=null&&Math.abs(x.difMov)>=0.005?`<div class="small" style="margin-top:4px">🔴 Movimento do dia diferente: ${h(fRs(x.difMov))} (razão ${fN(x.movRz)} × app ${fN(x.movApp)})</div>`:'');
   rObs(C)}
 function rObs(C){const f=$('#obsF').value||'aberta';const box=$('#obsLista');if(!C){box.innerHTML='';return}
   const L=C.L.filter(x=>x.difMov!=null&&Math.abs(x.difMov)>=0.005).map(x=>({...x,o:(S.dia.get(x.data)||{}).rz_obs||{st:'aberta'}})).filter(x=>f==='todas'||x.o.st===f).reverse();
@@ -1900,21 +1906,22 @@ function rPainel(){const d=S.dia_sel;const NA=numAtual(d);
 
 /* ---------- Numerário: bloco Conferência ---------- */
 function confRazao(d){const cx=linhas(d).filter(m=>m.tipo==='CAIXA'&&m.origem!=='RAPIDO');const rz=S.razao.get(d);let todos=false,nRz=0,nOk=0;
-  if(rz&&rz.caixas){nRz=rz.caixas.length;nOk=rz.caixas.filter(c=>cx.some(m=>m.cod&&+m.cod===+c.cod)).length;todos=nRz>0&&nOk===nRz}else if(rz&&rz.saldo!=null){todos=cx.length>=2}
-  return {nPrints:cx.length,rz,todos,nRz,nOk}}
+  if(rz&&rz.caixas){nRz=rz.caixas.length;nOk=self.VERIFICA&&VERIFICA.pares?VERIFICA.pares(rz.caixas,cx).filter(p=>p[0]&&p[1]).length:rz.caixas.filter(c=>cx.some(m=>m.cod&&+m.cod===+c.cod)).length;todos=nRz>0&&nOk===nRz}else if(rz&&rz.saldo!=null){todos=cx.length>=2}
+  return {nPrints:cx.length,rz,todos,nRz,nOk,falta:rzFalta(d)}}
 function calcNu(){const d=S.dia_sel;const v=id=>r2(pBR($('#'+id).value));const esp=r2(v('n_cg')+v('n_cl')+v('n_adm')+v('n_vi')+v('n_out')),moe=v('n_moe');
   const sa=supAuto(d);const sup=$('#n_sup').value.trim()?v('n_sup'):(sa??0);const dep=v('n_dep');const tot=r2(esp+moe+sup);const raz=saldoAte(d),dif=r2(tot-raz);const tem=esp+moe>0;const C=confRazao(d);
   const linD=(rot,val)=>{const ok=Math.abs(val)<0.005;return `<div class="t"><span>${!tem?'⚪':ok?'🟢':val<0?'🔴':'🟠'} ${rot}</span><b class="${!tem?'':ok?'pos':'neg'}">${!tem?'–':ok?'BATENDO':h(fRs(val))+(val<0?' (falta)':' (sobra)')}</b></div>`};
   let h2=`<div><span>💵 Espécie</span><b>${fR(esp)}</b></div><div><span>🪙 Moeda</span><b>${fR(moe)}</b></div><div><span>➕ Suprimento</span><b>${fR(sup)}</b></div><div><span>🏦 Depositado</span><b>${fR(dep)}</b></div><div class="t"><span>🔵 Total</span><b>${fR(tot)}</b></div>`;
   if(C.nPrints>=2)h2+=`<div><span>📘 Razão previsto</span><b>${fR(raz)}</b></div>${linD('Diferença prevista',dif)}`;
   else h2+=`<div class="small muted" style="border:0">Razão previsto e diferença prevista aparecem depois de lançar pelo menos 2 prints de fechamento de caixa do dia (${C.nPrints} lançado${C.nPrints===1?'':'s'}).</div>`;
-  if(C.rz&&C.rz.saldo!=null&&C.todos){const df=r2(tot-C.rz.saldo);h2+=`<div style="margin-top:6px"><span>📗 Razão do posto (com todos os caixas)</span><b>${fR(C.rz.saldo)}</b></div>${linD('Diferença real',df)}`}
+  if(C.falta)h2+=`<div><span>📗 Razão do posto</span><b class="muted">incompleto: faltam ${h(rzFaltaTx(C.falta))}</b></div>`;
+  else if(C.rz&&C.rz.saldo!=null&&C.todos){const df=r2(tot-C.rz.saldo);h2+=`<div style="margin-top:6px"><span>📗 Razão do posto (com todos os caixas)</span><b>${fR(C.rz.saldo)}</b></div>${linD('Diferença real',df)}`}
   else if(C.rz&&C.rz.saldo!=null)h2+=`<div><span>📗 Razão do posto</span><b class="muted">faltam caixas no app (${C.nOk} de ${C.nRz})</b></div>`;
   else h2+=`<div><span>📗 Razão do posto</span><b class="muted">aguardando</b></div>`;
   $('#nuCalc').innerHTML=h2}
 
 /* ---------- Extrato: anotação do numerário em cada dia fechado ---------- */
-function notaDia(d){const n=nume(d);if(!n.tem)return null;const rz=S.razao.get(d);const of=rz&&rz.saldo!=null?r2(rz.saldo):null;const base=of!=null?of:n.razao;const df=r2(n.total-base);
+function notaDia(d){const n=nume(d);if(!n.tem)return null;const rz=S.razao.get(d);const of=rz&&rz.saldo!=null&&!rzFalta(d)?r2(rz.saldo):null;const base=of!=null?of:n.razao;const df=r2(n.total-base);
   return {n,of,base,df,txt:`Numerário informado: espécie ${fN(n.esp)} · moeda ${fN(n.moe)} · suprimento ${fN(n.sup)} · depositado ${fN(n.dep)} · total ${fN(n.total)} | ${of!=null?'razão do posto (conciliado)':'razão previsto'} ${fN(base)} | diferença ${Math.abs(df)<0.005?'BATENDO':fRs(df)+(df<0?' (falta)':' (sobra)')}`}}
 
 /* ---------- Fundo fixo: P001.1 só com a área usada + logo ---------- */
@@ -1985,8 +1992,8 @@ async function ffRecibosPdf(p,D){const {PDFDocument}=await carregaPdfLib();const
 /* ---------- Acesso por menu ---------- */
 const MENUS=[['painel','Painel'],['fechamentos','Fechamentos'],['caixas','Caixas'],['numerario','Numerário'],['extrato','Extrato'],['ajustes','Ajustes'],['envio','Envio'],['fundo','Fundo fixo'],['razao','Razão do posto'],['relatorios','Relatórios']];
 function menusCfg(){const m=S.cfg_docs.get('menus');return m&&m.porCodigo?m.porCodigo:{}}
-function menusDe(cod,nivel){if(nivel==='CANC'||nivel==='REL')return ['relatorios'];if(nivel==='GERENCIAR')return MENUS.map(m=>m[0]);const l=menusCfg()[String(cod||'').toLowerCase()];return Array.isArray(l)&&l.length?l:MENUS.map(m=>m[0])}
-function aplicaMenus(){const p=(window.FC_INFO||{}).pessoa||{};if(!p.codigo)return;const ok=new Set(menusDe(p.codigo,p.nivel));if(feTem())ok.add('fechamentos');else ok.delete('fechamentos');$$('.tabs a').forEach(a=>{a.style.display=ok.has(a.dataset.v)&&(a.dataset.v!=='relatorios'||relMenu())?'':'none'});
+function menusDe(cod,nivel){if(nivel==='CANC'||nivel==='REL')return ['relatorios'];if(nivel==='GERENCIAR')return MENUS.map(m=>m[0]);if(nivel==='SUBSTITUTO')return ((window.FC_INFO||{}).pessoa||{}).menus||[];const l=menusCfg()[String(cod||'').toLowerCase()];return Array.isArray(l)&&l.length?l:MENUS.map(m=>m[0])}
+function aplicaMenus(){const p=(window.FC_INFO||{}).pessoa||{};if(!p.codigo)return;const ok=new Set(menusDe(p.codigo,p.nivel));if(p.nivel==='SUBSTITUTO'?ok.has('fechamentos')&&feTem():feTem())ok.add('fechamentos');else ok.delete('fechamentos');$$('.tabs a').forEach(a=>{a.style.display=ok.has(a.dataset.v)&&(a.dataset.v!=='relatorios'||relMenu())?'':'none'});
   const v=location.hash.slice(1)||'painel';if(MENUS.some(m=>m[0]===v)&&!ok.has(v)){const f=MENUS.find(m=>ok.has(m[0]));location.hash=f?f[0]:'painel'}}
 function dlgMenus(a,i){const atual=new Set(menusDe(a.codigo,a.nivel));const dlg=$('#dlg');dlg.innerHTML=`<form method="dialog" id="fmn"><h3>Menus de ${h(a.codigo)} ${h(a.nome||'')}</h3><p class="small muted">${a.nivel==='GERENCIAR'?'Quem gerencia vê todos os menus.':'Marque o que essa pessoa vê. Ver = só olha; Editar = também lança.'}</p>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${MENUS.map(([k,t])=>`<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-mn="${k}" ${atual.has(k)?'checked':''} ${a.nivel==='GERENCIAR'?'disabled':''} style="width:20px;height:20px">${t}</label>`).join('')}</div>
@@ -2047,7 +2054,7 @@ function ffLibLigar(p,D){const X=ffDisp(p,D);const salva=async(o,msg)=>{const x=
   const bd=$('#ffLibDesf');if(bd)bd.onclick=()=>{if(!bd.dataset.c){bd.dataset.c=1;bd.textContent='Confirmar desfazer';return}salva({liberado:false,liberado_em:null,valor_liberado:null},'Liberação desfeita')}}
 async function ffMudaNumero(p,novo){novo=parseInt(novo,10);if(!novo||novo===+p.numero)return true;if(S.ff.has(String(novo))){toast('Já existe uma prestação nº '+novo);return false}
   const x={...p,numero:novo};delete x.id;await grava('ff/'+novo,x);for(const d of ffDesp(p)){const y={...d,numero:novo};delete y.id;await grava('ffd/'+d.id,y)}await grava('ff/'+p.numero,null,'delete');
-  if(S.admin&&(+cfg().ff_proximo||0)<=novo){try{await grava('cfg/geral',{...S.cfg,ff_proximo:novo+1})}catch{}}return true}
+  if((S.admin||ehSub())&&(+cfg().ff_proximo||0)<=novo){try{await grava('cfg/geral',{...S.cfg,ff_proximo:novo+1})}catch{}}return true}
 
 /* ================= 1.5.0 (26/12/2026): relatórios de troco e fichas de banho (B2Click) ================= */
 const REL_TIPOS={PICHILAU:{rot:'Pichilau+',cor:'#13509B',pu:0.01},PAGA5:{rot:'Paga R$ 5,00 (empresa)',cor:'#E98300',pu:5},PAGO7:{rot:'Pago R$ 7,00 (avulso)',cor:'#1C8F4A',pu:7},OUTRA:{rot:'Outra',cor:'#5A6677',pu:0}};
@@ -2511,8 +2518,8 @@ function pdvAbrir(id){const d=S.pdv.get(id);if(!d)return;const dlg=$('#dlg'),v=d
    ${pdvAss(d).length?`<h4>Fita assinada</h4><div class="pdvf">${pdvAss(d).map(f=>pdvFig(d,f,null)).join('')}</div>`:d.enviado_em&&pdvFlC('fotoAss')?'<p class="small muted">Sem foto da fita assinada (enviado antes dessa regra).</p>':''}
    ${(d.fotos||[]).some(f=>!f.ass)||pdvArq(d).length?`<h4>Fechamento anexado${pdvFlC('imprimir')?' <button class="btn sm alt" id="pvImp">🖨 Imprimir</button> <button class="btn sm alt" id="pvImpT" aria-label="Trocar de impressora">⚙</button>':''}</h4><div class="pdvf">${[...pdvArq(d),...(d.fotos||[]).filter(f=>!f.ass)].map(f=>pdvFig(d,f,null)).join('')}</div>`:''}
    ${S.podeGravar&&pdvFlC('anxGer')&&!d.so_registro?`<h4>Faltou anexo ou o PDF deu erro?</h4><div class="row" style="gap:8px">${anxBt(d.id+'|a',pdvAss(d).length?'Outra foto da fita assinada':'Foto da fita assinada')}${anxBt(d.id+'|f'+(pdvArq(d).length?'|t':''),pdvArq(d).length?'Fechamento, no lugar do PDF':'Foto do fechamento')}</div><p class="small muted">Entra sozinho na ficha do Forms, no lugar deste caixa.</p>`:''}
-   ${pode?`<label class="f" style="margin-top:14px">Mensagem para o operador (só ele vê)<textarea id="pvMsg" rows="2" maxlength="500" placeholder="ex.: faltou assinar a sangria">${h(d.mensagem||'')}</textarea></label><div class="row"><button class="btn sm alt" id="pvMs">Salvar mensagem</button>${pdvChefe()&&pdvFlC('recados')?'<button class="btn sm alt" id="pvRec">📣 Recado com vídeo, foto, áudio ou vendas</button>':''}</div>`:d.mensagem?`<div class="aviso">Mensagem ao operador: ${h(d.mensagem)}</div>`:''}
-   <div class="row" style="margin-top:16px">${pode&&d.status!=='CONFERIDO'?'<button class="btn" id="pvOk">Marcar como conferido</button><button class="btn alt" id="pvDev">Devolver para corrigir</button>':''}${pode&&d.status==='CONFERIDO'?'<button class="btn alt" id="pvRe">Desmarcar conferido</button>':''}<span class="grow"></span>${pdvChefe()?'<button class="btn alt danger" id="pvEx">Excluir</button>':''}<button class="btn alt" id="pvX">Fechar</button></div><div id="pvM"></div>`;
+   ${pode?`<label class="f" style="margin-top:14px">Mensagem para o operador (só ele vê)<textarea id="pvMsg" rows="2" maxlength="500" placeholder="ex.: faltou assinar a sangria">${h(d.mensagem||'')}</textarea></label><div class="row"><button class="btn sm alt" id="pvMs">Salvar mensagem</button>${(pdvChefe()||subPode('recados'))&&pdvFlC('recados')?'<button class="btn sm alt" id="pvRec">📣 Recado com vídeo, foto, áudio ou vendas</button>':''}</div>`:d.mensagem?`<div class="aviso">Mensagem ao operador: ${h(d.mensagem)}</div>`:''}
+   <div class="row" style="margin-top:16px">${pode&&d.status!=='CONFERIDO'?'<button class="btn" id="pvOk">Marcar como conferido</button><button class="btn alt" id="pvDev">Devolver para corrigir</button>':''}${pode&&d.status==='CONFERIDO'?'<button class="btn alt" id="pvRe">Desmarcar conferido</button>':''}<span class="grow"></span>${pdvChefe()||subPode('excluir')?'<button class="btn alt danger" id="pvEx">Excluir</button>':''}<button class="btn alt" id="pvX">Fechar</button></div><div id="pvM"></div>`;
   if(!dlg.open)dlg.showModal();dlg.onclose=()=>{dlg.className='';delete dlg.dataset.pdv;dlg.onclose=null};pdvMidia(dlg);pdvAjLigar(dlg);pdvDpLigar(dlg);$('#pvX').onclick=()=>dlg.close();setTimeout(()=>{if(dlg.dataset.pdv===id)feConf(d,dlg)},0);fbLiga(d,dlg);anxLiga(dlg,x=>{if(dlg.open&&dlg.dataset.pdv===x){const y=dlg.scrollTop;pdvAbrir(x);setTimeout(()=>dlg.scrollTop=y,30)}render()});if($('#pvImp')){$('#pvImp').onclick=()=>pdvImprime(d);$('#pvImpT').onclick=()=>pdvImprime(d,true)}
   const st=async(s,m)=>{try{await pdvMuda(id,x=>{x.status=s;x.motivo=m||'';const ms=$('#pvMsg');if(ms)x.mensagem=ms.value.trim();x[s.toLowerCase()+'_em']=new Date().toISOString()});dlg.close();toast(s==='CONFERIDO'?'Fechamento conferido':s==='DEVOLVIDO'?'Voltou para o operador corrigir':'Reaberto')}catch{}};
   if($('#pvRec'))$('#pvRec').onclick=()=>{dlg.close();recNovo([String(d.operador.codigo)])};
@@ -2524,7 +2531,7 @@ function pdvAbrir(id){const d=S.pdv.get(id);if(!d)return;const dlg=$('#dlg'),v=d
  * (zoom, girar, próximo) e conferência item por item. Grava pelo servidor (ação conferirPdv, 1.10.0), que também vale para o gerente do Parciais,
  * mesmo com nível "Ver" no app. Liga/desliga em ⚙ › Conferência do gerente: telaFech, confItens, verFotos. */
 const FE={per:'7',cx:'',sit:'',busy:false};
-const feTem=()=>pdvFlC('telaFech')&&(pdvChefe()||S.podeGravar&&!!(window.FC_INFO&&FC_INFO.pessoa&&/EDITAR|GERENCIAR/.test(FC_INFO.pessoa.nivel||'')));
+const feTem=()=>pdvFlC('telaFech')&&(pdvChefe()||S.podeGravar&&!!(window.FC_INFO&&FC_INFO.pessoa&&/EDITAR|GERENCIAR|SUBSTITUTO/.test(FC_INFO.pessoa.nivel||'')));
 const fePode=()=>pdvChefe()||S.podeGravar;
 /* todos os anexos de um fechamento, com o nome do que é */
 function feAnexos(d){const L=[],p=(f,t)=>f&&f.asset&&L.push({f,t});pdvAss(d).forEach(f=>p(f,'Fita assinada'));pdvArq(d).forEach(f=>p(f,'Fechamento anexado'));(d.fotos||[]).filter(f=>!f.ass).forEach(f=>p(f,'Foto da fita'));
@@ -2550,7 +2557,7 @@ function rFechamentos(){const b=$('#feBox');if(!b)return;if(!feTem()){b.innerHTM
   const C=P.filter(d=>!FE.cx||String(d.operador.codigo)===FE.cx),L=C.filter((FE_SIT.find(s=>s[0]===FE.sit)||FE_SIT[0])[2]),env=C.filter(d=>d.val&&d.val.sf!=null),fa=r2(env.filter(d=>+d.val.sf<0).reduce((s,d)=>s+ +d.val.sf,0)),so=r2(env.filter(d=>+d.val.sf>0).reduce((s,d)=>s+ +d.val.sf,0));
   const seg=(k,t)=>`<button data-fp="${k}" aria-pressed="${FE.per===k}">${t}</button>`;
   b.innerHTML=`<div class="card full"><div class="row" style="gap:8px"><div class="seg" role="group" aria-label="Período">${seg('0','Hoje')}${seg('1','Ontem')}${seg('7','7 dias')}${seg('mes','Mês')}${seg('x','De/até')}</div>
-    <select id="feCx" aria-label="Caixa" class="fesel"><option value="">Todos os caixas</option>${nomes.map(n=>`<option value="${h(n[0])}" ${FE.cx===n[0]?'selected':''}>${h(n[1])}</option>`).join('')}</select>${S.admin&&S.podeGravar&&pdvFlC('feFormas')?'<button class="btn sm alt" id="feFm">☑ Formas que o caixa confere</button>':''}${pdvChefe()&&(pdvFlC('rankCx')||pdvFlC('regAcesso'))?'<button class="btn sm alt" id="feRk">🏆 Ranking e acessos</button>':''}</div>
+    <select id="feCx" aria-label="Caixa" class="fesel"><option value="">Todos os caixas</option>${nomes.map(n=>`<option value="${h(n[0])}" ${FE.cx===n[0]?'selected':''}>${h(n[1])}</option>`).join('')}</select>${(S.admin||subPode('formas'))&&S.podeGravar&&pdvFlC('feFormas')?'<button class="btn sm alt" id="feFm">☑ Formas que o caixa confere</button>':''}${pdvChefe()&&(pdvFlC('rankCx')||pdvFlC('regAcesso'))?'<button class="btn sm alt" id="feRk">🏆 Ranking e acessos</button>':''}</div>
     ${FE.per==='x'?`<div class="row" style="gap:8px;margin-top:8px"><label class="small">De <input type="date" id="feDe" class="fesel" value="${de}"></label><label class="small">até <input type="date" id="feAte" class="fesel" value="${ate}"></label></div>`:''}
     <div class="fesit" role="group" aria-label="Situação">${FE_SIT.map(([k,t,f])=>`<button data-fs="${k}" aria-pressed="${FE.sit===k}">${t} <b>${C.filter(f).length}</b></button>`).join('')}</div>
     <div class="fetot"><div>Falta<b class="${fa<0?'neg':''}">${fR(Math.abs(fa))}</b></div><div>Sobra<b class="${so>0?'pos':''}">${fR(so)}</b></div><div>Fechamentos<b>${C.length}</b></div></div></div>
@@ -2651,7 +2658,7 @@ function pdvFormasTela(){const b=$('#pcFormas');if(!b)return;const L=pdvFormas()
   $$('[data-fi]',b).forEach(s=>s.onchange=()=>{if(s.value)salva(s.dataset.fi,{m:'igual',de:s.value})})}
 const PDV_SOMAR=['NOTAS A COBRAR','CTF','CTF BR','DEPOSITO DE CLIENTE','CHEQUE','REDE FROTA','AUTORIZACAO MANUAL','PICHILAU+'];
 const PDV_OPC=[['dinheiro','Dinheiro de venda'],['liquido','Líquido em dinheiro'],['retiradas','Retiradas']];
-const pdvChefe=()=>!!(S.admin||(S.eu&&S.eu.ehGerente)||(window.FC_INFO&&FC_INFO.pessoa&&(FC_INFO.pessoa.gerente||FC_INFO.pessoa.ehGerente)));
+const subPode=k=>(((window.FC_INFO||{}).pessoa||{}).mais||[]).includes(k);const pdvChefe=()=>!!(S.admin||(S.eu&&S.eu.ehGerente)||(window.FC_INFO&&FC_INFO.pessoa&&(FC_INFO.pessoa.gerente||FC_INFO.pessoa.ehGerente)));
 /* colTela é a única que nasce desmarcada */
 const pdvFlC=k=>{const v=((S.cfg_docs.get('pdv')||{}).fl||{})[k];return k==='colTela'?v===true:v!==false};
 /* cada recurso tem liga/desliga, separado por bloco. Recurso novo entra aqui. */
@@ -2696,15 +2703,61 @@ let recG=null;function recNovo(para){const dlg=$('#dlg');const P=((window.FC_INF
     try{const A=[];for(const [i,f] of F.entries()){$('#rcM').innerHTML=`<p class="small muted">Enviando arquivo ${i+1} de ${F.length}…</p>`;let bl=f;if(/^image/.test(f.type))bl=(await fotoJpeg(f)).blob;const u=new Uint8Array(await bl.arrayBuffer());let s='';for(let k=0;k<u.length;k+=32768)s+=String.fromCharCode.apply(null,u.subarray(k,k+32768));const mt=(bl.type||f.type).split(';')[0];const j=await FC_API('pdvArquivo',{nome:'Recado '+f.name,mime:mt,b64:btoa(s)});A.push({asset:j.id,mime:mt,nome:f.name.slice(0,80)})}
       await grava('rec/'+uid(),{para:q,para_nomes:q.map(c=>c==='*'?'Todos':((P.find(o=>String(o.codigo)===c)||{}).nome||c).split(' ').slice(0,2).join(' ')).join(', '),texto:t,arquivos:A,vendas:v,de:hj,ate:$('#rcD').value||addD(hj,3),criado_em:new Date().toISOString(),por_nome:(S.eu&&S.eu.nome)||(window.FC_INFO&&FC_INFO.pessoa&&FC_INFO.pessoa.nome)||'Gerente',vistos:{}});dlg.close();toast('Recado enviado');recLista()}catch(e){$('#rcM').innerHTML=`<div class="aviso">${h(e.message||'Não consegui enviar.')}</div>`;b.disabled=false}}}
 
+/* ---------- 1.17.0: substituto nas férias (servidor 1.13.0). José escolhe um usuário da lista ou cria nome, login e senha para pessoa de outra filial. ---------- */
+let SUB=null;const SUB_MAIS=[['excluir','Excluir fechamento (fica no histórico)'],['formas','Escolher as formas que o caixa confere'],['recados','Mandar recado para os caixas']];
+const ehSub=()=>((window.FC_INFO||{}).pessoa||{}).nivel==='SUBSTITUTO';
+const SUB_ST={ATIVO:['ok','cobrindo agora'],AGUARDANDO:['info','aguardando o dia'],TERMINOU:['warn','período terminou'],ENCERRADO:['warn','encerrado']};
+const subLink=x=>location.origin+location.pathname+'#entrar='+encodeURIComponent(x.cod);
+function subCfgHtml(){return `<h3 style="margin-top:18px" id="subT">🏖 Substituto (férias)</h3><p class="small muted">Quem confere os caixas no seu lugar. O acesso começa e termina sozinho nas datas. Não importa a função da pessoa: ela faz o que você marcar aqui. Conferir os fechamentos inclui as fichas do Banho. Configurações e acessos ficam só com você.</p><div id="subBox"><p class="small muted">Carregando…</p></div>`}
+async function subCarrega(){const b=$('#subBox');if(!b)return;try{SUB=await FC_API('substListar');subDesenha()}catch(e){b.innerHTML='<p class="small neg">'+h(e.message||'Não consegui carregar')+'</p>'}}
+function subDesenha(){const b=$('#subBox');if(!b||!SUB)return;
+  b.innerHTML=`<label class="cfck"><input type="checkbox" id="subOn" ${SUB.on?'checked':''}><span>Permitir substituto</span></label>
+  ${SUB.lista.map((x,i)=>{const [c,t]=SUB_ST[x.sit]||['info',''];const vivo=x.sit==='ATIVO'||x.sit==='AGUARDANDO';return `<div class="subc"><div class="row" style="gap:8px"><b class="grow">${h(x.nome)}</b><span class="pill ${SUB.on||!vivo?c:'bad'}">${SUB.on||!vivo?t:'desligado'}</span></div>
+    <div class="small">${x.ext?'Outra filial'+(x.filial?': '+h(x.filial):'')+' · login <b>'+h(x.cod)+'</b>':'Escada BR · código <b>'+h(x.cod)+'</b>'}<br>${dBR(x.de)} a ${dBR(x.ate)}${x.visto?' · entrou em '+dDM(x.visto.slice(0,10))+' '+x.visto.slice(11,16):x.ext&&vivo?' · ainda não entrou':''}</div>
+    <div class="row" style="gap:6px;margin-top:8px">${vivo?`<button class="btn sm alt" data-sb="ed" data-i="${i}">Editar</button>${x.ext?`<button class="btn sm alt" data-sb="cv" data-i="${i}">Copiar convite</button><button class="btn sm alt" data-sb="se" data-i="${i}">Trocar senha</button>`:''}`:''}${x.sit!=='AGUARDANDO'?`<button class="btn sm alt" data-sb="re" data-i="${i}">O que fez</button>`:''}${vivo?`<button class="btn sm danger" data-sb="en" data-i="${i}">Encerrar</button>`:''}</div></div>`}).join('')||'<p class="small muted">Nenhum substituto definido.</p>'}
+  <div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="subLista">Escolher da lista</button><button class="btn alt" id="subExt">Criar para outra filial</button></div>`;
+  $('#subOn').onchange=async e=>{const v=e.target.checked;try{SUB=await FC_API('substSalvar',{op:'ligar',on:v});toast(v?'Substituto ligado':'Substituto desligado: ninguém entra como substituto')}catch(x){toast(x.message)}subDesenha()};
+  $('#subLista').onclick=()=>subDlg(null,false);$('#subExt').onclick=()=>subDlg(null,true);
+  $$('#subBox [data-sb]').forEach(q=>q.onclick=()=>{const x=SUB.lista[+q.dataset.i],a=q.dataset.sb;if(a==='ed')subDlg(x,x.ext);if(a==='se')subSenhaDlg(x);if(a==='re')subResumo(x);if(a==='cv')subConvite(x);if(a==='en')subEncerra(x)})}
+function subConvite(x){const t=`Olá, ${x.nome.split(' ')[0]}! Você vai cobrir a Conferência de Caixas do Posto Escada BR de ${dBR(x.de)} a ${dBR(x.ate)}.\nAbra: ${subLink(x)}\nLogin: ${x.cod}\nA senha eu te passo por outro meio.`;
+  navigator.clipboard.writeText(t).then(()=>toast('Convite copiado. A senha não vai junto: passe por ligação ou pessoalmente.'),()=>prompt('Copie o convite:',t))}
+function subEncerra(x){const g=$('#dlg');g.innerHTML=`<h3>Encerrar ${h(x.nome)}?</h3><p>O acesso de substituto termina agora. O que foi feito continua no histórico.</p><div class="row"><button class="btn danger" id="seOk">Encerrar</button><button class="btn alt" id="seX">Voltar</button></div>`;g.showModal();$('#seX').onclick=()=>g.close();
+  $('#seOk').onclick=async()=>{$('#seOk').disabled=true;try{SUB=await FC_API('substSalvar',{op:'encerrar',dado:{id:x.id}});g.close();subDesenha();toast('Acesso encerrado')}catch(e){toast(e.message);$('#seOk').disabled=false}}}
+const subSenhaCampos=()=>`<label class="f">Senha (6 ou mais)<input id="sbS" type="password" autocomplete="new-password"></label><label class="f">Repita a senha<input id="sbS2" type="password" autocomplete="new-password"></label><label class="cfck"><input type="checkbox" id="sbV"><span>Mostrar a senha</span></label><label class="cfck"><input type="checkbox" id="sbT" checked><span>Pedir para ele trocar a senha no primeiro acesso</span></label>`;
+const subSenhaLiga=()=>{$('#sbV').onchange=e=>['#sbS','#sbS2'].forEach(k=>$(k).type=e.target.checked?'text':'password')};
+function subSenhaDlg(x){const g=$('#dlg');g.innerHTML=`<h3>Senha nova de ${h(x.nome)}</h3>${subSenhaCampos()}<p class="small neg" id="sbE"></p><div class="row"><button class="btn" id="sbOk">Salvar senha</button><button class="btn alt" id="sbX">Cancelar</button></div>`;g.showModal();subSenhaLiga();$('#sbX').onclick=()=>g.close();
+  $('#sbOk').onclick=async()=>{const s=$('#sbS').value;if(s!==$('#sbS2').value){$('#sbE').textContent='As duas senhas não são iguais.';return}$('#sbOk').disabled=true;try{SUB=await FC_API('substSalvar',{op:'senha',dado:{id:x.id,senha:s,troca:$('#sbT').checked}});g.close();subDesenha();toast('Senha trocada')}catch(e){$('#sbE').textContent=e.message;$('#sbOk').disabled=false}}}
+function subDlg(x,ext){const g=$('#dlg'),novo=!x,mn=new Set(x?x.menus:MENUS.map(m=>m[0])),ma=new Set(x?x.mais:[]);let cod=x?x.cod:'';
+  g.innerHTML=`<h3>${novo?(ext?'Substituto de outra filial':'Escolher da lista'):'Editar '+h(x.nome)}</h3>
+  ${!novo?'':ext?`<label class="f">Nome<input id="sbN" maxlength="60" autocomplete="off"></label><label class="f">Filial<input id="sbF" maxlength="40" autocomplete="off"></label><label class="f">Login (com letras, sem espaço)<input id="sbL" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="ex.: nome.ferias"></label>${subSenhaCampos()}`
+   :`<label class="f">Procurar pelo nome ou código<input id="sbQ" autocomplete="off"></label><div id="sbU" class="subu" role="listbox"></div>`}
+  <div class="g2"><label class="f">Primeiro dia<input type="date" id="sbDe" value="${x?x.de:''}"></label><label class="f">Último dia<input type="date" id="sbAte" value="${x?x.ate:''}"></label></div>
+  <details class="cfbl"><summary>Telas que ele vê</summary><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px">${MENUS.map(([k,t])=>`<label class="cfck"><input type="checkbox" data-sm="${k}" ${mn.has(k)?'checked':''}><span>${t}</span></label>`).join('')}</div></details>
+  <details class="cfbl"><summary>Também pode</summary><div>${SUB_MAIS.map(([k,t])=>`<label class="cfck"><input type="checkbox" data-sx="${k}" ${ma.has(k)?'checked':''}><span>${t}</span></label>`).join('')}</div></details>
+  <p class="small neg" id="sbE" role="alert"></p><div class="row"><button class="btn" id="sbOk">Salvar</button><button class="btn alt" id="sbX">Cancelar</button></div>`;
+  g.showModal();$('#sbX').onclick=()=>g.close();if(novo&&ext)subSenhaLiga();
+  if(novo&&!ext){const li=()=>{const q=NORM($('#sbQ').value.trim());const L=SUB.usuarios.filter(u=>!q||NORM(u.nome+' '+u.codigo).includes(q));$('#sbU').innerHTML=L.map(u=>`<button type="button" role="option" aria-selected="${u.codigo===cod}" data-uc="${h(u.codigo)}"><b>${h(u.nome)}</b><span class="small">${h(u.codigo)}${u.funcao?' · '+h(u.funcao):''}</span></button>`).join('')||'<p class="small muted" style="padding:10px">Ninguém com esse nome.</p>';$$('#sbU [data-uc]').forEach(b=>b.onclick=()=>{cod=b.dataset.uc;$$('#sbU [data-uc]').forEach(o=>o.setAttribute('aria-selected',o===b))})};$('#sbQ').oninput=li;li()}
+  $('#sbOk').onclick=async()=>{const E=m=>{$('#sbE').textContent=m};E('');const d={id:x?x.id:'',ext:!!ext,cod,de:$('#sbDe').value,ate:$('#sbAte').value,menus:$$('#dlg [data-sm]').filter(c=>c.checked).map(c=>c.dataset.sm),mais:$$('#dlg [data-sx]').filter(c=>c.checked).map(c=>c.dataset.sx)};
+    if(novo&&ext){d.nome=$('#sbN').value.trim();d.filial=$('#sbF').value.trim();d.cod=$('#sbL').value.trim();d.senha=$('#sbS').value;d.troca=$('#sbT').checked;if(!d.nome)return E('Escreva o nome da pessoa.');if(!d.cod)return E('Escreva o login.');if(d.senha!==$('#sbS2').value)return E('As duas senhas não são iguais.')}
+    else if(novo&&!cod)return E('Toque na pessoa que vai te substituir.');if(!d.de||!d.ate)return E('Informe o primeiro e o último dia.');
+    $('#sbOk').disabled=true;try{SUB=await FC_API('substSalvar',{op:'salvar',dado:d});g.close();subDesenha();toast('Substituto salvo')}catch(e){E(e.message);$('#sbOk').disabled=false}}}
+async function subResumo(x){const g=$('#dlg');g.innerHTML='<p>Carregando…</p>';g.showModal();const N={mov:'Lançamentos de caixa',aj:'Ajustes',dia:'Numerário e envio',anx:'Fichas e fotos',ff:'Fundo fixo',ffd:'Despesas do fundo fixo',razao:'Razão',rzh:'Razão',rzarq:'Arquivos do razão',rel:'Relatórios',pdv:'Fechamentos conferidos',cof:'Cofre',rec:'Recados',cfg:'Lembretes e verificações',apagados:'Apagou'};
+  try{const j=await FC_API('substResumo',{id:x.id});g.innerHTML=`<h3>O que ${h(x.nome.split(' ')[0])} fez</h3><p class="small muted">${dBR(x.de)} a ${dBR(x.ate)} · ${j.total} registro(s)</p>${j.total?`<div class="subn">${Object.keys(j.n).map(k=>`<div><b>${j.n[k]}</b><span class="small">${N[k]||h(k)}</span></div>`).join('')}</div><div class="subr">${j.lista.map(l=>`<div class="anx"><span class="small muted">${dDM(l.em.slice(0,10))} ${l.em.slice(11,16)}</span><span class="grow">${l.ap?'<span class="pill bad">apagou</span> ':''}${N[l.col]||h(l.col)}${l.t&&!l.ap?': '+h(l.t):''}${l.dia?' <span class="small muted">dia '+dDM(l.dia)+'</span>':''}</span></div>`).join('')}</div>`:'<p>Nada gravado ainda.</p>'}<button class="btn" id="srX">Fechar</button>`}catch(e){g.innerHTML=`<p class="neg">${h(e.message)}</p><button class="btn" id="srX">Fechar</button>`}$('#srX').onclick=()=>g.close()}
+/* faixa para quem está cobrindo, no Painel */
+function subFaixa(){const p=(window.FC_INFO||{}).pessoa||{};let f=$('#subFx');if(!p.subst){if(f)f.remove();return}if(!f){f=document.createElement('div');f.id='subFx';f.className='aviso full';$('#v-painel').prepend(f)}f.innerHTML=`🏖 <b>Você está cobrindo as férias</b> de ${dDM(p.subst.de)} a ${dDM(p.subst.ate)}. Tudo fica registrado no seu nome.`}
+/* login de outra filial só serve neste app: o botão de apps vira "minha senha / sair" */
+function appsOuSair(){const p=((LU.sessao()||{}).pessoa)||{};if(!p.externo)return LU.menuApps();const g=$('#dlg');g.innerHTML=`<h3>${h(p.nome)}</h3><p class="small muted">Seu login vale só para a Conferência de Caixas.</p><div class="row"><button class="btn alt" id="apS">Trocar a senha</button><button class="btn danger" id="apX">Sair</button><button class="btn alt" id="apF">Fechar</button></div>`;g.showModal();$('#apF').onclick=()=>g.close();$('#apS').onclick=()=>{g.close();LU.trocarSenha()};$('#apX').onclick=()=>{g.close();LU.sair()}}
+
 /* ================= início ================= */
+{const m=/^#entrar=([^&]+)/.exec(location.hash);if(m){try{if(!LU.sessao())localStorage.setItem('pich_lu_ultimo',decodeURIComponent(m[1]).slice(0,40))}catch{}history.replaceState(null,'',location.pathname+location.search)}}
 const ontem=addD(isoL(new Date()),-1);const salvo=lsGet('dia');S.dia_sel=(salvo&&/^\d{4}-\d{2}-\d{2}$/.test(salvo))?salvo:ontem;$('#dSel').value=S.dia_sel;
-if(/[?&]embed=rel/.test(location.search)){document.body.classList.add('embed');if(location.hash!=='#relatorios')location.hash='relatorios'}fundoMP();ligarRel();$('#bApps').onclick=()=>LU.menuApps();$('#bCfg').onclick=()=>{location.hash='config'};
-window.addEventListener('fc-info',()=>{try{aplicaMenus();relAba()}catch{}const p=(window.FC_INFO||{}).pessoa;if(p){S.admin=!!(p.gerente||p.admin);S.podeGravar=p.edita!==false;}if(S.view==='envio'||S.view==='painel')agendaRender()});
+if(/[?&]embed=rel/.test(location.search)){document.body.classList.add('embed');if(location.hash!=='#relatorios')location.hash='relatorios'}fundoMP();ligarRel();$('#bApps').onclick=appsOuSair;$('#bCfg').onclick=()=>{location.hash='config'};
+window.addEventListener('fc-info',()=>{try{aplicaMenus();relAba();subFaixa()}catch{}const p=(window.FC_INFO||{}).pessoa;if(p){S.admin=!!(p.gerente||p.admin);S.podeGravar=p.edita!==false;}if(S.view==='envio'||S.view==='painel')agendaRender()});
 window.addEventListener('fc-offline',()=>toast('Sem conexão com o servidor. Tentando de novo…'));
 (async()=>{rota();$('#carga').innerHTML='<div class="aviso">Entrando…</div>';
   try{if(!(await FC_INICIAR())){$('#carga').innerHTML='<div class="aviso">Entre com o seu código para usar o app.</div>';return}}
-  catch(e){$('#carga').innerHTML='<div class="aviso bad">'+h(e&&e.message||'Não consegui entrar.')+'</div>'+(e&&e.code==='SEM_ACESSO'?'<p><button class="btn alt" onclick="LU.menuApps()">Outros apps / Sair</button></p>':'<p><button class="btn" onclick="location.reload()">Tentar de novo</button></p>');return}
-  $('#carga').innerHTML='';bloquear('Digite sua senha para abrir o app.');conectar();try{notasIniciarFC()}catch(e){console.error(e)}})();
+  catch(e){$('#carga').innerHTML='<div class="aviso bad">'+h(e&&e.message||'Não consegui entrar.')+'</div>'+(e&&e.code==='SEM_ACESSO'?'<p><button class="btn alt" onclick="appsOuSair()">Outros apps / Sair</button></p>':'<p><button class="btn" onclick="location.reload()">Tentar de novo</button></p>');return}
+  $('#carga').innerHTML='';bloquear('Digite sua senha para abrir o app.');conectar();try{if(!((LU.sessao()||{}).pessoa||{}).externo)notasIniciarFC();else if($('#bNotas'))$('#bNotas').style.display='none'}catch(e){console.error(e)}})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

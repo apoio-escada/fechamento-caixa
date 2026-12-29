@@ -1,4 +1,5 @@
-/* Verifica 1.0.0 (28/12/2026): aponta os caixas e lançamentos que precisam de conferência.
+/* Verifica 1.1.0 (29/12/2026): razão incompleto (turnos que ainda não estão nele) não vira diferença.
+ * Verifica 1.0.0 (28/12/2026): aponta os caixas e lançamentos que precisam de conferência.
  * Compara app × razão do posto e app × fita do operador (PDV Fechamento). Só lê: não altera nenhum lançamento.
  * efeito = quanto o app está acima (+) ou abaixo (−) do razão por causa daquele item. */
 (function () {
@@ -85,6 +86,26 @@
     return app.filter(m => { const t = String(m.transacao || '').trim(), v = mov(m); return SAI.test(t) && v > 0.004 || ENT.test(t) && v < -0.004; }).map(m => { const v = mov(m); return { data: d, mov: m.id, cod: null, nome: 'POSTO · ' + m.transacao, orig: 'app', nivel: 'alto', efeito: r2(2 * v), titulo: v > 0 ? 'Saída lançada na coluna de entrada' : 'Entrada lançada na coluna de saída', det: [`Valor ${fN(Math.abs(v))}`], dica: 'Edite o lançamento e troque o valor de lado. O erro conta em dobro no saldo.' }; });
   }
 
+  /** Razão incompleto. Para cada dia com saldo no razão: turnos do app que ainda não estão nele, somando os dias desde a última vez que o saldo bateu
+   * (o saldo do razão é acumulado: turno que falta num dia deixa errado o saldo dos dias seguintes). Devolve Map(dia -> {n, valor, dia: valor só do dia, L: [turnos]}). */
+  function faltam(o) {
+    const F = new Map(), rz = o.razao.filter(x => x.saldo != null).sort((a, b) => a.data < b.data ? -1 : 1); if (!rz.length) return F;
+    const porDia = new Map(); o.movs.forEach(m => { if (!m.cof && (m.tipo === 'CAIXA' || (m.cod && m.tipo !== 'POSTO' && m.tipo !== 'FECHAMENTO')) && temV(m)) { if (!porDia.has(m.data)) porDia.set(m.data, []); porDia.get(m.data).push(m); } });
+    let ac = [], ant = null;
+    rz.forEach(x => {
+      const doDia = [];
+      if (ant) {   // dias sem razão no meio: só contam se o razão seguinte abre com o mesmo saldo (o movimento deles não está lá)
+        const abre = r2(x.saldo - (+x.creditos || 0) + (+x.debitos || 0));
+        if (ig(abre, ant.saldo)) for (let d = somaD(ant.data, 1); d < x.data; d = somaD(d, 1)) (porDia.get(d) || []).forEach(m => ac.push(m));
+      }
+      if (x.caixas) pares(x.caixas, porDia.get(x.data) || []).forEach(([c, m]) => { if (!c) { ac.push(m); doDia.push(m); } });
+      if (Math.abs(r2(o.saldo(x.data) - x.saldo)) < 1) ac = [];
+      if (ac.length) F.set(x.data, { n: ac.length, valor: r2(ac.reduce((s, m) => s + mov(m), 0)), dia: r2(doDia.reduce((s, m) => s + mov(m), 0)), L: ac.slice() });
+      ant = x;
+    });
+    return F;
+  }
+
   /** o = {movs, razao, pdv, saldo(dia), usaRazao, usaFita, hoje, dias} */
   function analisa(o) {
     const porDia = new Map(), D = d => { if (!porDia.has(d)) porDia.set(d, []); return porDia.get(d); };
@@ -100,7 +121,7 @@
       if (!x) { const v = r2(app.reduce((s, m) => s + mov(m), 0)); if (app.some(temV)) { espera.push({ data: d, n: cx.filter(temV).length, valor: v }); vEsp = r2(vEsp + v); } continue; }
       if (!x.caixas) { const ant = R.get(somaD(d, -1)); if (ant) { const v = r2(app.reduce((s, m) => s + mov(m), 0) - (x.saldo - ant.saldo)); if (!zero(v)) itens.push({ data: d, mov: null, cod: null, nome: 'Dia inteiro', orig: 'razao', nivel: 'alto', efeito: v, titulo: 'Movimento do dia diferente do razão', det: [], dica: 'Este razão foi gravado sem os caixas. Suba o relatório de novo para ver qual é.' }); } continue; }
       if (!x.caixas.length) { const v = r2(cx.reduce((s, m) => s + mov(m), 0)); if (cx.some(temV)) { espera.push({ data: d, n: cx.filter(temV).length, valor: v }); vEsp = r2(vEsp + v); } }
-      else pares(x.caixas, cx).forEach(([c, m, oc]) => { const i = doCaixa(d, c, m, oc); if (i) itens.push(i); });
+      else pares(x.caixas, cx).forEach(([c, m, oc]) => { if (!c && o.parcial !== false) { const v = mov(m); let e = espera.find(y => y.data === d); if (!e) espera.push(e = { data: d, n: 0, valor: 0 }); e.n++; e.valor = r2(e.valor + v); vEsp = r2(vEsp + v); if (d < somaD(ult, -3)) itens.push({ ...doCaixa(d, c, m), nivel: 'medio', efeito: 0, titulo: 'Turno que ainda não está no razão', dica: 'Há dias mais novos no razão e este turno não apareceu. Veja no B2Click se ele foi liberado; se já foi, suba o razão de novo.' }); return; } const i = doCaixa(d, c, m, oc); if (i) itens.push(i); });
       itens.push(...doPosto(d, po, x.outros));
     }
     itens.forEach(i => i.mov && jaViu.add(i.mov));
@@ -113,5 +134,5 @@
     if (ult) { const total = r2(o.saldo(ult) - R.get(ult).saldo), ver = r2(itens.filter(i => i.orig !== 'fita' && !i.fora).reduce((s, i) => s + (i.efeito || 0), 0)); conta = { ult, ini, total, antes, espera: vEsp, verificar: ver, resto: r2(total - antes - vEsp - ver) }; }
     return { itens, espera, conta };
   }
-  self.VERIFICA = { analisa, versao: '1.0.0' };
+  self.VERIFICA = { analisa, faltam, pares, versao: '1.1.0' };
 })();
