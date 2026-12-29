@@ -575,7 +575,7 @@ main{max-width:1560px}
   .g2{grid-template-columns:minmax(0,1fr)}
 }
 </style>
-<script>window.APP_VERSAO = '1.17.0';</script>
+<script>window.APP_VERSAO = '1.17.1';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js?v=1.10.0"></script>
 <script src="../parciais-venda/login-unico.js?v=1.2.2"></script>
@@ -2751,7 +2751,7 @@ function appsOuSair(){const p=((LU.sessao()||{}).pessoa)||{};if(!p.externo)retur
 /* ================= início ================= */
 {const m=/^#entrar=([^&]+)/.exec(location.hash);if(m){try{if(!LU.sessao())localStorage.setItem('pich_lu_ultimo',decodeURIComponent(m[1]).slice(0,40))}catch{}history.replaceState(null,'',location.pathname+location.search)}}
 const ontem=addD(isoL(new Date()),-1);const salvo=lsGet('dia');S.dia_sel=(salvo&&/^\d{4}-\d{2}-\d{2}$/.test(salvo))?salvo:ontem;$('#dSel').value=S.dia_sel;
-if(/[?&]embed=rel/.test(location.search)){document.body.classList.add('embed');if(location.hash!=='#relatorios')location.hash='relatorios'}fundoMP();ligarRel();$('#bApps').onclick=appsOuSair;$('#bCfg').onclick=()=>{location.hash='config'};
+{const eb=(/[?&]embed=(rel|razao)\b/.exec(location.search)||[])[1];if(eb){const v=eb==='rel'?'relatorios':'razao';document.body.classList.add('embed');if(location.hash!=='#'+v)location.hash=v}}fundoMP();ligarRel();$('#bApps').onclick=appsOuSair;$('#bCfg').onclick=()=>{location.hash='config'};
 window.addEventListener('fc-info',()=>{try{aplicaMenus();relAba();subFaixa()}catch{}const p=(window.FC_INFO||{}).pessoa;if(p){S.admin=!!(p.gerente||p.admin);S.podeGravar=p.edita!==false;}if(S.view==='envio'||S.view==='painel')agendaRender()});
 window.addEventListener('fc-offline',()=>toast('Sem conexão com o servidor. Tentando de novo…'));
 (async()=>{rota();$('#carga').innerHTML='<div class="aviso">Entrando…</div>';
