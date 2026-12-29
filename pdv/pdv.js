@@ -252,7 +252,7 @@ async function imprimeAnexo1(troca) {
     A.st = 'vai'; A.imp = 'Imprimindo…'; mostra(); let onde = ''; const itens = [...A.arqs]; if (cel) itens.push(await qrPapel(A)); onde = await CUPOM.arquivo(itens, COMPACTO()); if (onde) papPoe(A, { f: 1, ...(cel ? { q: Date.now() } : {}) }); if (onde && cel) A.jaQr = true; A.st = onde ? 'ok' : ''; A.imp = onde ? `Impresso em ${onde}${cel ? ', com o QR code do celular' : ''}` : 'Não imprimi (você escolheu "Não imprimir").'; } catch (e) { A.st = 'ruim'; A.imp = 'Não imprimiu: ' + (e.message || 'erro'); } mostra();
 }
 /** Imprime de novo o fechamento já anexado, igual ao arquivo guardado */
-const arqsDe = e => { const A = (e.arquivos || []).filter(f => f.asset); return A.length ? A : (e.fotos || []).filter(f => (f.asset || f.k) && !f.ass); };
+const arqsDe = e => { const A = (e.arquivos || []).filter(f => f.asset && !f.ass); return A.length ? A : (e.fotos || []).filter(f => (f.asset || f.k) && !f.ass); };
 const arqsProntos = async e => { const F = []; for (const f of arqsDe(e)) F.push(new File([await (await fetch(await urlDe(f))).blob()], f.nome || 'fechamento', { type: f.mime || 'application/pdf' })); return F; };
 const btImp = e => FL('imprimir') && arqsDe(e).length ? `<button class="btn sm alt" data-rei="${h(e.id)}">🖨 Imprimir o fechamento</button>` : '';
 function ligaReimp(L) { $$('[data-rei]').forEach(b => b.onclick = async () => { const e = L.find(x => x.id === b.dataset.rei); if (!e || b.disabled) return; b.disabled = true; const T = b.textContent; b.textContent = 'Imprimindo…';
