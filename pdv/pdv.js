@@ -50,9 +50,8 @@ async function apagaRasc(d) { clearTimeout(ts); await op('rasc', 'readwrite', s 
 
 /* ---------- servidor ---------- */
 /* aberto pelo painel do Banho (?somar=1&de=banho): usa o login que a pessoa já fez lá */
-const QS = new URLSearchParams(location.search), SOMAR = QS.has('somar'); let DOBANHO = '';
-if (QS.get('de') === 'banho') try { DOBANHO = (JSON.parse(localStorage.getItem('banho_lu') || '{}')).tok || ''; } catch (e) { }
-const sess = () => DOBANHO ? { tok: DOBANHO } : LU.sessao();
+const QS = new URLSearchParams(location.search), SOMAR = QS.has('somar'); const DOBANHO = !QS.has('local') && LU.painel;   /* 1.9.2: dentro do Banho o login é sempre o da pessoa do painel (login-unico.js) */
+const sess = () => LU.sessao();
 /* modo local (?local=1): calculadora pré-fechamento do Banho sem o app Fechamento de Caixa. Nada vai para servidor: fica neste computador, separado por posto e usuário */
 const LOCAL = SOMAR && QS.has('local'); let EU = {}; if (LOCAL) try { EU = JSON.parse(localStorage.getItem('banho_calc') || '{}'); } catch (e) { }
 function apiLocal(acao, b) {
@@ -68,7 +67,7 @@ async function api(acao, dados) {
   const s = sess(); if (!s) throw new Error('Entre com o seu código.'); let r, j;
   try { r = await fetch(C.API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action: acao, tok: s.tok }, dados || {})) }); } catch (e) { const x = new Error('Sem internet agora. O que você fez está guardado no aparelho.'); x.off = true; throw x; }
   try { j = await r.json(); } catch (e) { throw new Error('O servidor não respondeu direito. Tente de novo.'); }
-  if (j.erro === 'SESSAO' && DOBANHO) { DOBANHO = ''; if (LU.sessao() || await LU.entrar()) return api(acao, dados); }
+  if (j.erro === 'SESSAO' && DOBANHO) { await LU.expirou(j.msg || 'Confirme o seu PIN de novo.'); return api(acao, dados); }
   if (j.erro === 'SESSAO') { await LU.expirou(); location.reload(); throw new Error(j.msg); }
   if (j.ok === false) { const x = new Error(j.msg || j.erro); x.cod = j.erro; x.senha = !!j.senha; x.lista = j.lista; throw x; } return j;
 }
