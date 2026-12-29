@@ -12,7 +12,7 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.12.1';   // 29/12/2026: 1.12.1 meta do dia de quem já bateu o mês (igual ao Parciais 2.69.0) e escala que começa no meio do mês. Antes: 29/12/2026: 1.12.0 fichas de banho do fechamento conferidas com o EVO; fechamento de dia já enviado no Forms fica só como registro (so_registro) e o print lançado sempre vale mais que o PDF do operador. Antes: 28/12/2026: 1.10.0 tela Fechamentos: José e gerente conferem item por item e devolvem (conferirPdv); fechamentos antigos por período (historicoPdv). Antes: 28/12/2026: 1.9.0 acesso ao PDV pela central de usuários do Parciais. Antes: 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
+var VERSAO = '1.12.2';   // 29/12/2026: 1.12.2 fechamento de dia anterior separado do caixa aberto (lançamento retroativo), registro de acessos (aba AcessosPdv), ranking dos caixas por quantidade e hora da última atualização das vendas. Antes: 29/12/2026: 1.12.1 meta do dia de quem já bateu o mês (igual ao Parciais 2.69.0) e escala que começa no meio do mês. Antes: 29/12/2026: 1.12.0 fichas de banho do fechamento conferidas com o EVO; fechamento de dia já enviado no Forms fica só como registro (so_registro) e o print lançado sempre vale mais que o PDF do operador. Antes: 28/12/2026: 1.10.0 tela Fechamentos: José e gerente conferem item por item e devolvem (conferirPdv); fechamentos antigos por período (historicoPdv). Antes: 28/12/2026: 1.9.0 acesso ao PDV pela central de usuários do Parciais. Antes: 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
   razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos', rec: 'Recados', som: 'Somas', cof: 'Cofre' };
 var PDV_DIAS = 45;   // o app do gerente recebe os fechamentos dos operadores dos últimos 45 dias (e os que ainda não foram conferidos)
@@ -171,6 +171,8 @@ function doPost(e) {
       case 'cofreConferir': return json_(grava || ehGerente_(p) ? cofreConferir_(b, p, quem) : negado);
       case 'conferirPdv': return json_(grava || ehGerente_(p) ? pdvConferir_(b, quem) : soGerente);
       case 'historicoPdv': return json_(grava || ehGerente_(p) ? pdvHistorico_(b) : soGerente);
+      case 'verColega': return json_(gerencia || ehGerente_(p) ? (b.codigo ? verColegaMuda_(b) : verColegaLista_()) : soGerente);
+      case 'rankPdv': return json_(gerencia || ehGerente_(p) ? pdvRankGer_(b) : soGerente);
       case 'excluirPdv': return json_(gerencia || ehGerente_(p) ? pdvExcluir_(b, p, quem) : soGerente);
       case 'apagadosListar': return json_(gerencia || ehGerente_(p) ? apagadosListar_() : soGerente);
       case 'relAcessos': return json_(gerencia || ehGerente_(p) ? relAcessos_(b, quem) : soGerente);
@@ -429,10 +431,18 @@ function pdvGuarda_(b, p, quem) {
   var id = d.id; delete d.id; d.rasc = b.rasc && typeof b.rasc === 'object' ? b.rasc : null; d.rasc_em = agora_();
   var g = salvar_([{ col: 'pdv', id: id, data: d }], quem, false, false); if (!g.ok) return g; log_(quem, 'pdvGuarda', id); return { ok: true };
 }
+/** 1.12.2: lançamento retroativo = o turno terminou em outro dia, mais de 6 h antes de a fita chegar. A mesma conta de COFRE.retro (pdv/cofre.js). */
+function pdvRetro_(d) {
+  var hr = function (h) { h = String(h || ''); return /^\d{2}:\d{2}/.test(h) ? (h.length === 5 ? h + ':00' : h.slice(0, 8)) : ''; }, ms = function (h) { return new Date(d.data + 'T' + h + '-03:00').getTime(); };
+  var ini = ms(hr(d.abertura) || '00:00:00'), fim = ms(hr(d.fechamento) || '23:59:59'), ref = new Date(String(d.recebido_em).slice(0, 19) + '-03:00').getTime(); if (fim < ini) fim += 86400000;
+  var dia = function (t) { return new Date(t - 3 * 3600000).toISOString().slice(0, 10); }; return ref - fim > 6 * 3600000 && dia(fim) < dia(ref);
+}
 /** 1.8.0: quem tem fechamento anexado e ainda não terminou. Só nome e código, nenhum valor. */
 function pdvCaixas_() {
   var v = {}, lim = Utilities.formatDate(new Date(Date.now() - 2 * 86400000), 'America/Recife', "yyyy-MM-dd'T'HH:mm:ss");
-  pdvLer_('pdv').forEach(function (x) { if (x.status === 'RECEBIDO' && String(x.recebido_em) > lim && x.operador) v[x.operador.codigo] = { codigo: String(x.operador.codigo), nome: String(x.operador.nome).split(' ').slice(0, 2).join(' ') }; });
+  pdvLer_('pdv').forEach(function (x) { if (x.status !== 'RECEBIDO' || !(String(x.recebido_em) > lim) || !x.operador) return;
+    var o = v[x.operador.codigo] = v[x.operador.codigo] || { codigo: String(x.operador.codigo), nome: String(x.operador.nome).split(' ').slice(0, 2).join(' '), fecha: false, retro: [] };
+    if (!pdvRetro_(x)) o.fecha = true; else if (o.retro.indexOf(x.data) < 0) o.retro.push(x.data); });
   return { ok: true, caixas: Object.keys(v).map(function (k) { return v[k]; }) };
 }
 /** 1.8.0: computador onde a pessoa costuma trabalhar (agente impressor), para aparecer primeiro na lista de impressoras do celular. */
@@ -490,11 +500,63 @@ function pdvMeta_(p, c) {
   if (em) try { T = JSON.parse(em); } catch (e) { }
   if (!T) { var lin = luLinhasParciais_('Config').rows.filter(function (r) { return String(r[0]) === posto; })[0]; if (!lin) return { ok: false, erro: 'Posto não encontrado no Parciais.' };
     var cfg = JSON.parse(lin[1]); cfg.codigo = posto; var m0 = h.slice(0, 8) + '01', ini = Utilities.formatDate(new Date(new Date(m0 + 'T12:00:00Z').getTime() - 86400000), 'UTC', 'yyyy-MM-dd');
-    T = METAS_.tudo(cfg, pdvVendas_('Vendedores', posto, ini, h), pdvVendas_('Parciais', posto, m0, h), h, (+t.slice(11, 13)) * 60 + (+t.slice(14, 16)), pdvMarcas_(posto + '_' + m0)); T.em = t.slice(0, 16);
+    var vv = pdvVendas_('Vendedores', posto, ini, h), vp = pdvVendas_('Parciais', posto, m0, h);
+    T = METAS_.tudo(cfg, vv, vp, h, (+t.slice(11, 13)) * 60 + (+t.slice(14, 16)), pdvMarcas_(posto + '_' + m0)); T.em = t.slice(0, 16); T.ult = pdvUlt_(vv) || pdvUlt_(vp);
     try { var s = JSON.stringify(T); if (s.length < 95000) cc.put(ck, s, 90); } catch (e) { } }
-  var eu = T.p[String(p.codigo)] || null, r = { ok: true, em: T.em, cod: String(p.codigo), nome: p.nome, fl: { fogBanho: pdvFl_(c, 'fogBanho'), fogPdv: pdvFl_(c, 'fogPdv') } };
-  if (eu) { r.vende = eu.vende; if (pdvFl_(c, 'metaDia')) r.dia = eu.dia; if (pdvFl_(c, 'metaMes')) r.mes = eu.mes; if (pdvFl_(c, 'parciais')) r.parciais = eu.parciais; if (pdvFl_(c, 'rank')) r.rank = eu.rank; } if (pdvFl_(c, 'metaPosto')) r.posto = T.posto; return r;
+  var eu = T.p[String(p.codigo)] || null, r = { ok: true, em: T.em, ult: T.ult || null, cod: String(p.codigo), nome: p.nome, fl: { fogBanho: pdvFl_(c, 'fogBanho'), fogPdv: pdvFl_(c, 'fogPdv') } };
+  if (eu) { r.vende = eu.vende; if (pdvFl_(c, 'metaDia')) r.dia = eu.dia; if (pdvFl_(c, 'metaMes')) r.mes = eu.mes; if (pdvFl_(c, 'parciais')) r.parciais = eu.parciais; if (pdvFl_(c, 'rank')) r.rank = eu.rank; } if (pdvFl_(c, 'metaPosto')) r.posto = T.posto;
+  if (pdvFl_(c, 'colegas') && grupoDe_(p) !== 'lider' && verColega_(posto)[String(p.codigo).toLowerCase()] === true) r.colegas = pdvOperadores_(c).filter(function (o) { return T.p[o.codigo]; }).map(function (o) { var m = T.p[o.codigo].mes; return { nome: String(o.nome).split(' ').slice(0, 2).join(' '), eu: String(o.codigo) === String(p.codigo), comb: m.comb.v, mix: m.mix.v }; }).filter(function (x) { return x.eu || x.comb > 0.004 || x.mix > 0.004; }).sort(function (a, b) { return b.mix - a.mix; });
+  return r;
 }
+/** 1.12.2: último relatório de vendas que subiu no Parciais: até que dia e hora vão as vendas (ate) e quando o arquivo subiu (em). */
+function pdvUlt_(o) {
+  var m = null; Object.keys(o || {}).forEach(function (k) { var d = o[k]; Object.keys(d.parciais || {}).forEach(function (q) { var x = d.parciais[q], a = d.data + 'T' + String(x.h || '00:00').slice(0, 5); if (!m || a > m.ate) m = { ate: a, em: x.em || '' }; }); });
+  if (m) { var t = m.em ? new Date(m.em) : null; m.em = t && !isNaN(t.getTime()) ? Utilities.formatDate(t, 'America/Recife', "yyyy-MM-dd'T'HH:mm:ss").slice(0, 16) : ''; } return m;
+}
+/* ---------- 1.12.2: acessos ao PDV e ranking dos caixas (só quantidades, nenhum valor em R$) ---------- */
+var ABA_ACE = 'AcessosPdv', CAB_ACE = ['Quando', 'Codigo', 'Nome', 'Aparelho', 'Versao'];
+function pdvAcesso_(b, p) { var de = { cel: 'celular', pc: 'computador', banho: 'painel do Banho' }[b.de] || ''; aba_(ABA_ACE, CAB_ACE).appendRow([agora_().slice(0, 19), String(p.codigo), String(p.nome), de, String(b.v || '').replace(/[^\d.]/g, '').slice(0, 12)]); return { ok: true }; }
+function pdvAcessos_(mes) {
+  var sh = aba_(ABA_ACE, CAB_ACE), n = sh.getLastRow(); if (n < 2) return []; var tz = 'America/Recife';
+  return sh.getRange(2, 1, n - 1, 4).getValues().map(function (r) { return { em: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, "yyyy-MM-dd'T'HH:mm:ss") : String(r[0]), codigo: String(r[1]), nome: String(r[2]), de: String(r[3]) }; }).filter(function (x) { return x.em.slice(0, 7) === mes; });
+}
+/** Ranking do mês. uso = vezes que abriu (intervalo de 10 min ou mais); faltas e canc = média por turno (quem trabalha mais não perde por isso); baixas = vendas recebidas nas fitas. */
+function pdvRank_(mes, c) {
+  var ops = pdvOperadores_(c), P = {}, tol = c.tol > 0 ? Number(c.tol) : 1, canAte = '', temCanc = false;
+  var dono = function (n) { var l = ops.filter(function (o) { return mesmoNome_(o.nome, n); }); return l.length === 1 ? l[0] : null; }, pes = function (o) { return P[o.codigo] = P[o.codigo] || { codigo: String(o.codigo), nome: String(o.nome).split(' ').slice(0, 2).join(' '), turnos: 0, faltas: 0, canc: 0, baixas: 0, fitas: 0, uso: 0, ult: '' }; };
+  var F = pdvLer_('pdv').filter(function (d) { return d.operador && d.status !== 'EXCLUIDO' && String(d.data).slice(0, 7) === mes; }), porFita = {}, visto = {};
+  F.forEach(function (d) { porFita[d.data + '|' + Number(d.cod)] = d; });
+  pdvLer_('mov').forEach(function (m) { if (m.tipo !== 'CAIXA' || m.origem === 'RAPIDO' || String(m.data).slice(0, 7) !== mes) return; var d = porFita[m.data + '|' + Number(m.cod)], o = d ? d.operador : dono(m.nome); if (!o) return; var x = pes(o); x.turnos++; visto[m.data + '|' + Number(m.cod)] = 1; if (Number(m.sf) <= -tol) x.faltas++; });
+  F.forEach(function (d) { var x = pes(d.operador), q = (d.formas || []).reduce(function (s, f) { return s + (Number(f.qtd) || 0); }, 0); if (!visto[d.data + '|' + Number(d.cod)]) { x.turnos++; if (d.val && Number(d.val.sf) <= -tol) x.faltas++; } if (q) { x.baixas += q; x.fitas++; } });
+  pdvLer_('rel').forEach(function (r) { if (r.id.indexOf('canc-' + mes) !== 0) return; temCanc = true; var dia = r.id.slice(5); if (dia > canAte) canAte = dia; (r.linhas || []).forEach(function (l) { var o = dono(l[5]); if (o && P[o.codigo]) P[o.codigo].canc++; }); });
+  var A = pdvAcessos_(mes), ant = {}; A.sort(function (a, b) { return a.em < b.em ? -1 : 1; }).forEach(function (a) { var x = P[a.codigo], t = new Date(a.em + '-03:00').getTime(); if (!x) return; if (!ant[a.codigo] || t - ant[a.codigo] >= 600000) { x.uso++; ant[a.codigo] = t; } x.ult = a.em; });
+  var L = Object.keys(P).map(function (k) { return P[k]; }), pos = function (k, v, ok) { if (!ok) return; L.forEach(function (x) { var meu = v(x); x.p[k] = 1 + L.filter(function (y) { return v(y) > meu + 1e-9; }).length; }); }; L.forEach(function (x) { x.p = {}; });
+  pos('uso', function (x) { return x.uso; }, L.some(function (x) { return x.uso; })); pos('faltas', function (x) { return -x.faltas / x.turnos; }, L.length > 0); pos('canc', function (x) { return -x.canc / x.turnos; }, temCanc); pos('baixas', function (x) { return x.baixas; }, L.some(function (x) { return x.baixas; }));
+  L.forEach(function (x) { x.pts = Object.keys(x.p).reduce(function (s, k) { return s + x.p[k]; }, 0); }); L.forEach(function (x) { x.geral = 1 + L.filter(function (y) { return y.pts < x.pts; }).length; });
+  L.sort(function (a, b) { return a.geral - b.geral || (a.nome < b.nome ? -1 : 1); }); return { mes: mes, em: agora_().slice(0, 16), canc_ate: canAte, lista: L };
+}
+/** 1.12.2: jeito do comprovante da soma (fonte, tamanho, espaços). Só gerente e administrador; vale para todos os caixas. */
+function pdvCupom_(b, p, quem) {
+  if (!p.admin && !ehGerente_(p) && nivel_(p) !== 'GERENCIAR') return { ok: false, erro: 'Só o gerente muda o comprovante.' };
+  var x = b.cup || {}, n = function (v, a, z, pd) { v = Number(v); return isFinite(v) ? Math.max(a, Math.min(z, v)) : pd; }, c = pdvCfg_(); delete c.id;
+  c.cup = { f: ['arial', 'courier', 'times'].indexOf(x.f) >= 0 ? x.f : 'arial', b: x.b ? 1 : 0, t: n(x.t, 60, 160, 100), e: n(x.e, 90, 220, 100), topo: n(x.topo, 0, 10, 0), meio: n(x.meio, 0, 10, 0), fim: n(x.fim, 0, 15, 0), min: n(x.min, 8.5, 25, 8.5), cols: n(x.cols, 0, 3, 0) };
+  var g = salvar_([{ col: 'cfg', id: 'pdv', data: c }], quem, true, false); if (!g.ok) return g; log_(quem, 'pdvCupom', JSON.stringify(c.cup)); return { ok: true, cup: c.cup };
+}
+/** Operador: só a própria posição. Os outros não aparecem. */
+function pdvMeuRank_(p, c) {
+  var mes = agora_().slice(0, 7), cc = CacheService.getScriptCache(), ck = 'pdvrank_' + mes, R = null, s = cc.get(ck); if (s) try { R = JSON.parse(s); } catch (e) { }
+  if (!R) { R = pdvRank_(mes, c); try { s = JSON.stringify(R); if (s.length < 95000) cc.put(ck, s, 600); } catch (e) { } }
+  var eu = R.lista.filter(function (x) { return x.codigo === String(p.codigo); })[0]; return { ok: true, mes: mes, em: R.em, canc_ate: R.canc_ate, de: R.lista.length, eu: eu || null };
+}
+/** Gerente: ranking com nomes e a lista de acessos do mês. */
+function pdvRankGer_(b) { var mes = /^20\d{2}-\d{2}$/.test(String(b.mes || '')) ? b.mes : agora_().slice(0, 7), R = pdvRank_(mes, pdvCfg_()); R.ok = true; R.acessos = pdvAcessos_(mes).sort(function (a, b) { return a.em < b.em ? 1 : -1; }).slice(0, 1500); return R; }
+/** 1.12.2: quem vê a venda dos colegas. A marcação fica só no cadastro do Parciais (cfg.verColega); aqui lê de lá e, ao mudar, pede ao servidor do Parciais para gravar. */
+function verColega_(posto) { var cc = CacheService.getScriptCache(), k = 'vercol_' + posto, s = cc.get(k); if (s) try { return JSON.parse(s); } catch (e) { }
+  var l = luLinhasParciais_('Config').rows.filter(function (r) { return String(r[0]) === String(posto); })[0], o = {}; try { o = JSON.parse(l[1]).verColega || {}; } catch (e) { } cc.put(k, JSON.stringify(o), 60); return o; }
+function verColegaLista_() { var c = pdvCfg_(), po = String(c.posto || '16'), M = verColega_(po), cf = (luCfgs_()[po] || {}).colaboradores || []; return { ok: true, lista: pdvOperadores_(c).filter(function (o) { var k = cf.filter(function (x) { return x.cod === o.codigo; })[0]; return !k || grupoDe_({ perfis: luPerfis_('', k.funcao) }) !== 'lider'; }).map(function (o) { var v = M[String(o.codigo).toLowerCase()]; return { codigo: o.codigo, nome: o.nome, ve: v === undefined ? null : v }; }) }; }
+function verColegaMuda_(b) { var po = String(pdvCfg_().posto || '16'), u = parciaisUrl_(); if (!u) return { ok: false, erro: 'Não achei o endereço do Parciais.' }; var j;
+  try { j = JSON.parse(UrlFetchApp.fetch(u, { method: 'post', contentType: 'text/plain', payload: JSON.stringify({ action: 'verColegaSalvar', tok: b.tok, posto: po, codigo: String(b.codigo || ''), valor: b.valor === true ? true : b.valor === false ? false : null }), muteHttpExceptions: true, followRedirects: true }).getContentText()); } catch (e) { return { ok: false, erro: 'O Parciais não respondeu. Tente de novo.' }; }
+  if (!j || !j.ok) return { ok: false, erro: (j && j.erro) || 'O Parciais não salvou.' }; CacheService.getScriptCache().remove('vercol_' + po); return verColegaLista_(); }
 function pdvMais_(iso, min) { var d = Utilities.parseDate(String(iso).slice(0, 19), 'America/Recife', "yyyy-MM-dd'T'HH:mm:ss"); return Utilities.formatDate(new Date(d.getTime() + min * 60000), 'America/Recife', "yyyy-MM-dd'T'HH:mm:ss"); }
 function pdvAte_(d) { return d.janela || d.enviado_em ? pdvMais_(d.janela || d.enviado_em, PDV_VER_MIN) : ''; }
 function pdvAjAte_(d) { return d.enviado_em ? pdvMais_(String(d.janela || d.enviado_em).slice(0, 10) + 'T12:00:00', 1440).slice(0, 10) + 'T' + PDV_AJ_HORA + ':00' : ''; }
@@ -547,7 +609,10 @@ function pdvAcao_(b, p) {
   var c = pdvCfg_(); pdvRegras_(c); if (b.action === 'pdvMeta') return pdvMeta_(p, c);   // cada um só vê a própria meta
   if (!pdvPode_(p, c)) return { ok: false, erro: 'SEM_ACESSO', msg: 'O PDV Fechamento é para os operadores de caixa. Peça ao gerente para liberar o seu código.' };
   var quem = p.nome + ' (' + p.codigo + ')';
-  if (b.action === 'pdvLista') return { ok: true, versao: VERSAO, pc: pdvPc_(p, b.pc), desp: pdvFl_(c, 'despCalc') ? pdvSomas_(p).desp : [], pessoa: { codigo: p.codigo, nome: p.nome }, recados: pdvFl_(c, 'recados') ? pdvRecs_(p) : [], somas: pdvFl_(c, 'somar') ? pdvSomas_(p).formas : [], cofre: pdvFl_(c, 'cofre') ? pdvCofreMeus_(p) : [], cfg: { fl: c.fl || {}, ver_min: PDV_VER_MIN, aj_hora: PDV_AJ_HORA, campos: c.campos || {}, def: c.def || {}, formas: pdvFormas_([]), tol: c.tol || 1 }, agora: agora_().slice(0, 19), lista: pdvMeus_(p).slice(0, 12).map(pdvVisao_) };
+  if (b.action === 'pdvLista') return { ok: true, versao: VERSAO, chefe: !!p.admin || ehGerente_(p) || nivel_(p) === 'GERENCIAR', pc: pdvPc_(p, b.pc), desp: pdvFl_(c, 'despCalc') ? pdvSomas_(p).desp : [], pessoa: { codigo: p.codigo, nome: p.nome }, recados: pdvFl_(c, 'recados') ? pdvRecs_(p) : [], somas: pdvFl_(c, 'somar') ? pdvSomas_(p).formas : [], cofre: pdvFl_(c, 'cofre') ? pdvCofreMeus_(p) : [], cfg: { fl: c.fl || {}, ver_min: PDV_VER_MIN, aj_hora: PDV_AJ_HORA, campos: c.campos || {}, cup: c.cup || null, def: c.def || {}, formas: pdvFormas_([]), tol: c.tol || 1 }, agora: agora_().slice(0, 19), lista: pdvMeus_(p).slice(0, 12).map(pdvVisao_) };
+  if (b.action === 'pdvCupom') return pdvCupom_(b, p, quem);
+  if (b.action === 'pdvAcesso') return pdvFl_(c, 'regAcesso') ? pdvAcesso_(b, p) : { ok: true };
+  if (b.action === 'pdvRank') return pdvFl_(c, 'rankCx') ? pdvMeuRank_(p, c) : { ok: true, eu: null };
   if (b.action === 'pdvArquivo') return pdvArquivo_(b, quem, ehGerente_(p) || nivel_(p) === 'GERENCIAR');
   if (b.action === 'pdvSenha') { var es = pdvSenha_(p, b.senha); return es ? { ok: false, erro: es, senha: true } : { ok: true }; }
   if (b.action === 'pdvSomas') return { ok: true, somas: pdvSomas_(p).formas };
