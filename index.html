@@ -575,7 +575,7 @@ main{max-width:1560px}
   .g2{grid-template-columns:minmax(0,1fr)}
 }
 </style>
-<script>window.APP_VERSAO = '1.16.0';</script>
+<script>window.APP_VERSAO = '1.16.1';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js?v=1.10.0"></script>
 <script src="../parciais-venda/login-unico.js?v=1.2.2"></script>
@@ -671,10 +671,17 @@ function resumoTexto(L){return L.map(([t,a,b])=>t==='sp'?'':t==='ln'?'__________
 function resumoTela(L){return L.map(([t,a,b])=>t==='sp'?'<div class="sp"></div>':t==='ln'?'<hr>':t==='h'?`<p style="font:700 20px/1.2 var(--fd)">${h(a)}</p>`:t==='b'||t==='pb'?`<p><b>${h(a)}</b></p>`:t==='pb2'?`<p><b>${h(a)}</b>${h(b)}</p>`:t==='li'?`<p>• ${h(a)}</p>`:t==='sub'?`<p style="padding-left:18px">${h(a)}</p>`:t==='pre'?`<pre>${h(a)}</pre>`:t==='i'?`<p class="small muted"><i>${h(a)}</i></p>`:`<p>${h(a)}</p>`).join('')}
 const NORM=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
 /* todas as vendas citadas nos ajustes do período (um ajuste pode ter várias) e a troca de forma de cada uma */
+/* 1.16.1: no Forms vai só a troca da forma de pagamento ("de dinheiro para ticketlog"), sem valor, nome do caixa nem motivo */
+function trocaForma(t){const P=/\s*(?:\bpara\b|\bpra\b|\bp\/|->|=>|→)\s*(?!a?\s*tela\b)/i;t=String(t||'').replace(/\s+/g,' ').trim();
+  const di=/\b(?:de|do|da)\s+([^.;,()]{2,40}?)\s*(?:\bpara\b|\bpra\b|\bp\/|->|=>|→)\s*(?!a?\s*tela\b)([^.;()]{2,80})/i.exec(t),i=t.search(P);let a,b;
+  if(di){a=di[1];b=di[2]}else if(i>0){a=t.slice(0,i);b=t.slice(i).replace(P,'')}else return '';
+  const limpa=x=>x.replace(/R\$\s*[\d.,]+/gi,' ').replace(/^.*\b(?:pagamento|valor)\b\s*/i,'').replace(/^\s*(?:(?:de|do|da|em|no|na|o|a)\s+)+/i,'').replace(/\s+/g,' ').trim();
+  a=limpa(a);b=limpa(b.replace(/^\s*R\$\s*[\d.,]+/i,'').replace(/^\s*(?:(?:em|no|na|o|a)\s+)+/i,'').split(/,|\s[-–]\s|\s(?:do|da|no|na|em|pois|porque|por|que|motivo|valor|caixa|turno|referente|conforme)\s|\sR\$/i)[0]);
+  return a&&b?`de ${a} para ${b}`:''}
 function vendasTela(per){const v=[],f=[];
   for(const d of per) for(const a of ajustesDia(d)){const t=String(a.texto||'').replace(/^\*\s*/,'').trim();const M=[...t.matchAll(/vendas?\s*n\s*[º°o.]?\s*\d+(?:\s*(?:,|e)\s*\d+)*\s*(?:\([^)]*\))?/gi)];
     M.forEach((m,i)=>{const s=t.slice(m.index+m[0].length,i+1<M.length?M[i+1].index:t.length);if(!/ALTERAR|TELA/.test(NORM(M.length>1?s:t)))return;const w=/alterar\s+(?:a\s+)?(?:forma\s+(?:de\s+)?pagamento\s+)?(?:de\s+)?([\s\S]+?)(?=\s*(?:[.;]|motivo\b|\(|$))/i.exec(s)||(M.length===1?/alterar\s+([\s\S]+?)(?=\s*(?:[.;]|motivo\b|$))/i.exec(t):null);
-      v.push(m[0].trim());f.push(w?w[1].trim():'ver ajustes')})}
+      v.push(m[0].trim());f.push(trocaForma(w?w[1]:'')||trocaForma(s)||(M.length===1?trocaForma(t):'')||(w?w[1].trim():'ver ajustes'))})}
   return [v.join(' / '),f.join(' / ')]}
 /* depósitos de todos os dias do envio, não só do último */
 const depPer=per=>r2(per.reduce((s,d)=>s+nume(d).dep,0));
