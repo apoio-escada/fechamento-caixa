@@ -21,5 +21,10 @@
     const spT = sp.filter(x => quando(x) <= T.fim), somaSp = r2(spT.reduce((s, x) => s + valor(x), 0)); spT.forEach(x => cobre.add(x.id));
     return { lanc: l, pares, cobre, falta: fita.length || v.sangrias != null ? falta : [], depois, soFita: sg.length ? soFita : [], sp: { n: spT.length, app: somaSp, fita: v.suprimento, ok: !!spT.length && igual(somaSp, v.suprimento) } };
   }
-  self.COFRE = { concilia, turno, valor, quando, vale };
+  /** Lançamento retroativo: o turno terminou em outro dia, mais de 6 h antes de a fita chegar ao app (o turno que vira a noite não conta). */
+  function retro(d) {
+    if (!d || !/^\d{4}-\d\d-\d\d$/.test(d.data || '')) return false; const a = hora(d.abertura), f = hora(d.fechamento), ini = ms(d.data, a || '00:00:00'); let fim = ms(d.data, f || '23:59:59'); if (fim < ini) fim += 86400000;
+    const q = d.recebido_em || d.enviado_em || d.criado || '', ref = q ? (/Z$/.test(q) ? new Date(q).getTime() : quando({ em: q })) : Date.now(), dia = t => new Date(t - 3 * 3600000).toISOString().slice(0, 10); return ref - fim > 6 * 3600000 && dia(fim) < dia(ref);
+  }
+  self.COFRE = { retro, concilia, turno, valor, quando, vale };
 })();
