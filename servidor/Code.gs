@@ -12,7 +12,7 @@
  * Login: login único (código do colaborador do Parciais). Só entra quem está na aba Acessos (e o admin).
  * Níveis: VER (só olha), EDITAR (lança e envia), GERENCIAR (também Configurações, Teams e quem tem acesso).
  * ===================================================================== */
-var VERSAO = '1.13.0';   // 29/12/2026: 1.13.0 substituto nas férias (da lista ou de outra filial). Antes: 29/12/2026: 1.12.2 fechamento de dia anterior separado do caixa aberto (lançamento retroativo), registro de acessos (aba AcessosPdv), ranking dos caixas por quantidade e hora da última atualização das vendas. Antes: 29/12/2026: 1.12.1 meta do dia de quem já bateu o mês (igual ao Parciais 2.69.0) e escala que começa no meio do mês. Antes: 29/12/2026: 1.12.0 fichas de banho do fechamento conferidas com o EVO; fechamento de dia já enviado no Forms fica só como registro (so_registro) e o print lançado sempre vale mais que o PDF do operador. Antes: 28/12/2026: 1.10.0 tela Fechamentos: José e gerente conferem item por item e devolvem (conferirPdv); fechamentos antigos por período (historicoPdv). Antes: 28/12/2026: 1.9.0 acesso ao PDV pela central de usuários do Parciais. Antes: 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
+var VERSAO = '1.14.0';   // 29/12/2026: 1.14.0 o operador vê a quantidade de fichas do app do Banho, só do próprio turno (pdvBanho); preenchimento guardado sozinho (pdvGuarda sem id), gerente conclui o envio pelo caixa (concluirPdv), despesa só com a foto e prazo contado da assinatura. Antes: 29/12/2026: 1.13.0 substituto nas férias (da lista ou de outra filial). Antes: 29/12/2026: 1.12.2 fechamento de dia anterior separado do caixa aberto (lançamento retroativo), registro de acessos (aba AcessosPdv), ranking dos caixas por quantidade e hora da última atualização das vendas. Antes: 29/12/2026: 1.12.1 meta do dia de quem já bateu o mês (igual ao Parciais 2.69.0) e escala que começa no meio do mês. Antes: 29/12/2026: 1.12.0 fichas de banho do fechamento conferidas com o EVO; fechamento de dia já enviado no Forms fica só como registro (so_registro) e o print lançado sempre vale mais que o PDF do operador. Antes: 28/12/2026: 1.10.0 tela Fechamentos: José e gerente conferem item por item e devolvem (conferirPdv); fechamentos antigos por período (historicoPdv). Antes: 28/12/2026: 1.9.0 acesso ao PDV pela central de usuários do Parciais. Antes: 28/12/2026: 1.8.0 despesa lançada durante o turno, continuar o fechamento em outro aparelho, quem tem fechamento para terminar e computador habitual // 28/12/2026: 1.7.0 sangria para o cofre e suprimento do cofre lançados pelo operador (aba Cofre) // 26/12/2026: 1.6.0 agenda do Outlook nos lembretes (link ICS publicado, guardado nas Propriedades)
 var COLS = { cfg: 'Config', mov: 'Lancamentos', aj: 'Ajustes', dia: 'Dias', anx: 'Fichas', ff: 'FundoFixo', ffd: 'FundoFixoDespesas',
   razao: 'Razao', rzh: 'RazaoHistorico', rzarq: 'RazaoArquivos', fq: 'FormsFila', rel: 'Relatorios', pdv: 'PdvFechamentos', rec: 'Recados', som: 'Somas', cof: 'Cofre' };
 var PDV_DIAS = 45;   // o app do gerente recebe os fechamentos dos operadores dos últimos 45 dias (e os que ainda não foram conferidos)
@@ -299,6 +299,7 @@ function doPost(e) {
       case 'historicoPdv': return json_(grava || ehGerente_(p) ? pdvHistorico_(b) : soGerente);
       case 'verColega': return json_(gerencia || ehGerente_(p) ? (b.codigo ? verColegaMuda_(b) : verColegaLista_()) : soGerente);
       case 'rankPdv': return json_(gerencia || ehGerente_(p) ? pdvRankGer_(b) : soGerente);
+      case 'concluirPdv': return json_(!pdvFl_(pdvCfg_(), 'concGer') ? { ok: false, erro: 'Concluir pelo caixa está desligado em ⚙.' } : grava || ehGerente_(p) ? pdvConclui_(b, quem) : soGerente);
       case 'excluirPdv': return json_(gerencia || ehGerente_(p) || subTem_(sub, 'excluir') ? pdvExcluir_(b, p, quem) : soGerente);
       case 'apagadosListar': return json_(gerencia || ehGerente_(p) ? apagadosListar_() : soGerente);
       case 'relAcessos': return json_(gerencia || ehGerente_(p) ? relAcessos_(b, quem) : soGerente);
@@ -547,18 +548,49 @@ function pdvDespesa_(b, p, quem) {
   else {
     if (!/^[a-z0-9-]{6,40}$/.test(id)) return { ok: false, erro: 'Lançamento sem identificação. Atualize a página.' };
     if (d.desp.some(function (y) { return y.id === id; })) return { ok: true, desp: d.desp };   // repetiu o envio
-    var v = Math.round((Number(x.valor) || 0) * 100) / 100; if (!(v > 0) || v > 99999.99) return { ok: false, erro: 'Confira o valor da despesa.' };
-    d.desp.push({ id: id, em: agora_().slice(0, 19), valor: v, descricao: String(x.descricao || '').slice(0, 120), fotos: (Array.isArray(x.fotos) ? x.fotos : []).slice(0, 6).filter(function (f) { return f && f.asset; }).map(function (f) { return { asset: String(f.asset), mime: String(f.mime || ''), nome: String(f.nome || '').slice(0, 80) }; }) });
+    var v = Math.round((Number(x.valor) || 0) * 100) / 100; if ((!(v > 0) && !(v === 0 && Array.isArray(x.fotos) && x.fotos.some(function (f) { return f && f.asset; }))) || v > 99999.99) return { ok: false, erro: 'Confira o valor da despesa.' };
+    d.desp.push({ id: id, em: agora_().slice(0, 19), valor: v || null, descricao: String(x.descricao || '').slice(0, 120), fotos: (Array.isArray(x.fotos) ? x.fotos : []).slice(0, 6).filter(function (f) { return f && f.asset; }).map(function (f) { return { asset: String(f.asset), mime: String(f.mime || ''), nome: String(f.nome || '').slice(0, 80) }; }) });
     if (JSON.stringify(d).length > 45000) return { ok: false, erro: 'Muitos lançamentos guardados. Fale com o gerente.' };
   }
   g = salvar_([{ col: 'som', id: chave, data: d }], quem, false, false); if (!g.ok) return g; log_(quem, 'pdvDespesa', (b.op === 'cancelar' ? 'cancelou ' : 'lançou ') + id); return { ok: true, desp: d.desp };
 }
 /** 1.8.0: guarda o que já foi conferido no fechamento que chegou por arquivo, para continuar em outro aparelho. Não envia nem mexe nos valores do caixa. */
 function pdvGuarda_(b, p, quem) {
-  var d = pdvMeus_(p).filter(function (x) { return x.id === String(b.id); })[0]; if (!d) return { ok: false, erro: 'Não achei esse fechamento.' };
-  if (d.status !== 'RECEBIDO') return { ok: false, erro: 'Esse fechamento já foi enviado.' };
-  var id = d.id; delete d.id; d.rasc = b.rasc && typeof b.rasc === 'object' ? b.rasc : null; d.rasc_em = agora_();
-  var g = salvar_([{ col: 'pdv', id: id, data: d }], quem, false, false); if (!g.ok) return g; log_(quem, 'pdvGuarda', id); return { ok: true };
+  var lk = LockService.getScriptLock(); lk.waitLock(20000);   // o gerente pode estar concluindo este mesmo fechamento
+  try {
+    var R = b.rasc && typeof b.rasc === 'object' ? b.rasc : null, d = b.id ? pdvMeus_(p).filter(function (x) { return x.id === String(b.id); })[0] : null; if (b.id && !d) return { ok: false, erro: 'Não achei esse fechamento.' };
+    if (!b.id) {   // começou pela foto ou digitando: cria o registro em preenchimento
+      if (!R) return { ok: false, erro: 'Nada para guardar.' }; var ruim = pdvConfere_(R, false); if (ruim) return { ok: false, erro: ruim };
+      d = pdvLer_('pdv').filter(function (x) { return x.id && x.status !== 'EXCLUIDO' && x.data === R.data && Number(x.cod) === Number(R.cod); })[0]; if (d && String(d.operador.codigo) !== String(p.codigo)) return { ok: false, erro: 'O turno ' + R.cod + ' já está com outro operador.' };
+      if (!d) d = { id: R.data + '-' + Number(R.cod) + '-' + Utilities.getUuid().slice(0, 6), data: R.data, cod: Number(R.cod), caixa: R.caixa || null, turno: R.turno || null, abertura: String(R.abertura || '').slice(0, 8), fechamento: String(R.fechamento || '').slice(0, 8), nomeFita: String(R.nomeFita || '').slice(0, 80), val: R.val || {}, lido: R.lido || {}, duvida: [], sangrias: [], opnf: [], formas: [], despesas: [], cheques: [], ajustes: [], fotos: [], obs: '', arquivos: [], operador: { codigo: String(p.codigo), nome: p.nome }, status: 'RECEBIDO', recebido_em: agora_(), recebido_por: quem, recebido_de: 'rascunho' };
+    }
+    if (d.status !== 'RECEBIDO') return { ok: false, erro: 'Esse fechamento já foi enviado.' };
+    var id = d.id; delete d.id; d.rasc = R; d.rasc_em = agora_();
+    var g = salvar_([{ col: 'pdv', id: id, data: d }], quem, false, false); if (!g.ok) return g; if (!b.auto) log_(quem, 'pdvGuarda', id); return { ok: true, id: id };
+  } finally { lk.releaseLock(); }
+}
+/** 1.14.0: o gerente conclui o envio pelo caixa, com o que ele já preencheu e anexou. Fica gravado quem concluiu. */
+function pdvConclui_(b, quem) {
+  var lk = LockService.getScriptLock(); lk.waitLock(20000);
+  try {
+    var d = pdvLer_('pdv').filter(function (x) { return x.id === String(b.id); })[0]; if (!d) return { ok: false, erro: 'Fechamento não encontrado.' };
+    if (d.status !== 'RECEBIDO') return { ok: false, erro: 'Esse fechamento já foi enviado. Atualize a tela.' };
+    var id = d.id, R = d.rasc || {}, em = agora_(), ant = JSON.parse(JSON.stringify(d));
+    ['cod', 'data', 'caixa', 'turno', 'abertura', 'fechamento', 'nomeFita', 'val', 'lido', 'duvida', 'sangrias', 'opnf', 'formas', 'fotos', 'despesas', 'cheques', 'ajustes', 'mudou', 'obs', 'supOk', 'faltaMesmo', 'pre_ids'].forEach(function (k) { if (R[k] !== undefined && R[k] !== null) d[k] = R[k]; });
+    d.fotos = (d.fotos || []).concat((R.assinada || []).map(function (f) { var y = JSON.parse(JSON.stringify(f)); y.ass = 1; return y; })).filter(function (f) { return f && f.asset; });
+    var ruim = pdvConfere_(d, true); if (ruim) return { ok: false, erro: ruim + ' O caixa precisa preencher essa parte.' };
+    if (pdvLer_('pdv').some(function (x) { return x.id && x.id !== id && x.status !== 'EXCLUIDO' && x.data === d.data && Number(x.cod) === Number(d.cod); })) return { ok: false, erro: 'Já existe outro fechamento do turno ' + d.cod + ' nesse dia.' };
+    delete d.id; delete d.rasc; delete d.rasc_em; d.status = 'ENVIADO'; d.enviado_em = em; d.janela = em; d.vezes = 1; d.assinado = 'gerente'; d.concluido_por = quem; d.concluido_em = em;
+    var op = { codigo: d.operador.codigo, nome: d.operador.nome }, ops = pdvMov_(d, id, op.nome, ant); ops.push({ col: 'pdv', id: id, data: d }); var us = pdvSomasUsadas_((d.pre_ids || []).concat((d.despesas || []).map(function (x) { return x.id; })), op); if (us) ops.push(us);
+    var g = salvar_(ops, quem, true, false); if (!g.ok) return g; log_(quem, 'pdvConclui', id + ' por ' + op.nome); return { ok: true, id: id };
+  } finally { lk.releaseLock(); }
+}
+/** O envio do caixa chegou depois que o gerente concluiu: valem os dados do gerente; só entram os anexos que faltavam. */
+function pdvJunta_(ant, d, quem) {
+  var id = ant.id; delete ant.id; if (!(ant.fotos || []).some(function (f) { return f.ass; })) ant.fotos = (ant.fotos || []).concat((d.fotos || []).filter(function (f) { return f && f.ass && f.asset; }));
+  ['despesas', 'cheques', 'ajustes'].forEach(function (k) { (d[k] || []).forEach(function (x) { if (!(ant[k] || []).some(function (y) { return y.id === x.id; })) (ant[k] = ant[k] || []).push(x); }); });
+  ant.op_envio = { em: agora_(), sf: (d.val || {}).sf, assinado_em: String(d.assinado_em || '').slice(0, 19) };
+  var g = salvar_([{ col: 'pdv', id: id, data: ant }], quem, false, false); if (!g.ok) return g; log_(quem, 'pdvEnviar', id + ' juntado ao que o gerente concluiu'); return { ok: true, id: id, concluido: true };
 }
 /** 1.12.2: lançamento retroativo = o turno terminou em outro dia, mais de 6 h antes de a fita chegar. A mesma conta de COFRE.retro (pdv/cofre.js). */
 function pdvRetro_(d) {
@@ -725,7 +757,7 @@ function pdvHistorico_(b) {
 /** Histórico do que foi apagado no app (só gerente e administrador). */
 function apagadosListar_() { var sh = aba_(ABA_APAGADOS, CAB_APAGADOS), n = sh.getLastRow(); if (n < 2) return { ok: true, lista: [] }; var q = Math.min(150, n - 1);
   return { ok: true, lista: sh.getRange(n - q + 1, 1, q, 5).getValues().reverse().filter(function (r) { return r[0] !== 'cfg' && r[0] !== 'fq'; }).map(function (r) { var x = {}; try { x = JSON.parse(r[4]); } catch (e) { } return { col: String(r[0]), id: String(r[1]), em: String(r[2]), por: String(r[3]), data: x.data || '', nome: x.nome || (x.operador || {}).nome || x.historico || x.texto || '', valor: x.sf != null ? x.sf : x.valor != null ? x.valor : null, cod: x.cod || null }; }) }; }
-function pdvAberto_(d) { return d.status === 'RECEBIDO' || d.status === 'DEVOLVIDO' || (d.status === 'ENVIADO' && agora_().slice(0, 19) <= pdvAte_(d)); }
+function pdvAberto_(d) { return d.status === 'RECEBIDO' || d.status === 'DEVOLVIDO' || (d.status === 'ENVIADO' && !d.concluido_por && agora_().slice(0, 19) <= pdvAte_(d)); }
 function pdvVisao_(d) {
   if (d.status === 'EXCLUIDO') return { id: d.id, data: d.data, cod: d.cod, status: 'EXCLUIDO', val: {}, enviado_em: d.enviado_em || d.recebido_em, aberto: false };   // o operador só sabe que foi excluído
   var aj = pdvAjAte_(d), pode = !!aj && agora_().slice(0, 19) <= aj, extra = { ver_ate: pdvAte_(d), ajuste_ate: pode ? aj : '', aberto: pdvAberto_(d) };
@@ -733,7 +765,7 @@ function pdvVisao_(d) {
   return { id: d.id, data: d.data, cod: d.cod, status: d.status, val: { sf: d.val && d.val.sf }, mensagem: d.mensagem || '', enviado_em: d.enviado_em, n_ajustes: (d.ajustes || []).length, ver_ate: extra.ver_ate, ajuste_ate: extra.ajuste_ate, aberto: false };
 }
 function pdvArqs_(d) { var o = {}, add = function (l) { (l || []).forEach(function (f) { if (f && f.asset) o[f.asset] = 1; }); };
-  add(d.fotos); add(d.arquivos); (d.despesas || []).forEach(function (x) { add(x.fotos); }); (d.cheques || []).forEach(function (x) { add(x.fotos); }); (d.ajustes || []).forEach(function (x) { add(x.fotos); add([x.audio]); }); return o; }
+  add(d.fotos); add(d.assinada); add(d.arquivos); (d.despesas || []).forEach(function (x) { add(x.fotos); }); (d.cheques || []).forEach(function (x) { add(x.fotos); }); (d.ajustes || []).forEach(function (x) { add(x.fotos); add([x.audio]); }); return o; }
 function pdvAcao_(b, p) {
   var c = pdvCfg_(); pdvRegras_(c); if (b.action === 'pdvMeta') return pdvMeta_(p, c);   // cada um só vê a própria meta
   if (!pdvPode_(p, c)) return { ok: false, erro: 'SEM_ACESSO', msg: 'O PDV Fechamento é para os operadores de caixa. Peça ao gerente para liberar o seu código.' };
@@ -753,9 +785,26 @@ function pdvAcao_(b, p) {
   if (b.action === 'pdvVisto') return pdvVisto_(b, p, quem);
   if (b.action === 'pdvBaixar') { var id = String(b.id || ''); return pdvMeus_(p).some(function (d) { return pdvAberto_(d) && (pdvArqs_(d)[id] || (d.rasc && pdvArqs_(d.rasc)[id])); }) || pdvSomas_(p).desp.some(function (x) { return x.fotos.some(function (f) { return f.asset === id; }); }) || pdvRecs_(p).some(function (x) { return x.arquivos.some(function (f) { return f.asset === id; }); }) ? arquivoBaixar_(id) : { ok: false, erro: 'Arquivo não encontrado nos seus fechamentos.' }; }
   if (b.action === 'pdvEnviar') { if (pdvFl_(c, 'senhaEnvio')) { var ev = pdvSenha_(p, b.senha); if (ev) return { ok: false, erro: ev, senha: true }; } return pdvEnviar_(b, p, quem); }
+  if (b.action === 'pdvBanho') return pdvFl_(c, 'banhoPdv') ? pdvBanho_(b, p) : { ok: true, turno: null };
   if (b.action === 'pdvAjuste') return pdvAjuste_(b, p, quem);
   if (b.action === 'pdvSubir') return pdvSubir_(b, p, quem, c);
   return { ok: false, erro: 'Ação desconhecida: ' + b.action };
+}
+/** 1.14.0: fichas do app do Banho no turno da própria pessoa (mesmo nome, abertura mais perto, até 5 h). Lê com a sessão de leitura do servidor e devolve só o turno dela. qtd null = EVO ainda não lido nem informado. */
+function pdvBanho_(b, p) {
+  var data = String(b.data || ''), ab = String(b.abertura || '').slice(0, 5); if (!/^20\d{2}-\d{2}-\d{2}$/.test(data)) return { ok: false, erro: 'Data inválida.' };
+  var cc = CacheService.getScriptCache(), ck = 'pdvbanho_' + p.codigo + '_' + data + '_' + ab, em = cc.get(ck); if (em) return JSON.parse(em);
+  var dia = function (n) { return new Date(Date.parse(data + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10); }, r = subBanho_({ so: 'opnf', de: dia(-1), ate: dia(1) }), o = r && r.banhoOpnf;
+  if (!o || o.erro || !o.turnos) return { ok: false, erro: 'BANHO', msg: (o && o.erro) || (r && r.erro) || 'O app do Banho não respondeu.' };
+  var nm = function (s) { return nomeN_(s).split(' ').filter(function (x) { return x.length > 2; }); }, eu = nm(p.nome), min = function (d, h) { return Date.parse(d + 'T' + (h || '00:00').slice(0, 5) + ':00Z') / 60000; }, m0 = min(data, ab);
+  var t = o.turnos.filter(function (x) { return [x.nome, x.caixa].some(function (n) { var q = nm(n); return q.length && eu.length && q[0] === eu[0] && (q.length < 2 || eu.length < 2 || q.slice(1).some(function (z) { return eu.indexOf(z) >= 0; })); }); })
+    .map(function (x) { return { d: Math.abs(min(x.d, x.abertura) - m0), t: x }; }).filter(function (x) { return x.d <= 300 || (!ab && x.t.d === data); }).sort(function (x, y) { return x.d - y.d; })[0];
+  if (!t) return { ok: true, turno: null }; t = t.t; var e = t.evo || { pichilau: null, pagas: [] };
+  /* uma OPNF do B2Click pode levar muitas fichas do app: n = quantas OPNF, app = fichas dentro delas */
+  var i0 = min(t.d, t.abertura) - (t.migIn ? 720 : 5), f0 = t.fechamento ? min(t.d, t.fechamento) : min(t.d, t.abertura) + 960; if (f0 < min(t.d, t.abertura)) f0 += 1440;
+  var ap = (o.opnf || []).filter(function (x) { var h = min(x.d, x.hora); return !x.paga && (x.op ? x.op === t.op : x.nome === t.nome) && h >= i0 && h <= f0 + 5; });
+  var out = { ok: true, turno: { abertura: t.abertura, fechamento: t.fechamento, mig: (t.migIn || 0) + (t.migOut || 0), fichas: [{ k: 'P', nome: 'FICHA DE BANHO - PICHILAU+', qtd: e.pichilau, n: ap.length, app: ap.reduce(function (s, x) { return s + (Number(x.qtd) || 0); }, 0) }].concat((e.pagas || []).map(function (x) { return { k: String(Math.floor(Number(x.valor))), nome: x.nome, qtd: x.evo }; })) } };
+  if (out.turno.fichas.every(function (x) { return x.qtd != null; })) cc.put(ck, JSON.stringify(out), 60); return out;
 }
 function pdvArquivo_(b, quem, chefe) {
   var mime = String(b.mime || '').split(';')[0]; if (!(chefe && /^video\/(mp4|webm|quicktime|3gpp)$/.test(mime)) && !/^(application\/pdf|image\/(jpeg|png|webp)|audio\/(webm|mp4|ogg|mpeg|aac|x-m4a))$/.test(mime)) return { ok: false, erro: 'Tipo de arquivo não aceito (' + mime + ').' };
@@ -801,12 +850,14 @@ function pdvEnviar_(b, p, quem) {
   var outro = todos.filter(function (x) { return x.id && x.status !== 'EXCLUIDO' && x.data === d.data && Number(x.cod) === Number(d.cod) && (!ant || x.id !== ant.id); })[0];
   if (outro) { if (String(outro.operador.codigo) !== String(p.codigo)) return { ok: false, erro: 'O turno ' + d.cod + ' já está com outro operador. Confira o número na fita ou fale com o gerente.' }; if (ant) return { ok: false, erro: 'Você já enviou o turno ' + d.cod + ' nesse dia.' }; ant = outro; }
   if (ant && ant.status === 'EXCLUIDO') return { ok: false, erro: 'O gerente excluiu esse fechamento. Envie um novo.' };
+  if (ant && ant.concluido_por && ant.status !== 'DEVOLVIDO') return pdvJunta_(ant, d, quem);
+  var ass = String(d.assinado_em || '').slice(0, 19), agr = agora_().slice(0, 19); if (!/^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(ass) || ass > agr) ass = '';   // hora em que assinou no aparelho (fila sem internet)
   if (ant && ant.status === 'CONFERIDO') return { ok: false, erro: 'O gerente já validou esse turno. Fale com ele para corrigir.' };
-  if (ant && !pdvAberto_(ant)) return { ok: false, erro: 'Já passaram os ' + PDV_VER_MIN + ' minutos para corrigir. Use "Acrescentar ajuste" ou fale com o gerente.' };
+  if (ant && !pdvAberto_(ant) && !(ass && ant.status === 'ENVIADO' && ass <= pdvAte_(ant))) return { ok: false, erro: 'Já passaram os ' + PDV_VER_MIN + ' minutos para corrigir. Use "Acrescentar ajuste" ou fale com o gerente.' };
   var id = ant ? ant.id : d.data + '-' + d.cod + '-' + Utilities.getUuid().slice(0, 6), em = agora_();
   ['id', 'ver_ate', 'ajuste_ate', 'aberto', 'mensagem', 'motivo', 'n_ajustes'].forEach(function (k) { delete d[k]; });
   d.assinado = pdvFl_(pdvCfg_(), 'senhaEnvio') ? 'senha' : 'caixa'; d.operador = { codigo: String(p.codigo), nome: p.nome }; d.status = 'ENVIADO'; d.enviado_em = em; d.vezes = ant && ant.enviado_em ? (ant.vezes || 1) + 1 : 1; if (ant && ant.enviado_em) d.primeiro_envio = ant.primeiro_envio || ant.enviado_em;
-  d.janela = ant && ant.status === 'ENVIADO' ? ant.janela || ant.enviado_em : em;   // corrigir dentro dos 10 min não ganha mais 10
+  d.janela = ant && ant.status === 'ENVIADO' ? ant.janela || ant.enviado_em : ass || em;   // corrigir dentro dos 10 min não ganha mais 10
   d.arquivos = ant && ant.arquivos || []; if (ant && ant.recebido_em) { d.recebido_em = ant.recebido_em; d.recebido_por = ant.recebido_por; d.recebido_de = ant.recebido_de; } if (ant && ant.mensagem) d.mensagem = ant.mensagem;
   /* o que o gerente já tratou (despesa lançada, ajuste feito, cheque levado) continua tratado quando o operador corrige */
   ['despesas', 'cheques', 'ajustes'].forEach(function (k) { (d[k] || []).forEach(function (x) { delete x.feito; delete x.feito_em; var y = ant ? (ant[k] || []).filter(function (z) { return z.id === x.id; })[0] : null; if (y && y.feito) { x.feito = y.feito; x.feito_em = y.feito_em || ''; } }); });
