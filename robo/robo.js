@@ -3,7 +3,7 @@
 // (perfil próprio, logado como apoio.escada pelo LOGIN-FORMS.bat), responde pelas perguntas, anexa as fichas e envia.
 // Pedido de teste: preenche tudo e NÃO envia (devolve o print para conferir).
 'use strict';
-const VERSAO = '1.0.2';
+const VERSAO = '1.0.3';
 const fs = require('fs'), path = require('path'), os = require('os');
 const BASE = __dirname, DADOS = path.join(BASE, 'dados');
 fs.mkdirSync(DADOS, { recursive: true });
@@ -128,6 +128,19 @@ async function atualizar() {
   } catch (e) { log('Não consegui atualizar agora:', e.message); }
 }
 
+/* 1.0.3: marca a cópia por e-mail e confere. A caixinha do Forms não tem texto dentro: o nome dela é "Receipt" e a frase fica no aria-label. */
+async function marcarRecibo(page) {
+  const cx = page.locator('input[type="checkbox"][name="Receipt"], input[type="checkbox"][aria-label*="email de confirma" i], input[type="checkbox"][aria-label*="e-mail de confirma" i]').first();
+  try { await cx.waitFor({ state: 'attached', timeout: 10000 }); } catch (_) { return false; }
+  const ok = () => cx.isChecked().catch(() => false);
+  for (const clicar of [() => cx.check({ timeout: 4000 }), () => cx.check({ force: true, timeout: 4000 }), () => cx.locator('xpath=..').click({ timeout: 4000 })]) {
+    if (await ok()) break;
+    try { await clicar(); } catch (_) {}
+    await esperar(400);
+  }
+  return ok();
+}
+
 async function processar(ped) {
   const id = ped.id, d = ped.data, R = d.respostas || {}, teste = !!d.teste;
   log('Pedido', id, teste ? '(TESTE – não envia)' : '', 'dia', d.dia);
@@ -170,8 +183,9 @@ async function processar(ped) {
       if (!fez) break;
     }
     // "Enviar-me um email de confirmação"
-    const cb = page.locator('[data-automation-id="checkbox"], input[type="checkbox"]').filter({ hasText: /e-?mail|confirma/i });
-    try { if (await cb.count()) { const c = cb.first(); if (!(await c.isChecked().catch(() => false))) await c.click(); } } catch (_) {}
+    await passo('marcando a cópia por e-mail');
+    if (!(await marcarRecibo(page))) throw Object.assign(new Error('não consegui marcar "Enviar-me um email de confirmação de minhas respostas". Nada foi enviado.'), { conferir: true });
+    enviadas.push(['Enviar-me um email de confirmação de minhas respostas', 'Marcado']);
     const shot = await page.screenshot({ fullPage: true }); try { print = (await api('print', { b64: shot.toString('base64'), nome: 'forms-' + d.dia + (teste ? '-teste' : '') + '.png' })).id; } catch (_) {}
     if (teste) { await api('resultado', { id, ok: false, status: 'CONFERIR', msg: 'TESTE: tudo preenchido (' + enviadas.length + ' respostas). Não enviei. Confira o print.', respostas: enviadas, print }); log('Teste concluído'); return; }
     await passo('enviando');
