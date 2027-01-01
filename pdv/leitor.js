@@ -186,6 +186,7 @@
   /* ---------- PDF do B2Click (texto do arquivo; se for só imagem, lê como foto) ---------- */
   let pj = null; const pdfjs = () => window.pdfjsLib ? Promise.resolve(window.pdfjsLib) : pj || (pj = script('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(() => { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; return pdfjsLib; }).catch(e => { pj = null; throw e; }));
   /* o PDF do B2Click não traz as fontes: "Arial,Bold" virava outras letras na tela ("ESCADA BR" ilegível). Troca só o nome da fonte, do mesmo tamanho, na cópia usada para ver */
+  const prepara = () => { pdfjs().catch(() => { pj = null; }); };   // deixa o leitor de PDF pronto antes de precisar
   async function abrirPdf(f) { const lib = await pdfjs(), d = new Uint8Array(await f.arrayBuffer()), a = [...'/Arial,Bold'].map(c => c.charCodeAt(0)), n = [...'/ArialBold '].map(c => c.charCodeAt(0)); for (let i = d.indexOf(47); i >= 0 && i < d.length - 10; i = d.indexOf(47, i + 1)) if (a.every((c, k) => d[i + k] === c)) d.set(n, i); return lib.getDocument({ data: d }).promise; }
   async function paginaCanvas(pg, larg, giro) { const v0 = pg.getViewport({ scale: 1, rotation: ((pg.rotate + (giro || 0)) % 360 + 360) % 360 }); let k = larg / v0.width; k = Math.min(k, 14000 / v0.height); const v = pg.getViewport({ scale: k, rotation: v0.rotation }), c = tela(Math.ceil(v.width), Math.ceil(v.height)), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: v }).promise; return { c, v }; }
   function linhasPdf(tc, v) { // pedaços de texto → palavras com posição → linhas
@@ -265,5 +266,5 @@
     R.duvida = [...R.duvida]; return R;
   }
   const aprender = l => (l || []).forEach(x => { const c = Array.isArray(x) ? +x[0] || 0 : 0, n = N(Array.isArray(x) ? x[1] : x); if (n.length < 3) return; const j = c && FORMAS.find(f => f[0] === c); if (j) j[1] = n; else if (!FORMAS.some(f => N(f[1]) === n)) FORMAS.push([c, n]); });
-  window.LEITOR = { lerPdf, verPdf, paraTermica, colunas, textoPdf, aprender, achaForma, BASE: FORMAS.map(f => f.slice()), ler, juntar, preparar: worker, FORMAS, valor, _limpar: limpar, _abrir: abrir };
+  window.LEITOR = { prepara, lerPdf, verPdf, paraTermica, colunas, textoPdf, aprender, achaForma, BASE: FORMAS.map(f => f.slice()), ler, juntar, preparar: worker, FORMAS, valor, _limpar: limpar, _abrir: abrir };
 })();
